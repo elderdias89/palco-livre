@@ -40,8 +40,11 @@ YTDLP = os.environ.get("YTDLP", "yt-dlp")
 # nome, URL do canal, fonte, origem, ordem no título ("ta"=música-artista,
 # "at"=artista-música)
 CANAIS = [
-    ("KaraFun Karaoke", "https://www.youtube.com/channel/UCbqcG1rdt9LMwOJN4PyGTKg/videos", "KaraFun", "Internacional", "ta"),
-    ("Sing King", "https://www.youtube.com/channel/UCwTRjvjVge51X-ILJ4i22ew/videos", "Outro canal", "Internacional", "at"),
+    # KaraFun e Sing King BLOQUEIAM a incorporação do player (oEmbed 401):
+    # fora do catálogo, senão a TV mostra "reprodução em outros sites desativada".
+    ("PianoNest", "https://www.youtube.com/channel/UClrvoh_d5IxPlu6-zbkjOzQ/videos", "Outro canal", "Internacional", "at"),
+    ("Stingray Karaoke", "https://www.youtube.com/channel/UCYi9TC1HC_U2kaRAK6I4FSQ/videos", "Outro canal", "Internacional", "at"),
+    ("CC Karaoke X", "https://www.youtube.com/channel/UCTQHT1Gj_D_Bc7P1REuMoAg/videos", "Outro canal", "Internacional", "at"),
     ("Muramatsu Karaoke", "https://www.youtube.com/channel/UC-SM2X-QPVX1S4VqeLlMbhA/videos", "Outro canal", "Brasil", "ta"),
     ("Singer! Karaokê", "https://www.youtube.com/channel/UCUjCVq8rtiO5vr6U_i5iUXw/videos", "Outro canal", "Brasil", "ta"),
     ("Viguiba Karaokê", "https://www.youtube.com/channel/UCS88MWJ-SwKfYNS_zDi4xuQ/videos", "Outro canal", "Brasil", "ta"),
@@ -52,6 +55,9 @@ CANAIS = [
     ("Karaoke Pop Português", "https://www.youtube.com/channel/UC34wgUmy4nT31TZeoyym8yw/videos", "Outro canal", "Portugal", "at"),
     ("Tune Karaoke", "https://www.youtube.com/channel/UCZqdEpsxeFbhN-Gdn4jLPsQ/videos", "Outro canal", "Portugal", "at"),
     ("Espacial Karaoke", "https://www.youtube.com/channel/UCXvAiLiCg-IE7m0fDMw1Zuw/videos", "Outro canal", "Portugal", "at"),
+    ("Let's Sing Karaoke", "https://www.youtube.com/channel/UCOlp_Uj5xbz6gzMyZvaxlnQ/videos", "Outro canal", "Brasil", "ta"),
+    ("Karaoke & CIA", "https://www.youtube.com/channel/UCxfwjg4q_meF1OAg-4f7ryA/videos", "Outro canal", "Brasil", "at"),
+    ("PARTY TYME KARAOKE em português", "https://www.youtube.com/channel/UCRrOA_X2TwJ7btL5xNxAhtQ/videos", "Outro canal", "Brasil", "at"),
 ]
 
 KARAFUN_RE = re.compile(r"^(?P<title>.+?)\s+-\s+(?P<artist>.+?)\s*\|\s*Karaoke Version\s*\|\s*KaraFun\s*$", re.I)
@@ -59,12 +65,17 @@ LIXO_RE = re.compile(
     r"\s*[\(\[][^\)\]]*(karaok[êe]|playback|com letra|vers[ãa]o|version|cover|hd|4k|oficial|portugu[êe]s|letra|lyrics)[^\)\]]*[\)\]]\s*",
     re.I,
 )
-PREFIXO_RE = re.compile(r"^[^\w]*karaok[êe]\b\s*(?:[-–—:]\s*)?", re.I)
+PREFIXO_RE = re.compile(r"^[^\w]*(karaok[êe]|samba-ok[êe])\b\s*(?:[-–—:]\s*)?", re.I)
 SUFIXO_RE = re.compile(r"\s*[-–—|]\s*karaok[êe](\s+version|\s+vers[ãa]o)?\s*\.?\s*$", re.I)
 EMOJI_RE = re.compile(r"[\U0001F000-\U0001FAFF☀-➿⭐🎤]+", re.UNICODE)
 
 
 def limpar(texto: str) -> str:
+    # Sufixo de canal tipo "- Piano Karaoke Instrumental Cover with Lyrics":
+    # só remove o último segmento se ele falar de karaokê.
+    partes = re.split(r"\s+[-–—|]\s+", texto)
+    if len(partes) > 2 and re.search(r"\b(karaok[êe]|sing along)\b", partes[-1], re.I):
+        texto = " - ".join(partes[:-1])
     texto = EMOJI_RE.sub(" ", texto)
     texto = LIXO_RE.sub(" ", texto)
     texto = re.sub(r"#\S+", " ", texto)
@@ -83,7 +94,7 @@ def parse_titulo(titulo: str, ordem: str):
     # "Música (Karaoke) - Artista" já virou "Música - Artista" no limpar;
     # idem "Artista - Música (Karaoke) Versão" -> sobra "Versão" no fim
     t = re.sub(r"\s+(vers[ãa]o|version)\s*$", "", t, flags=re.I)
-    partes = [p.strip(" -|·.") for p in re.split(r"\s+[-–—]\s+", t) if p.strip(" -|·.")]
+    partes = [p.strip(" -|·.") for p in re.split(r"\s+[-–—•]\s+", t) if p.strip(" -|·.")]
     if len(partes) < 2:
         return None
     if ordem == "ta":
@@ -123,6 +134,7 @@ def listar_canal(url: str, limite: int):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--limite", type=int, default=100000)
+    ap.add_argument("--so-novos", type=int, default=0, help="preserva o catálogo atual e só lê os N últimos canais da lista")
     ap.add_argument("--saida", default=str(Path(__file__).parent.parent / "data" / "catalog.json"))
     args = ap.parse_args()
     saida = Path(args.saida)
@@ -132,14 +144,14 @@ def main():
     if saida.exists():
         atual = json.loads(saida.read_text(encoding="utf-8"))
         for s in atual.get("songs", []):
-            if s.get("style") != "Outros" or s.get("kind"):
+            if args.so_novos or s.get("style") != "Outros" or s.get("kind"):
                 songs.append(s)
                 vistos[chave(s["title"], s["artist"])] = "curada"
                 ids.add(s["videoId"])
     print(f"Curadas preservadas: {len(songs)}")
 
     ignorados = 0
-    for canal, url, fonte, origem, ordem in CANAIS:
+    for canal, url, fonte, origem, ordem in (CANAIS[-args.so_novos:] if args.so_novos else CANAIS):
         print(f"[{origem}] {canal} ...", flush=True)
         videos = listar_canal(url, args.limite)
         novos = 0
@@ -174,8 +186,6 @@ def main():
     print(f"\nCatálogo: {len(songs)} músicas ({ignorados} títulos fora do padrão) -> {saida}")
 
 
-if __name__ == "__main__":
-    main()
 
 # --- Filtro gospel/JW (pedido do Elder: nada gospel neste catálogo;
 # o material JW já vive no Karaokê Teocrático do Show da Adoração) ---
@@ -227,3 +237,7 @@ def eh_gospel(title, artist):
         return True
     texto = titulo + " " + artista
     return any(re.search(r"\b" + re.escape(t) + r"\b", texto) for t in GOSPEL_TERMOS)
+
+
+if __name__ == "__main__":
+    main()

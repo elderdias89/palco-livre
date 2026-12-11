@@ -43,12 +43,13 @@
   .idle .logo{font-size:clamp(34px,5vw,58px)}
   .idle p{color:var(--muted);font-size:clamp(15px,1.6vw,20px);margin:0;max-width:560px;line-height:1.5}
   .idle .code{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:8px;color:var(--gold)}
-  .sound-gate{background:rgba(10,6,24,.72);backdrop-filter:blur(3px)}
+  .sound-gate{
+    inset:auto 0 14px 0;background:none;padding:0;pointer-events:none;
+  }
   .sound-gate button{
-    border:0;border-radius:14px;padding:16px 30px;font-size:19px;font-weight:800;color:#fff;
+    pointer-events:auto;border:0;border-radius:99px;padding:11px 22px;font-size:15px;font-weight:800;color:#fff;
     background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 10px 28px rgba(162,28,175,.45);
   }
-  .sound-gate p{color:var(--muted);margin:0}
   .hidden{display:none!important}
   .nowbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 4px}
   .nowbar small{color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
@@ -164,7 +165,7 @@ const fmtTime = (s) => {
 
 async function loadCatalog() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  catalog = await api('/api/catalog?v=2');
+  catalog = await api('/api/catalog?v=3');
 }
 async function refreshState() {
   if (!roomCode) return;
@@ -204,8 +205,7 @@ function renderTv() {
           <p>ou digite o código da sala no celular</p>
         </div>
         <div class="sound-gate hidden" id="sound-gate">
-          <button id="btn-sound" type="button">Ativar o som e cantar</button>
-          <p>O navegador só libera o áudio depois de um toque na tela grande.</p>
+          <button id="btn-sound" type="button">🔊 Toque em qualquer lugar para ativar o som</button>
         </div>
       </div>
       <div class="nowbar">
@@ -265,7 +265,10 @@ function renderTv() {
     const ratio = (e.clientX - rect.left) / rect.width;
     player.seekTo(player.getDuration() * ratio, true);
   };
-  document.getElementById('btn-sound').onclick = () => {
+  // O navegador só libera áudio com som depois de uma interação na página.
+  // Qualquer clique/toque/tecla na TV ativa — sem botão obrigatório.
+  const ativarSom = () => {
+    if (soundOn) return;
     soundOn = true;
     document.getElementById('sound-gate').classList.add('hidden');
     if (playerReady) {
@@ -274,6 +277,9 @@ function renderTv() {
       if (state?.playing) player.playVideo();
     }
   };
+  document.getElementById('btn-sound').onclick = ativarSom;
+  document.addEventListener('pointerdown', ativarSom);
+  document.addEventListener('keydown', ativarSom);
   document.getElementById('btn-copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(joinUrl());
@@ -344,7 +350,18 @@ function ensurePlayer(videoId) {
         onReady: (e) => {
           playerReady = true;
           e.target.setVolume(Number(document.getElementById('volume').value));
-          if (!soundOn) e.target.mute();
+          if (!soundOn) {
+            // Tenta ligar o som sozinho; alguns navegadores/TVs permitem.
+            e.target.unMute();
+            setTimeout(() => {
+              if (!e.target.isMuted()) {
+                soundOn = true;
+                document.getElementById('sound-gate').classList.add('hidden');
+              } else {
+                e.target.mute();
+              }
+            }, 800);
+          }
           if (state?.playing) e.target.playVideo();
         },
         onStateChange: (e) => {
@@ -444,10 +461,10 @@ function renderPhone() {
       <h2>Catálogo · ${catalog.songs.length} músicas</h2>
       <div class="filters">
         <input type="search" id="search" placeholder="Buscar música ou cantor...">
-        <select id="artist">
-          <option value="">Todos os cantores e bandas</option>
-          ${artists.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}
-        </select>
+        <input type="search" id="artist" list="artist-list" placeholder="Cantor ou banda (digite para filtrar)..." autocomplete="off">
+        <datalist id="artist-list">
+          ${artists.map((a) => `<option value="${esc(a)}"></option>`).join('')}
+        </datalist>
         <select id="origin">
           <option value="">Todas as origens</option>
           ${[...new Set(catalog.songs.map((s) => s.origin).filter(Boolean))]
@@ -463,7 +480,7 @@ function renderPhone() {
 
   document.getElementById('name').oninput = (e) => localStorage.setItem('palco-nome', e.target.value.trim());
   document.getElementById('search').oninput = (e) => { query = e.target.value; renderSongList(); };
-  document.getElementById('artist').onchange = (e) => { filterArtist = e.target.value; renderSongList(); };
+  document.getElementById('artist').oninput = (e) => { filterArtist = e.target.value.trim(); renderSongList(); };
   document.getElementById('origin').onchange = (e) => { filterOrigin = e.target.value; renderSongList(); };
   document.getElementById('chips').onclick = (e) => {
     const s = e.target.dataset.style;
@@ -541,7 +558,7 @@ function renderSongList() {
   const q = query.trim().toLowerCase();
   const list = catalog.songs.filter((s) =>
     (filterStyle === 'Todos' || s.style === filterStyle) &&
-    (!filterArtist || s.artist === filterArtist) &&
+    (!filterArtist || s.artist.toLowerCase().includes(filterArtist.toLowerCase())) &&
     (!filterOrigin || s.origin === filterOrigin) &&
     (!q || `${s.title} ${s.artist}`.toLowerCase().includes(q)));
   const shown = list.slice(0, 150);

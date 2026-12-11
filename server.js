@@ -17,6 +17,27 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const https = require('https');
+
+// Alguns canais (KaraFun, Sing King) desativam a reprodução em outros
+// sites. Antes de aceitar o pedido, confirma pelo oEmbed do YouTube:
+// 401/403 = incorporação bloqueada. Falha de rede não bloqueia (fail-open).
+const embedCache = new Map();
+function embeddable(videoId) {
+  if (embedCache.has(videoId)) return Promise.resolve(embedCache.get(videoId));
+  return new Promise((resolve) => {
+    const url = 'https://www.youtube.com/oembed?format=json&url=' +
+      encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
+    const req = https.get(url, { timeout: 4000 }, (r) => {
+      r.resume();
+      const ok = r.statusCode !== 401 && r.statusCode !== 403;
+      embedCache.set(videoId, ok);
+      resolve(ok);
+    });
+    req.on('timeout', () => { req.destroy(); resolve(true); });
+    req.on('error', () => resolve(true));
+  });
+}
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -179,6 +200,9 @@ async function handleApi(req, res, url) {
         room.queue.some((i) => i.videoId === song.videoId);
       if (already) {
         return sendJson(res, 409, { error: 'Essa música já está tocando ou na fila.' });
+      }
+      if (!(await embeddable(song.videoId))) {
+        return sendJson(res, 422, { error: 'O dono deste vídeo desativou a reprodução em outros sites. Escolhe outra versão da música.' });
       }
       const item = { itemId: crypto.randomUUID(), videoId: song.videoId, name };
       if (!room.current) {

@@ -401,7 +401,13 @@ function syncPlayer() {
 }
 
 function updateProgress() {
-  if (!playerReady || !state?.current) return;
+  if (!state?.current) {
+    document.getElementById('progress-fill').style.width = '0';
+    document.getElementById('t-now').textContent = '0:00';
+    document.getElementById('t-total').textContent = '0:00';
+    return;
+  }
+  if (!playerReady) return;
   const dur = player.getDuration() || 0;
   const now = player.getCurrentTime() || 0;
   document.getElementById('progress-fill').style.width = dur ? `${(now / dur) * 100}%` : '0';

@@ -2,15 +2,6 @@
  "note": "Curadas à mão + extração completa dos canais (tools/extrair_catalogo.py). Reprodução pelo player incorporado do YouTube; nada é armazenado.",
  "songs": [
   {
-   "videoId": "Pb03nsRnGqA",
-   "title": "Salmo 62",
-   "artist": "\"A Minhal\"ma Tem Sede de Vós\"",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Karaokê Show Oficial",
-   "origin": "Brasil"
-  },
-  {
    "videoId": "ceu-tt3cZ3k",
    "title": "And To Those I Love, Thanks For Sticking Around",
    "artist": "$uicideBoy$",
@@ -274,15 +265,6 @@
   {
    "videoId": "Mr2OXptd6Hk",
    "title": "Softly, as in a Morning Sunrise",
-   "artist": "1920s Standards",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "3Uj2ZjFKxR8",
-   "title": "This Little Light of Mine",
    "artist": "1920s Standards",
    "style": "Outros",
    "source": "KaraFun",
@@ -4620,26 +4602,8 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "x3u3R6lBZCA",
-   "title": "Amazing Grace",
-   "artist": "Alan Jackson",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "mWUCqwQ9de4",
    "title": "Angels and Alcohol",
-   "artist": "Alan Jackson",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "6BV313L0Ej0",
-   "title": "Blessed Assurance",
    "artist": "Alan Jackson",
    "style": "Outros",
    "source": "KaraFun",
@@ -4748,15 +4712,6 @@
   {
    "videoId": "QRzj-TPiq6U",
    "title": "Here in the Real World",
-   "artist": "Alan Jackson",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "t-MTv2L2tCk",
-   "title": "How Great Thou Art",
    "artist": "Alan Jackson",
    "style": "Outros",
    "source": "KaraFun",
@@ -5000,15 +4955,6 @@
   {
    "videoId": "4Iezg78MdTU",
    "title": "Tropical Depression",
-   "artist": "Alan Jackson",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "owBI7UIqxD0",
-   "title": "What a Friend We Have in Jesus",
    "artist": "Alan Jackson",
    "style": "Outros",
    "source": "KaraFun",
@@ -6490,15 +6436,6 @@
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
    "origin": "Internacional"
-  },
-  {
-   "videoId": "hqoQRZMgaVw",
-   "title": "Ressuscita-me (Remove a Minha Pedra, Me Chama Pelo Nome)",
-   "artist": "Aline Barros",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
   },
   {
    "videoId": "4euIih1dnqM",
@@ -8580,24 +8517,6 @@
    "origin": "Brasil"
   },
   {
-   "videoId": "ec8E__YZZjc",
-   "title": "Acalma o Meu Coração",
-   "artist": "Anderson Freire",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "eLa3ZALKwJs",
-   "title": "Raridade",
-   "artist": "Anderson Freire",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
    "videoId": "K_cGWqHqkCo",
    "title": "Carinha de BBzinha",
    "artist": "Anderson Rodrigues, Nattan",
@@ -8736,15 +8655,6 @@
    "videoId": "weFQ_Fl3HtU",
    "title": "Panis angelicus",
    "artist": "Andrea Bocelli (César Franck)",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "ZOofRL7Lvpk",
-   "title": "Ave Maria",
-   "artist": "Andrea Bocelli (Franz Schubert)",
    "style": "Outros",
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
@@ -10472,15 +10382,6 @@
   {
    "videoId": "WY3B2DN1F9E",
    "title": "(You Make Me Feel Like) A Natural Woman",
-   "artist": "Aretha Franklin",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "NB0yTChtLVU",
-   "title": "Amazing Grace",
    "artist": "Aretha Franklin",
    "style": "Outros",
    "source": "KaraFun",
@@ -15672,15 +15573,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "c8BHgG0yWIc",
-   "title": "Dança do Canguru",
-   "artist": "Belli e Sua Turma (Aline Barros / C1R)",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
    "videoId": "ALdyW7TkAoM",
    "title": "Perfume",
    "artist": "Belo",
@@ -16197,15 +16089,6 @@
    "videoId": "VeYc6_E_2OM",
    "title": "Hati Yang Luka",
    "artist": "Betharia Sonatha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "MMAi2Zy0C6I",
-   "title": "Goodness of God",
-   "artist": "Bethel Music, Jenn Johnson",
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Sing King",
@@ -21432,42 +21315,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "D5cwJW650eU",
-   "title": "Gratitude",
-   "artist": "Brandon Lake",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "KcNusYambCE",
-   "title": "Hard Fought Hallelujah",
-   "artist": "Brandon Lake",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "_lq-odkbpT4",
-   "title": "Hard Fought Hallelujah (feat. Jelly Roll)",
-   "artist": "Brandon Lake",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "9lpvNUVT2wk",
-   "title": "Hard Fought Hallelujah (with Jelly Roll)",
-   "artist": "Brandon Lake",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "IqhL2vTP-oU",
    "title": "Beggin & Pleadin",
    "artist": "Brandy",
@@ -22753,33 +22600,6 @@
    "source": "Outro canal",
    "channel": "Espacial Karaoke",
    "origin": "Portugal"
-  },
-  {
-   "videoId": "SfxgZQygVUg",
-   "title": "Sou Humano (Deus Mais Uma Vez Segura a Minha Mão)",
-   "artist": "Bruna Karla",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "HTL2QXcsX_U",
-   "title": "Tua Glória Me Abraça",
-   "artist": "Bruna Karla & Gabriela Rocha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "aoU-zNJyYa8",
-   "title": "Eu Quem Merecia",
-   "artist": "Bruna Karla & Julliany Souza",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
   },
   {
    "videoId": "8-4Waaigez4",
@@ -26526,15 +26346,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "nB8BIftYGdI",
-   "title": "How Great Thou Art",
-   "artist": "Carrie Underwood",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "PNGiCHjrJ9k",
    "title": "I Told You So",
    "artist": "Carrie Underwood",
@@ -26902,24 +26713,6 @@
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
    "origin": "Internacional"
-  },
-  {
-   "videoId": "pco4b3wFNzw",
-   "title": "Com Muito Louvor",
-   "artist": "Cassiane & Bruna Karla",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "JisbVM5asL8",
-   "title": "Com Muito Louvor (Então Louve)",
-   "artist": "Cassiane & Bruna Karla (Piano)",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
   },
   {
    "videoId": "YzxIujWXaEI",
@@ -27291,24 +27084,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "1sntrHM1Oak",
-   "title": "Goodness of God",
-   "artist": "CeCe Winans",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "GBSvbXkXxc8",
-   "title": "Holy Forever",
-   "artist": "CeCe Winans",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "aZxh7b4kZHU",
    "title": "My Life is Going On",
    "artist": "Cecilia Krull (La Casa de Papel / Money Heist)",
@@ -27415,15 +27190,6 @@
    "source": "Outro canal",
    "channel": "Will Som Karaoke",
    "origin": "Portugal"
-  },
-  {
-   "videoId": "Vf_OrqDWOac",
-   "title": "Ave Maria",
-   "artist": "Celtic Woman",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
   },
   {
    "videoId": "5-oQ7AGTo58",
@@ -29478,15 +29244,6 @@
    "origin": "Brasil"
   },
   {
-   "videoId": "lV7V-kHqZNk",
-   "title": "Amazing Grace",
-   "artist": "Chimène Badi",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "K7y0oTROSJM",
    "title": "Calling All The Monsters",
    "artist": "China Anne McClain",
@@ -30165,24 +29922,6 @@
    "videoId": "UcAejL1U1L0",
    "title": "You Are My Sunshine",
    "artist": "Chris Stapleton & Morgane Stapleton",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "ciWWBW-lps0",
-   "title": "Amazing Grace (My Chains Are Gone)",
-   "artist": "Chris Tomlin",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "BVl2OvgaCCc",
-   "title": "Noel",
-   "artist": "Chris Tomlin & Lauren Daigle (live)",
    "style": "Outros",
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
@@ -33285,15 +33024,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "ZOCzMHz7ju4",
-   "title": "Jesus Is Love",
-   "artist": "Commodores",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "mksDfbInDY4",
    "title": "Sail On",
    "artist": "Commodores",
@@ -34041,15 +33771,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "CV6ireKZQwU",
-   "title": "Reckless Love",
-   "artist": "Cory Asbury",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "QXtxDy9v1H4",
    "title": "Pile ou face",
    "artist": "Corynne Charby",
@@ -34453,15 +34174,6 @@
    "source": "Outro canal",
    "channel": "Sing King",
    "origin": "Internacional"
-  },
-  {
-   "videoId": "aACiFM04OUE",
-   "title": "Aos Olhos do Pai",
-   "artist": "Crianças Diante do Trono",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
   },
   {
    "videoId": "t_nCyIMfvlE",
@@ -35285,15 +34997,6 @@
   {
    "videoId": "onXIV9jAqD4",
    "title": "At Seventeen",
-   "artist": "Céline Dion",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "ev590aD7fdQ",
-   "title": "Ave Maria",
    "artist": "Céline Dion",
    "style": "Outros",
    "source": "KaraFun",
@@ -37482,15 +37185,6 @@
    "videoId": "dl1JLjeAkMk",
    "title": "Don't Leave Me Alone",
    "artist": "David Guetta ft. Anne Marie",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "-VxukGeyqGQ",
-   "title": "I Can Only Imagine",
-   "artist": "David Guetta ft. Chris Brown and Lil Wayne",
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Sing King",
@@ -40809,24 +40503,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "DTCSzy31RX8",
-   "title": "Nos Braços do Pai (Pai, Estou Aqui)",
-   "artist": "Diante do Trono, Ana Paula Valadão",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "SMotRFHY5HY",
-   "title": "Nos Braços do Pai",
-   "artist": "Diante do Trono, Ana Paula Valadão (Piano)",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
    "videoId": "BE8uOtR37U0",
    "title": "Take Good Care of My Baby",
    "artist": "Dick Brave & The Backbeats",
@@ -43282,15 +42958,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "LZwxUFYvqJ4",
-   "title": "The Prayer",
-   "artist": "Donnie McClurkin & Yolanda Adams",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
    "origin": "Internacional"
   },
   {
@@ -46492,15 +46159,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "XbeOjcC1Jcw",
-   "title": "Praise",
-   "artist": "Elevation Worship & Brandon Lake, Chris Brown & Chandler Moore",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "zaWRg0fSkwI",
    "title": "Wonderful Tonight",
    "artist": "Elha Nympha",
@@ -48094,24 +47752,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "DzIjlB55dmE",
-   "title": "Amazing Grace",
-   "artist": "Elvis Presley",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "JgZIqkrCbQo",
-   "title": "Amazing Grace (with the Royal Philharmonic Orchestra)",
-   "artist": "Elvis Presley",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "VvKdr291PmQ",
    "title": "America the Beautiful (live)",
    "artist": "Elvis Presley",
@@ -48519,24 +48159,6 @@
   {
    "videoId": "HNnFpBnKV2I",
    "title": "Hound Dog",
-   "artist": "Elvis Presley",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "Y2UVtOwgiiU",
-   "title": "How Great Thou Art",
-   "artist": "Elvis Presley",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "BTcesgIEZdw",
-   "title": "How Great Thou Art (live)",
    "artist": "Elvis Presley",
    "style": "Outros",
    "source": "KaraFun",
@@ -51632,15 +51254,6 @@
    "origin": "Brasil"
   },
   {
-   "videoId": "C6amGa7pJWk",
-   "title": "Eu Te Louvarei, Senhor (De Todo Meu Coração)",
-   "artist": "Eugenio Jorge",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
    "videoId": "VkP5AQ7-dFk",
    "title": "Carrie",
    "artist": "Europe",
@@ -53468,15 +53081,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "3Jw-V1t-Y0s",
-   "title": "Pra Sempre (Exaltado é, Pra Sempre Adorado é, Ressuscitou)",
-   "artist": "Fernandinho",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
    "videoId": "qA6lTu0XoV8",
    "title": "Só Não Divulga",
    "artist": "Fernando & Sorocaba, Tarcisio do Acordeon",
@@ -53907,15 +53511,6 @@
    "source": "Outro canal",
    "channel": "Sing King",
    "origin": "Internacional"
-  },
-  {
-   "videoId": "zYEqoxwtaUc",
-   "title": "Tu és + Águas Purificadoras",
-   "artist": "Fhop Music",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Singer! Karaokê",
-   "origin": "Brasil"
   },
   {
    "videoId": "UjmX2o0RFn4",
@@ -55208,24 +54803,6 @@
    "videoId": "i2LOU5Obe_0",
    "title": "Hurts So Good",
    "artist": "Footloose (1984 film) (John Mellencamp)",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "Skn2J1m1FKA",
-   "title": "burn the ships",
-   "artist": "for KING & COUNTRY",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "LHlDL9tfVq4",
-   "title": "Little Drummer Boy",
-   "artist": "For King & Country",
    "style": "Outros",
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
@@ -57059,15 +56636,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "aFr8tElAKtA",
-   "title": "Eu Seguirei (Eu Irei Aonde Fores, Senhor)",
-   "artist": "Frei Gilson",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
    "videoId": "lwVkwbcUTwA",
    "title": "Ever Since U Left Me (I Went Deaf)",
    "artist": "French Montana",
@@ -58021,87 +57589,6 @@
    "source": "Outro canal",
    "channel": "Will Som Karaoke",
    "origin": "Portugal"
-  },
-  {
-   "videoId": "OW7LgzAgHJ4",
-   "title": "Aleluia",
-   "artist": "Gabriela Rocha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Karaokê Show Oficial",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "jswBb9VOthk",
-   "title": "Atos 2 (Então Vem Me Incendiar)",
-   "artist": "Gabriela Rocha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "rkcwvN3KOAY",
-   "title": "Estou Seguro",
-   "artist": "Gabriela Rocha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Singer! Karaokê",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "72HAMg4koCE",
-   "title": "Lugar Secreto (Quero ir mais fundo)",
-   "artist": "Gabriela Rocha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "QTM8Tjqu1HQ",
-   "title": "Me Atraiu",
-   "artist": "Gabriela Rocha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Singer! Karaokê",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "wNs2WSS7Ej4",
-   "title": "Toda Terra",
-   "artist": "Gabriela Rocha",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Singer! Karaokê",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "c4jS_fKjkFM",
-   "title": "Lugar Secreto",
-   "artist": "Gabriela Rocha & Christine D'Clario (Español) ‎",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "S2F8kd9DTUA",
-   "title": "Lugar Secreto (Quero Ir Mais Fundo)",
-   "artist": "Gabriela Rocha (Acústico)",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "uvJEWIHPgds",
-   "title": "Hino da Vitória (Quando Estiver Frente ao )",
-   "artist": "Gabriela Rocha (Cassiane)",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
   },
   {
    "videoId": "Ti8KstMvOtQ",
@@ -60408,15 +59895,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "Y2UixvBSOyw",
-   "title": "Ave Maria (Caccini)",
-   "artist": "Ginette Reno",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "Zo3az_-ojcg",
    "title": "J'ai vu maman embrasser le Père Noël",
    "artist": "Ginette Reno",
@@ -62412,222 +61890,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "RODTnf0OQ3Q",
-   "title": "Amazing Grace",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "WEA76bDLhLg",
-   "title": "Because He Lives",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "yuGMt8k2kSk",
-   "title": "Blessed Assurance",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "OUEVvW_H1CA",
-   "title": "Blessed Be the Tie That Binds",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "aZQWzBQludc",
-   "title": "Christ The Lord Is Risen Today",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "03lA75OU24A",
-   "title": "For the Beauty of the Earth",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "PGKVXqk3MT8",
-   "title": "He Touched Me",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "TEIrkPn5n4s",
-   "title": "Holy, Holy, Holy",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "viS43sgg0eQ",
-   "title": "How Great Thou Art",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "GplZDtAhPeA",
-   "title": "I Can Only Imagine",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "2fytFoK4Keo",
-   "title": "Joyful, Joyful We Adore Thee",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "s0vxPdJrXaM",
-   "title": "Just as I Am",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "ZPVQ3ValjpI",
-   "title": "Lord I Lift Your Name on High",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "QD1I24rFxwM",
-   "title": "Praise Him",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "snlOxqQRZ14",
-   "title": "Praise to the Lord, the Almighty",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "zXJyiTzHUHI",
-   "title": "Rock of Ages",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "T_KDupgyg8g",
-   "title": "Softly and Tenderly",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "Sw8dZw6_Bp4",
-   "title": "Sweet Hour of Prayer",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "QrKNrj4UVYE",
-   "title": "Tell Me the Story of Jesus",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "Dr4Sxw9FbV8",
-   "title": "The Church in the Wildwood",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "fKH3jD7wKQs",
-   "title": "The Lord's Prayer",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "hbMOQ4Ydi9Y",
-   "title": "This Is My Father's World",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "6u4TWqCNAMU",
-   "title": "We Gather Together",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "4c3n2v7t4V4",
-   "title": "We Shall Overcome",
-   "artist": "Gospel Singer",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
    "origin": "Internacional"
   },
   {
@@ -68022,33 +67284,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "Z6LHYxxwpLg",
-   "title": "Oceans (Where Feet May Fail)",
-   "artist": "Hillsong United",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "fn91I3czi0c",
-   "title": "What A Beautiful Name",
-   "artist": "Hillsong Worship",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "yOlV4LFvvMw",
-   "title": "What a Beautiful Name (live)",
-   "artist": "Hillsong Worship",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "0N5eibwjMAI",
    "title": "Join Me in Death",
    "artist": "HIM",
@@ -69351,15 +68586,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "lQVxUFmflO0",
-   "title": "Ave Maria",
-   "artist": "Il Divo",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
    "origin": "Internacional"
   },
   {
@@ -73224,15 +72450,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "SFU9BXfHuCE",
-   "title": "I Can Only Imagine",
-   "artist": "Jeff Carson",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "QxD5N6I4WVM",
    "title": "Xerecard",
    "artist": "Jeff Costa, MC Danny",
@@ -73402,15 +72619,6 @@
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
    "origin": "Internacional"
-  },
-  {
-   "videoId": "jdyDkPoZ9UY",
-   "title": "Espírito Santo",
-   "artist": "Jenifer Daiane",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
   },
   {
    "videoId": "SXOjOga25Ig",
@@ -76914,15 +76122,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "I7X850zgW0o",
-   "title": "Amazing Grace",
-   "artist": "John Newton",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "yXeSl35TviE",
    "title": "St. Elmo's Fire (Man in Motion)",
    "artist": "John Parr",
@@ -79149,15 +78348,6 @@
    "videoId": "4JomEbtX7I4",
    "title": "Run",
    "artist": "Josh Groban & Sarah McLachlan",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "SvJ5Bux-_dI",
-   "title": "Ave Maria",
-   "artist": "Josh Groban (Franz Schubert)",
    "style": "Outros",
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
@@ -87102,15 +86292,6 @@
    "origin": "Portugal"
   },
   {
-   "videoId": "5aRGj2B-u84",
-   "title": "Lean on Me",
-   "artist": "Kirk Franklin & Bono & Mary J. Blige",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "mrXMdWCPZFY",
    "title": "Creatures of the Night",
    "artist": "Kiss",
@@ -87270,15 +86451,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Clubinho do Karaokê",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "01Q8ug7IdcI",
-   "title": "Deus Cuida de Mim",
-   "artist": "Kleber Lucas",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Karaokê Show Oficial",
    "origin": "Brasil"
   },
   {
@@ -90351,51 +89523,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "K-Sw29N29oc",
-   "title": "Hold On To Me",
-   "artist": "Lauren Daigle",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "NSrVn6PfAtU",
-   "title": "Rescue",
-   "artist": "Lauren Daigle",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "HeKrd_yCiWA",
-   "title": "Thank God I Do",
-   "artist": "Lauren Daigle",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "nB04X3YiZ58",
-   "title": "Trust In You",
-   "artist": "Lauren Daigle",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "chgqgJVOyMI",
-   "title": "You Say",
-   "artist": "Lauren Daigle",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "eyyLY4oNrXM",
    "title": "That Part",
    "artist": "Lauren Spencer Smith",
@@ -91042,15 +90169,6 @@
    "source": "Outro canal",
    "channel": "Clubinho do Karaokê",
    "origin": "Brasil"
-  },
-  {
-   "videoId": "plnttnPLQgo",
-   "title": "Amazing Grace",
-   "artist": "LeAnn Rimes",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
   },
   {
    "videoId": "s6s5TN2wK-8",
@@ -91959,24 +91077,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Clubinho do Karaokê",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "WJ1h4qUqhSo",
-   "title": "Quando Deus Criou Você",
-   "artist": "Leonardo Gonçalves & Tatiana Costa (com voz) Karaokê",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Karaokê Show Oficial",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "_ZBvnAMtz60",
-   "title": "Quando Deus Criou Você",
-   "artist": "Leonardo Gonçalves & Tatiana Costa (sem voz) Karaokê",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Karaokê Show Oficial",
    "origin": "Brasil"
   },
   {
@@ -99837,15 +98937,6 @@
    "origin": "Brasil"
   },
   {
-   "videoId": "rOHFNg2cXHA",
-   "title": "How Great Thou Art",
-   "artist": "Mahalia Jackson",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "JUwCTP9XNXM",
    "title": "I Love The Lord",
    "artist": "Mahalia Jackson",
@@ -101049,24 +100140,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Will Som Karaoke",
-   "origin": "Portugal"
-  },
-  {
-   "videoId": "ksbpB6rdTeg",
-   "title": "Nossa Senhora | Karaoke - Com voz original",
-   "artist": "Marco Paulo",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Espacial Karaoke",
-   "origin": "Portugal"
-  },
-  {
-   "videoId": "_law5wbRXKY",
-   "title": "Nossa Senhora | Karaoke - Sem voz guia",
-   "artist": "Marco Paulo",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Espacial Karaoke",
    "origin": "Portugal"
   },
   {
@@ -108294,15 +107367,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "LGZnu_TlezU",
-   "title": "I Can Only Imagine",
-   "artist": "MercyMe",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
    "origin": "Internacional"
   },
   {
@@ -118864,15 +117928,6 @@
    "origin": "Brasil"
   },
   {
-   "videoId": "cZ2iQciybIQ",
-   "title": "Ave Maria",
-   "artist": "Noa",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "EHzPSUZeFFk",
    "title": "Beautiful That Way (La Vita E Bella)",
    "artist": "Noa",
@@ -119240,15 +118295,6 @@
    "source": "Outro canal",
    "channel": "Will Som Karaoke",
    "origin": "Portugal"
-  },
-  {
-   "videoId": "3eft60d03bk",
-   "title": "Oh Happy Day",
-   "artist": "Non Aktief",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
   },
   {
    "videoId": "uI2ysifeX20",
@@ -126013,15 +125059,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "1oLFGXfhBAY",
-   "title": "What An Awesome God",
-   "artist": "Phil Wickham",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "cK2kVb8BMGU",
    "title": "Let You Break My Heart Again",
    "artist": "Philharmonia Orchestra, Laufey",
@@ -127991,15 +127028,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
-  },
-  {
-   "videoId": "6rmb0ukJf_w",
-   "title": "Ninguém Explica Deus",
-   "artist": "Preto no Branco",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Karaokê Show Oficial",
    "origin": "Brasil"
   },
   {
@@ -131673,15 +130701,6 @@
    "source": "Outro canal",
    "channel": "Sing King",
    "origin": "Internacional"
-  },
-  {
-   "videoId": "nT9iPdIpG3Y",
-   "title": "Faz Um Milagre em Mim (Como Zaqueu, Eu Quero Subir)",
-   "artist": "Regis Danese",
-   "style": "Outros",
-   "source": "Outro canal",
-   "channel": "Muramatsu Karaoke",
-   "origin": "Brasil"
   },
   {
    "videoId": "pik9NeKJmBo",
@@ -143996,15 +143015,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "Dj8DeIYdkko",
-   "title": "Oh Happy Day",
-   "artist": "Sister Act 2 (film)",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "cj1mPNDNW74",
    "title": "The Greatest Medley Ever Told",
    "artist": "Sister Act 2 (film)",
@@ -149726,15 +148736,6 @@
    "style": "Outros",
    "source": "Outro canal",
    "channel": "Sing King",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "_27zD6FZNuA",
-   "title": "Take Me to the King",
-   "artist": "Tamela Mann",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
    "origin": "Internacional"
   },
   {
@@ -155867,15 +154868,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "XthalNEWCO0",
-   "title": "Oh Happy Day",
-   "artist": "The Edwin Hawkins Singers",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "oueiBPYcNYo",
    "title": "Boogie Wonderland",
    "artist": "The Emotions, Earth, Wind & Fire",
@@ -161006,15 +159998,6 @@
    "origin": "Internacional"
   },
   {
-   "videoId": "Ons-xL9DTsw",
-   "title": "He's Got the Whole World in His Hands",
-   "artist": "The Tennessee Gospel Society",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
    "videoId": "q-PUyRgKDlY",
    "title": "Kingdom Of Rain",
    "artist": "The The",
@@ -162593,15 +161576,6 @@
    "videoId": "_UPozTSprvY",
    "title": "I Think We're Alone Now",
    "artist": "Tiffany",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "BTz5yHkBVuw",
-   "title": "Here I Am To Worship",
-   "artist": "Tim Hughes",
    "style": "Outros",
    "source": "KaraFun",
    "channel": "KaraFun Karaoke",
@@ -165536,15 +164510,6 @@
   {
    "videoId": "HqCA_rpNh98",
    "title": "All Hail The Power Of Jesus' Name",
-   "artist": "Traditional",
-   "style": "Outros",
-   "source": "KaraFun",
-   "channel": "KaraFun Karaoke",
-   "origin": "Internacional"
-  },
-  {
-   "videoId": "1xf3I6QdJXg",
-   "title": "Amazing Grace",
    "artist": "Traditional",
    "style": "Outros",
    "source": "KaraFun",

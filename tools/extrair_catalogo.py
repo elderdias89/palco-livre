@@ -151,6 +151,8 @@ def main():
                 ignorados += 1
                 continue
             title, artist = parsed
+            if eh_gospel(title, artist):
+                continue
             k = chave(title, artist)
             if k in vistos:
                 continue
@@ -174,3 +176,54 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# --- Filtro gospel/JW (pedido do Elder: nada gospel neste catálogo;
+# o material JW já vive no Karaokê Teocrático do Show da Adoração) ---
+GOSPEL_TERMOS = [
+    "salmo", "salmos", "gospel", "louvor", "louvarei", "adoracao",
+    "adorarei", "igreja", "espirito santo", "cantico", "canticos",
+    "jeova", "biblia", "evangelho", "hosana", "worship",
+    "amazing grace", "ave maria", "nossa senhora", "deus e fiel",
+    "deus cuida", "senhor jesus", "gloria a deus", "palavra de deus",
+    "reino de deus", "filho de deus", "mae de deus", "pentecostal",
+    "missionario", "hino da vitoria", "what a friend we have in jesus",
+    "jesus is love", "jesus loves", "jesus saves", "praise the lord",
+    "oh happy day", "this little light", "goodness of god",
+    "how great thou art", "i can only imagine", "because he lives",
+    "blessed assurance", "holy holy holy", "the lord's prayer",
+    "lord i lift your name", "here i am to worship", "oceans where feet may fail",
+    "what a beautiful name", "reckless love", "holy forever",
+    "faz um milagre em mim", "ninguem explica deus", "lugar secreto",
+    "ressuscita-me", "atos 2", "eu te louvarei",
+]
+GOSPEL_ARTISTAS = [
+    "anderson freire", "cassiane", "bruna karla", "gabriela rocha",
+    "aline barros", "fernandinho", "diante do trono", "hillsong",
+    "elevation worship", "bethel music", "chris tomlin", "lauren daigle",
+    "kirk franklin", "cece winans", "eyshila", "damares",
+    "thalles roberto", "preto no branco", "eugenio jorge", "gospel singer",
+    "jesus culture", "maverick city", "for king & country", "casting crowns",
+    "mercyme", "phil wickham", "cory asbury", "kari jobe", "tamela mann",
+    "regis danese", "sarah farias", "kleber lucas", "david quinlan",
+    "fernanda brum", "ludmila ferber", "ana paula valadao",
+    "leonardo goncalves", "kemuel", "casa worship", "fhop music",
+    "padre marcelo rossi", "frei gilson", "brandon lake", "tim hughes",
+    "tennessee gospel society", "edwin hawkins singers", "donnie mcclurkin",
+]
+# Títulos seculares que esbarram nos termos acima e ficam.
+GOSPEL_EXCECOES = ["this is gospel", "ave maria pro nosso amor"]
+
+
+def _norm(texto):
+    texto = unicodedata.normalize("NFKD", texto).lower()
+    return "".join(c for c in texto if not unicodedata.combining(c))
+
+
+def eh_gospel(title, artist):
+    titulo, artista = _norm(title), _norm(artist)
+    if any(e in titulo or e in artista for e in GOSPEL_EXCECOES):
+        return False
+    if any(re.search(r"\b" + re.escape(a) + r"\b", artista) for a in GOSPEL_ARTISTAS):
+        return True
+    texto = titulo + " " + artista
+    return any(re.search(r"\b" + re.escape(t) + r"\b", texto) for t in GOSPEL_TERMOS)

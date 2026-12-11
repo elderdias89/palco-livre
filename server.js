@@ -66,6 +66,7 @@ function createRoom() {
     code,
     current: null, // { itemId, videoId, name }
     queue: [], // [{ itemId, videoId, name }]
+    members: new Map(), // id -> { name, lastSeen } presença dos celulares
     playing: false,
     restartToken: 0,
     version: 0,
@@ -88,6 +89,9 @@ function publicState(room) {
     current: enrich(room.current),
     queue: room.queue.map(enrich),
     playing: room.playing,
+    members: [...room.members.values()]
+      .filter((m) => Date.now() - m.lastSeen < 20000)
+      .map((m) => ({ name: m.name })),
     restartToken: room.restartToken,
     version: room.version,
   };
@@ -187,6 +191,18 @@ async function handleApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'Sala não encontrada. Confira o código.' });
 
     if (req.method === 'GET' && parts[3] === 'state') {
+      return sendJson(res, 200, publicState(room));
+    }
+
+    if (req.method === 'POST' && parts[3] === 'presence') {
+      const body = await readBody(req);
+      const id = String(body.id || '').slice(0, 64);
+      if (!id) return sendJson(res, 400, { error: 'Presença sem identificação.' });
+      room.members.set(id, {
+        name: String(body.name || '').trim().slice(0, 30) || 'Convidado',
+        lastSeen: Date.now(),
+      });
+      room.updatedAt = Date.now();
       return sendJson(res, 200, publicState(room));
     }
 

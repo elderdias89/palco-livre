@@ -59,6 +59,10 @@
     gap:34px;align-items:center;max-width:1180px;width:100%;margin:0 auto}
   .idle-main .qr-hero{justify-self:center}
   .idle-queue{align-self:center;min-height:300px}
+  .avatar{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:#08110d;background:var(--glow)}
+  .avatar.small{width:30px;height:30px;font-size:13px;display:inline-flex;margin-left:-7px;border:2px solid #0d1420}
+  .dot-on{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);flex:0 0 auto}
   .idle-foot{display:flex;justify-content:space-between;gap:16px;color:var(--muted);font-size:13.5px;
     border-top:1px solid var(--line);padding-top:13px}
   @media(max-width:900px){.idle-main{grid-template-columns:1fr}.idle-queue{display:none}}
@@ -284,7 +288,7 @@ function renderTv() {
               <small>Acesse pelo celular e adicione à fila</small>
             </div>
             <div class="idle-queue card">
-              <h2>PRÓXIMAS NA FILA</h2>
+              <h2>PESSOAS NA SALA</h2>
               <div id="idle-queue"></div>
             </div>
           </div>
@@ -432,11 +436,18 @@ function renderTvDynamic() {
     : '';
   document.getElementById('btn-play').textContent = state.playing ? '❚❚' : '▶';
   document.getElementById('tv-queue').innerHTML = queueHtml(state.queue, false);
+  const pessoas = state.members || [];
   const iq = document.getElementById('idle-queue');
-  if (iq) iq.innerHTML = queueHtml(state.queue, false);
-  const nomes = [...new Set(state.queue.map((i) => i.name).filter(Boolean))];
+  if (iq) iq.innerHTML = pessoas.length
+    ? `<ol class="queue-list">${pessoas.map((m) => `
+        <li><span class="avatar">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <div class="q-info"><b>${esc(m.name)}</b><span>na sala · pelo celular</span></div>
+        <span class="dot-on"></span></li>`).join('')}</ol>`
+    : '<p class="empty">Ninguém entrou ainda. Escaneie o QR code para ser a primeira pessoa na sala.</p>';
   const conn = document.getElementById('idle-connected');
-  if (conn) conn.innerHTML = nomes.length ? `JÁ PEDIRAM<b>${esc(nomes.join(' · '))}</b>` : '';
+  if (conn) conn.innerHTML = pessoas.length
+    ? `${pessoas.map((m) => `<span class="avatar small">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`).join('')}<b>CONECTADOS (${pessoas.length})</b>`
+    : '';
   const fc = document.getElementById('idle-foot-center');
   if (fc) fc.textContent = `Fila atual: ${state.queue.length} ${state.queue.length === 1 ? 'música' : 'músicas'} · Escolha pelo celular para começar`;
   const fr = document.getElementById('idle-foot-right');
@@ -719,7 +730,17 @@ function renderSongList() {
       drawQr();
     }
     await loadCatalog();
-    if (isPhone) renderPhone();
+    if (isPhone) {
+      renderPhone();
+      let pid = localStorage.getItem('palco-id');
+      if (!pid) { pid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('palco-id', pid); }
+      const presenca = () => api(`/api/rooms/${roomCode}/presence`, {
+        method: 'POST',
+        body: JSON.stringify({ id: pid, name: localStorage.getItem('palco-nome') || '' }),
+      }).catch(() => {});
+      presenca();
+      setInterval(presenca, 5000);
+    }
     await refreshState();
     setInterval(refreshState, 1000);
   } catch (e) {

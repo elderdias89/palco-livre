@@ -19,7 +19,6 @@ CANAIS_NOVOS = [
     ("Funbox Karaoke", "https://www.youtube.com/channel/UCtPzvwooQ18YZ8Wq8Hka60g/videos", "Internacional", "at"),
     ("Karaoke All Stars", "https://www.youtube.com/channel/UCsWIEvqDVOojp0TAuMmG05Q/videos", "Internacional", "at"),
     ("LABSING", "https://www.youtube.com/channel/UCwqcovevwyKvHxSGO6Cgcww/videos", "Brasil", "at"),
-    ("Amilton", "https://www.youtube.com/channel/UC2M6F8sxHijVtSQuYJI0bkw/videos", "Brasil", "ta"),
     ("KARAiOK?", "https://www.youtube.com/channel/UCOb7GfodzYWygmxqqF6lrnQ/videos", "Brasil", "ta"),
     ("Karaokefy Brasil", "https://www.youtube.com/channel/UCIBBa6fkcIg8MsTsTyQclpg/videos", "Brasil", "at"),
     ("LG Karaokê Produções", "https://www.youtube.com/channel/UC8AbWF4gRAhbdRLtUuGI6Xg/videos", "Brasil", "ta"),
@@ -37,6 +36,18 @@ CANAIS_NOVOS = [
     ("ObsKure Karaoke", "https://www.youtube.com/channel/UCkXE7x417ME2iudNECaLUFA/videos", "Brasil", "at"),
     ("Sua Voz e Violão", "https://www.youtube.com/channel/UCGPtwSksVkbWmstoUPe-7_A/videos", "Brasil", "at"),
     ("Play Da Galera", "https://www.youtube.com/channel/UCO3cyeN_sjvSwXX8PGxqIZA/videos", "Brasil", "at"),
+    ("ZeroSputnik Karaokê", "https://www.youtube.com/channel/UCe9abJ2WOPWcij_Zbgz6mNQ/videos", "Brasil", "at"),
+    ("Gabioke", "https://www.youtube.com/channel/UCAwuQR6SPNAHz9v7NbBmRDg/videos", "Brasil", "ta"),
+    ("InstruMetal Karaoke", "https://www.youtube.com/channel/UCuxKD1OaJoudqTkRyZMTYug/videos", "Internacional", "ta"),
+    ("RrroooaaarrR Metal Karaoke", "https://www.youtube.com/channel/UCAXQW-x0GTrfrNzg7JCq1Dg/videos", "Internacional", "at"),
+    ("Slam Karaoke", "https://www.youtube.com/channel/UCbTi9IkEu0W1W-B3PpFEa4A/videos", "Internacional", "at"),
+    ("Espada Karaoke", "https://www.youtube.com/channel/UCvUToOhr79grikpkAp2x2VQ/videos", "Internacional", "at"),
+    ("Kantarolar", "https://www.youtube.com/channel/UCAltFkGOFogB6j0rqW0_Skg/videos", "Portugal", "at"),
+    ("Musisi Karaoke", "https://www.youtube.com/channel/UCJw1qyMF4m3ZIBWdhogkcsw/videos", "Internacional", "ta"),
+    ("BJM Karaoke", "https://www.youtube.com/channel/UCojgJQINpMe2Xl9M_tqJ8oQ/videos", "Brasil", "at"),
+    ("Karaokê no Tom", "https://www.youtube.com/channel/UCt95Uns87NTBOX_GCYd3Y5w/videos", "Brasil", "ta"),
+    ("CARLONNET", "https://www.youtube.com/channel/UCVeKYYBkDrAjQWDvjw-Zoew/videos", "Internacional", "ta"),
+    ("Phizzy", "https://www.youtube.com/channel/UCcV1EjpBgmIKkQRTO2g529g/videos", "Internacional", "ta"),
 ]
 
 CATALOGO = Path(__file__).parent.parent / "data" / "catalog.json"

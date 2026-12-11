@@ -90,7 +90,10 @@
     background:var(--glow);color:#08110d;box-shadow:0 10px 28px rgba(29,233,182,.35);
   }
   .hidden{display:none!important}
-  .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6}
+  .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6;transition:opacity .45s}
+  .now-chip,.qr-mini{transition:opacity .45s}
+  body.hide-ui .player-foot,body.hide-ui .now-chip,body.hide-ui .qr-mini{opacity:0;pointer-events:none}
+  body.hide-ui{cursor:none}
   .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
   body.playing .tv{grid-template-columns:1fr;padding:0}
   body.playing .side,body.playing .nowbar{display:none}
@@ -243,7 +246,7 @@ const fmtTime = (s) => {
 
 async function loadCatalog() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  catalog = await api('/api/catalog?v=4');
+  catalog = await api('/api/catalog?v=5');
 }
 async function refreshState() {
   if (!roomCode) return;
@@ -379,6 +382,19 @@ function renderTv() {
   document.getElementById('btn-sound').onclick = ativarSom;
   document.addEventListener('pointerdown', ativarSom);
   document.addEventListener('keydown', ativarSom);
+  // Controles somem após 3s sem mexer o mouse; voltam ao mexer/tocar/teclar.
+  let hideTimer;
+  const mostrarUi = () => {
+    document.body.classList.remove('hide-ui');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (state?.current) document.body.classList.add('hide-ui');
+    }, 3000);
+  };
+  document.addEventListener('mousemove', mostrarUi);
+  document.addEventListener('pointerdown', mostrarUi);
+  document.addEventListener('keydown', mostrarUi);
+  mostrarUi();
   document.getElementById('btn-copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(joinUrl());

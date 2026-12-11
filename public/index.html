@@ -50,6 +50,20 @@
   .idle .logo{font-size:clamp(34px,5vw,58px)}
   .idle p{color:var(--muted);font-size:clamp(15px,1.6vw,20px);margin:0;max-width:560px;line-height:1.5}
   .idle .code{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:8px;color:var(--gold)}
+  .qr-hero{
+    display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 34px;border-radius:26px;
+    background:rgba(255,255,255,.08);backdrop-filter:blur(16px);
+    border:2px solid transparent;
+    background-image:linear-gradient(rgba(10,16,28,.88),rgba(10,16,28,.88)),var(--glow);
+    background-origin:border-box;background-clip:padding-box,border-box;
+    box-shadow:0 0 44px rgba(29,233,182,.22),0 0 64px rgba(224,64,251,.18);
+  }
+  .qr-hero b{font-size:clamp(19px,2.4vw,27px);letter-spacing:.4px}
+  .qr-hero span{color:var(--muted)}
+  .qr-hero small{color:var(--muted);font-size:12.5px}
+  .room-pill{background:rgba(17,42,62,.9);border:1px solid rgba(29,233,182,.5);color:#fff;
+    border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:2px}
+  .room-pill span{color:var(--accent)}
   .sound-gate{
     inset:auto 0 14px 0;background:none;padding:0;pointer-events:none;
   }
@@ -207,9 +221,14 @@ function renderTv() {
         <div id="yt-player"></div>
         <div class="idle" id="idle">
           <div class="logo">Palco <em>Livre</em></div>
-          <p>Aponte a câmera do celular para o QR code, escolha uma música e ela entra na fila. Sem instalar nada.</p>
-          <div class="code" id="idle-code">····</div>
-          <p>ou digite o código da sala no celular</p>
+          <p>Aguardando o próximo cantor…</p>
+          <div class="qr-hero">
+            <div class="qr-box" id="qr-hero"></div>
+            <b>ESCANEIE PARA ENTRAR</b>
+            <span>e escolher a próxima música</span>
+            <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
+            <small>Acesse pelo celular e adicione à fila · sem instalar nada</small>
+          </div>
         </div>
         <div class="sound-gate hidden" id="sound-gate">
           <button id="btn-sound" type="button">🔊 Toque em qualquer lugar para ativar o som</button>
@@ -304,12 +323,15 @@ function drawQr() {
   document.getElementById('room-code').textContent = roomCode;
   document.getElementById('idle-code').textContent = roomCode;
   document.getElementById('join-link').textContent = joinUrl();
-  const box = document.getElementById('qr');
-  box.innerHTML = '';
-  if (window.QRCode) {
-    new QRCode(box, { text: joinUrl(), width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M });
-  } else {
-    box.innerHTML = `<div style="color:#111;padding:18px;font-weight:700">Sala ${esc(roomCode)}</div>`;
+  for (const [id, size] of [['qr', 170], ['qr-hero', 230]]) {
+    const box = document.getElementById(id);
+    if (!box) continue;
+    box.innerHTML = '';
+    if (window.QRCode) {
+      new QRCode(box, { text: joinUrl(), width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+    } else {
+      box.innerHTML = `<div style="color:#111;padding:18px;font-weight:700">Sala ${esc(roomCode)}</div>`;
+    }
   }
 }
 

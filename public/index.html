@@ -86,6 +86,12 @@
     background:var(--glow);color:#08110d;box-shadow:0 10px 28px rgba(29,233,182,.35);
   }
   .hidden{display:none!important}
+  .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6}
+  .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
+  body.playing .tv{grid-template-columns:1fr;padding:0}
+  body.playing .side,body.playing .nowbar{display:none}
+  body.playing .player-wrap{border-radius:0;border:0;min-height:100vh}
+  body.playing .stage{gap:0}
   .now-chip{position:absolute;top:14px;left:14px;z-index:5;background:rgba(255,255,255,.10);
     backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:9px 14px;max-width:46%}
   .now-chip small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:700}
@@ -103,11 +109,11 @@
   .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
   .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:12px 16px}
   .controls button{
-    flex:0 0 auto;min-width:118px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
-    border-radius:99px;padding:13px 18px;font-size:15px;font-weight:700;
+    flex:0 0 auto;min-width:0;width:54px;height:54px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
+    border-radius:50%;padding:0;font-size:19px;font-weight:700;
   }
-  .controls button.main{background:var(--glow);border-color:transparent;color:#08110d;min-width:150px;box-shadow:0 0 26px rgba(29,233,182,.45)}
-  .controls button.small{flex:0 0 auto;min-width:0;padding:14px 16px}
+  .controls button.main{background:var(--glow);border-color:transparent;color:#08110d;width:66px;height:66px;font-size:22px;box-shadow:0 0 26px rgba(29,233,182,.45)}
+  .controls button.small{flex:0 0 auto}
   .controls input[type=range]{flex:0 0 130px;accent-color:#1DE9B6}
   .side{display:flex;flex-direction:column;gap:14px;min-width:0}
   .card{background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
@@ -290,6 +296,19 @@ function renderTv() {
         </div>
         <div class="now-chip hidden" id="now-chip"><small>AGORA CANTANDO</small><b id="now-chip-title"></b></div>
         <div class="qr-mini hidden" id="qr-mini"><span>Escaneie<br>para entrar</span><div class="qr-box" id="qr-mini-box"></div></div>
+        <div class="player-foot hidden" id="player-foot">
+      <div>
+        <div class="progress" id="progress"><i id="progress-fill"></i></div>
+        <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
+      </div>
+      <div class="controls">
+        <button id="btn-restart" type="button" title="Reiniciar">↺</button>
+        <button id="btn-play" class="main" type="button" title="Tocar/Pausar">▶</button>
+        <button id="btn-next" type="button" title="Próxima">⏭</button>
+        <input type="range" id="volume" min="0" max="100" value="90" title="Volume">
+        <button id="btn-full" class="small" type="button" title="Tela cheia">⛶</button>
+      </div>
+        </div>
         <div class="sound-gate hidden" id="sound-gate">
           <button id="btn-sound" type="button">🔊 Toque em qualquer lugar para ativar o som</button>
         </div>
@@ -298,17 +317,6 @@ function renderTv() {
         <small id="now-label">Aguardando pedidos</small>
         <h1 id="now-title">Nenhuma música na fila</h1>
         <span id="now-artist"></span>
-      </div>
-      <div>
-        <div class="progress" id="progress"><i id="progress-fill"></i></div>
-        <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
-      </div>
-      <div class="controls">
-        <button id="btn-restart" type="button">↺ Reiniciar</button>
-        <button id="btn-play" class="main" type="button">▶ Tocar</button>
-        <button id="btn-next" type="button">Próxima →</button>
-        <input type="range" id="volume" min="0" max="100" value="90" title="Volume">
-        <button id="btn-full" class="small" type="button" title="Tela cheia">⛶</button>
       </div>
     </section>
     <aside class="side">
@@ -412,6 +420,8 @@ function renderTvDynamic() {
   if (!state) return;
   const cur = state.current;
   document.getElementById('idle').classList.toggle('hidden', Boolean(cur));
+  document.body.classList.toggle('playing', Boolean(cur));
+  document.getElementById('player-foot').classList.toggle('hidden', !cur);
   document.getElementById('now-chip').classList.toggle('hidden', !cur);
   document.getElementById('qr-mini').classList.toggle('hidden', !cur);
   if (cur) document.getElementById('now-chip-title').textContent = `${cur.song.title} — ${cur.song.artist}`;
@@ -420,7 +430,7 @@ function renderTvDynamic() {
   document.getElementById('now-artist').textContent = cur
     ? `${cur.song.artist} · ${cur.song.style} · ${cur.song.channel}${cur.name ? ` · pedido de ${cur.name}` : ''}`
     : '';
-  document.getElementById('btn-play').textContent = state.playing ? '❚❚ Pausar' : '▶ Tocar';
+  document.getElementById('btn-play').textContent = state.playing ? '❚❚' : '▶';
   document.getElementById('tv-queue').innerHTML = queueHtml(state.queue, false);
   const iq = document.getElementById('idle-queue');
   if (iq) iq.innerHTML = queueHtml(state.queue, false);

@@ -300,7 +300,7 @@ function renderTv() {
           <div class="idle-foot">
             <span>🎤 Karaokê da galera</span>
             <span id="idle-foot-center">Fila atual: 0 músicas · Escolha pelo celular para começar</span>
-            <span id="idle-foot-right">Sala #····</span>
+            <span><span id="idle-foot-right">Sala #····</span> · <button class="link-btn" id="btn-new-room-idle" type="button">＋ Nova sala</button></span>
           </div>
         </div>
         <div class="now-chip hidden" id="now-chip"><small>AGORA CANTANDO</small><b id="now-chip-title"></b></div>
@@ -334,6 +334,7 @@ function renderTv() {
         <div class="room-code" id="room-code">····</div>
         <p id="join-link"></p>
         <button class="link-btn" id="btn-copy" type="button">Copiar link da sala</button>
+        <button class="link-btn" id="btn-new-room" type="button">＋ Criar nova sala</button>
       </div>
       <div class="card">
         <h2>A seguir na fila</h2>
@@ -395,6 +396,20 @@ function renderTv() {
   document.addEventListener('pointerdown', mostrarUi);
   document.addEventListener('keydown', mostrarUi);
   mostrarUi();
+  const novaSala = async () => {
+    try {
+      state = await api('/api/rooms', { method: 'POST', body: '{}' });
+      roomCode = state.code;
+      history.replaceState(null, '', `/?tv=${roomCode}`);
+      appliedItemId = null;
+      if (playerReady) player.stopVideo();
+      drawQr();
+      renderTvDynamic();
+      toast(`Nova sala criada: ${roomCode}. A anterior foi encerrada para esta TV.`);
+    } catch (e) { toast(e.message); }
+  };
+  document.getElementById('btn-new-room').onclick = novaSala;
+  document.getElementById('btn-new-room-idle').onclick = novaSala;
   document.getElementById('btn-copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(joinUrl());
@@ -587,7 +602,8 @@ function renderPhone() {
   app.innerHTML = `
   <main class="phone">
     <header class="phone-head">
-      <span class="room-status">SALA #${esc(roomCode)} · <em>CONECTADO</em> <i></i></span>
+      <span class="room-status">SALA #${esc(roomCode)} · <em>CONECTADO</em> <i></i>
+        <button class="link-btn" id="btn-leave" type="button" style="margin-left:10px;padding:5px 12px">Sair da sala</button></span>
       <h1>Catálogo de Músicas</h1>
     </header>
     <div class="card now-card" id="phone-now"></div>
@@ -624,6 +640,9 @@ function renderPhone() {
     <div class="bottom-bar hidden" id="bottom-bar"></div>
   </main>`;
 
+  document.getElementById('btn-leave').onclick = () => {
+    location.search = '?sala=';
+  };
   document.getElementById('name').oninput = (e) => localStorage.setItem('palco-nome', e.target.value.trim());
   document.getElementById('search').oninput = (e) => { query = e.target.value; renderSongList(); };
   document.getElementById('artist').oninput = (e) => { filterArtist = e.target.value.trim(); renderSongList(); };

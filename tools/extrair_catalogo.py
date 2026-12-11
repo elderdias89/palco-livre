@@ -204,7 +204,9 @@ GOSPEL_TERMOS = [
     "lord i lift your name", "here i am to worship", "oceans where feet may fail",
     "what a beautiful name", "reckless love", "holy forever",
     "faz um milagre em mim", "ninguem explica deus", "lugar secreto",
-    "ressuscita-me", "atos 2", "eu te louvarei",
+    "ressuscita-me", "atos 2", "eu te louvarei", "harpa crista", "harpa",
+    "hino da harpa", "crista", "cristao", "cantado com letra", "opus dei",
+    "grande e o senhor", "alvo mais que a neve", "formosa jerusalem",
 ]
 GOSPEL_ARTISTAS = [
     "anderson freire", "cassiane", "bruna karla", "gabriela rocha",
@@ -219,6 +221,7 @@ GOSPEL_ARTISTAS = [
     "leonardo goncalves", "kemuel", "casa worship", "fhop music",
     "padre marcelo rossi", "frei gilson", "brandon lake", "tim hughes",
     "tennessee gospel society", "edwin hawkins singers", "donnie mcclurkin",
+    "adhemar de campos", "banda opus dei", "harpa crista",
 ]
 # Títulos seculares que esbarram nos termos acima e ficam.
 GOSPEL_EXCECOES = ["this is gospel", "ave maria pro nosso amor"]

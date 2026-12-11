@@ -72,6 +72,14 @@
     background:var(--glow);color:#08110d;box-shadow:0 10px 28px rgba(29,233,182,.35);
   }
   .hidden{display:none!important}
+  .now-chip{position:absolute;top:14px;left:14px;z-index:5;background:rgba(255,255,255,.10);
+    backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:9px 14px;max-width:46%}
+  .now-chip small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:700}
+  .now-chip b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .qr-mini{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:9px;align-items:center;
+    background:rgba(255,255,255,.10);backdrop-filter:blur(14px);border:1px solid var(--line);
+    border-radius:14px;padding:8px 10px 8px 14px;font-size:12px;color:var(--text);text-align:right;line-height:1.35}
+  .qr-mini .qr-box{padding:4px;border-radius:8px}
   .nowbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 4px;justify-content:center;text-align:center}
   .nowbar small{color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
   .nowbar h1{margin:0;font-size:clamp(20px,2.6vw,32px);line-height:1.15}
@@ -79,12 +87,12 @@
   .progress{height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
   .progress{height:6px}.progress i{display:block;height:100%;width:0;background:var(--glow);border-radius:99px;box-shadow:0 0 14px rgba(29,233,182,.7)}
   .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
-  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:12px 16px}
   .controls button{
-    flex:1;min-width:120px;border:1px solid var(--line);background:rgba(255,255,255,.08);backdrop-filter:blur(14px);color:var(--text);
-    border-radius:99px;padding:14px 10px;font-size:16px;font-weight:700;
+    flex:0 0 auto;min-width:118px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
+    border-radius:99px;padding:13px 18px;font-size:15px;font-weight:700;
   }
-  .controls button.main{background:var(--glow);border-color:transparent;color:#08110d}
+  .controls button.main{background:var(--glow);border-color:transparent;color:#08110d;min-width:150px;box-shadow:0 0 26px rgba(29,233,182,.45)}
   .controls button.small{flex:0 0 auto;min-width:0;padding:14px 16px}
   .controls input[type=range]{flex:0 0 130px;accent-color:#1DE9B6}
   .side{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -230,6 +238,8 @@ function renderTv() {
             <small>Acesse pelo celular e adicione à fila · sem instalar nada</small>
           </div>
         </div>
+        <div class="now-chip hidden" id="now-chip"><small>AGORA CANTANDO</small><b id="now-chip-title"></b></div>
+        <div class="qr-mini hidden" id="qr-mini"><span>Escaneie<br>para entrar</span><div class="qr-box" id="qr-mini-box"></div></div>
         <div class="sound-gate hidden" id="sound-gate">
           <button id="btn-sound" type="button">🔊 Toque em qualquer lugar para ativar o som</button>
         </div>
@@ -323,7 +333,7 @@ function drawQr() {
   document.getElementById('room-code').textContent = roomCode;
   document.getElementById('idle-code').textContent = roomCode;
   document.getElementById('join-link').textContent = joinUrl();
-  for (const [id, size] of [['qr', 170], ['qr-hero', 230]]) {
+  for (const [id, size] of [['qr', 170], ['qr-hero', 230], ['qr-mini-box', 58]]) {
     const box = document.getElementById(id);
     if (!box) continue;
     box.innerHTML = '';
@@ -353,6 +363,9 @@ function renderTvDynamic() {
   if (!state) return;
   const cur = state.current;
   document.getElementById('idle').classList.toggle('hidden', Boolean(cur));
+  document.getElementById('now-chip').classList.toggle('hidden', !cur);
+  document.getElementById('qr-mini').classList.toggle('hidden', !cur);
+  if (cur) document.getElementById('now-chip-title').textContent = `${cur.song.title} — ${cur.song.artist}`;
   document.getElementById('now-label').textContent = cur ? 'Tocando agora' : 'Aguardando pedidos';
   document.getElementById('now-title').textContent = cur ? cur.song.title : 'Nenhuma música na fila';
   document.getElementById('now-artist').textContent = cur

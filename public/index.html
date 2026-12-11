@@ -689,12 +689,13 @@ function renderSongList() {
     ...(state?.current ? [state.current.videoId] : []),
     ...(state?.queue || []).map((i) => i.videoId),
   ]);
-  const q = query.trim().toLowerCase();
+  const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const termos = norm(query.trim()).split(/\s+/).filter(Boolean);
   const list = catalog.songs.filter((s) =>
     (filterStyle === 'Todos' || s.style === filterStyle) &&
-    (!filterArtist || s.artist.toLowerCase().includes(filterArtist.toLowerCase())) &&
+    (!filterArtist || norm(s.artist).includes(norm(filterArtist))) &&
     (!filterOrigin || s.origin === filterOrigin) &&
-    (!q || `${s.title} ${s.artist}`.toLowerCase().includes(q)));
+    termos.every((t) => norm(`${s.title} ${s.artist}`).includes(t)));
   const shown = list.slice(0, 150);
   box.innerHTML = (list.length > shown.length
     ? `<p class="empty">${list.length.toLocaleString('pt-BR')} músicas encontradas — mostrando as primeiras ${shown.length}. Refina a busca ou usa os filtros para achar a sua.</p>`

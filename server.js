@@ -150,7 +150,7 @@ async function handleApi(req, res, url) {
     const gzip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': 'no-cache',
       ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
     });
     return res.end(gzip ? catalogGzip : catalogJson);

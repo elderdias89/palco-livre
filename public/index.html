@@ -117,7 +117,10 @@
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><main style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px">
+  <div class="logo" style="font-size:42px">Palco <em>Livre</em></div>
+  <p style="color:var(--muted);margin:0">Carregando o karaokê… se o servidor estava dormindo, pode levar até um minuto.</p>
+</main></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -555,10 +558,10 @@ function renderSongList() {
 /* ================= Início ================= */
 (async function init() {
   try {
-    await loadCatalog();
+    // Mostra a tela já (TV não precisa do catálogo para o QR/sala);
+    // o catálogo, que é grande, carrega em seguida.
     if (isPhone) {
       renderPhone();
-      await refreshState();
     } else {
       renderTv();
       if (!roomCode) {
@@ -567,8 +570,10 @@ function renderSongList() {
         history.replaceState(null, '', `/?tv=${roomCode}`);
       }
       drawQr();
-      await refreshState();
     }
+    await loadCatalog();
+    if (isPhone) renderPhone();
+    await refreshState();
     setInterval(refreshState, 1000);
   } catch (e) {
     app.innerHTML = `<main class="phone"><div class="card"><p class="empty">${esc(e.message)}</p></div></main>`;

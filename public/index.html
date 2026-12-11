@@ -48,7 +48,20 @@
     text-align:center;padding:24px;gap:10px;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12;
   }
   .idle .logo{font-size:clamp(28px,3.6vw,42px)}
-  .idle{gap:6px;padding:14px}
+  .idle{position:fixed;inset:0;z-index:20;justify-content:space-between;align-items:stretch;
+    text-align:left;padding:26px 34px 18px;gap:14px}
+  .idle-head{display:flex;justify-content:space-between;align-items:flex-start}
+  .idle-title{font-size:21px;font-weight:800;letter-spacing:1.5px}
+  .idle-head span{color:var(--muted);font-size:14px}
+  .idle-connected{color:var(--muted);font-size:12px;letter-spacing:1.5px;text-align:right}
+  .idle-connected b{display:block;color:var(--text);font-size:14px;letter-spacing:0;margin-top:3px}
+  .idle-main{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);
+    gap:34px;align-items:center;max-width:1180px;width:100%;margin:0 auto}
+  .idle-main .qr-hero{justify-self:center}
+  .idle-queue{align-self:center;min-height:300px}
+  .idle-foot{display:flex;justify-content:space-between;gap:16px;color:var(--muted);font-size:13.5px;
+    border-top:1px solid var(--line);padding-top:13px}
+  @media(max-width:900px){.idle-main{grid-template-columns:1fr}.idle-queue{display:none}}
   .idle p{color:var(--muted);font-size:clamp(15px,1.6vw,20px);margin:0;max-width:560px;line-height:1.5}
   .idle .code{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:8px;color:var(--gold)}
   .qr-hero{
@@ -252,14 +265,27 @@ function renderTv() {
       <div class="player-wrap">
         <div id="yt-player"></div>
         <div class="idle" id="idle">
-          <div class="logo">Palco <em>Livre</em></div>
-          <p>Aguardando o próximo cantor…</p>
-          <div class="qr-hero">
-            <div class="qr-box" id="qr-hero"></div>
-            <b>ESCANEIE PARA ENTRAR</b>
-            <span>e escolher a próxima música</span>
-            <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
-            <small>Acesse pelo celular e adicione à fila · sem instalar nada</small>
+          <div class="idle-head">
+            <div><div class="idle-title">🎤 PALCO LIVRE</div><span>Aguardando o próximo cantor…</span></div>
+            <div class="idle-connected" id="idle-connected"></div>
+          </div>
+          <div class="idle-main">
+            <div class="qr-hero">
+              <div class="qr-box" id="qr-hero"></div>
+              <b>ESCANEIE PARA ENTRAR</b>
+              <span>e escolher a próxima música</span>
+              <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
+              <small>Acesse pelo celular e adicione à fila</small>
+            </div>
+            <div class="idle-queue card">
+              <h2>PRÓXIMAS NA FILA</h2>
+              <div id="idle-queue"></div>
+            </div>
+          </div>
+          <div class="idle-foot">
+            <span>🎤 Karaokê da galera</span>
+            <span id="idle-foot-center">Fila atual: 0 músicas · Escolha pelo celular para começar</span>
+            <span id="idle-foot-right">Sala #····</span>
           </div>
         </div>
         <div class="now-chip hidden" id="now-chip"><small>AGORA CANTANDO</small><b id="now-chip-title"></b></div>
@@ -396,6 +422,15 @@ function renderTvDynamic() {
     : '';
   document.getElementById('btn-play').textContent = state.playing ? '❚❚ Pausar' : '▶ Tocar';
   document.getElementById('tv-queue').innerHTML = queueHtml(state.queue, false);
+  const iq = document.getElementById('idle-queue');
+  if (iq) iq.innerHTML = queueHtml(state.queue, false);
+  const nomes = [...new Set(state.queue.map((i) => i.name).filter(Boolean))];
+  const conn = document.getElementById('idle-connected');
+  if (conn) conn.innerHTML = nomes.length ? `JÁ PEDIRAM<b>${esc(nomes.join(' · '))}</b>` : '';
+  const fc = document.getElementById('idle-foot-center');
+  if (fc) fc.textContent = `Fila atual: ${state.queue.length} ${state.queue.length === 1 ? 'música' : 'músicas'} · Escolha pelo celular para começar`;
+  const fr = document.getElementById('idle-foot-right');
+  if (fr) fr.textContent = `Sala #${roomCode}`;
   syncPlayer();
 }
 

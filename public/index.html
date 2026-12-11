@@ -128,7 +128,7 @@
   .card{background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
   .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
   .qr-card{text-align:center}
-  .qr-box{background:#fff;border-radius:14px;padding:8px;display:inline-block;line-height:0;box-shadow:0 0 24px rgba(29,233,182,.35)}
+  .qr-box{background:#fff;border-radius:14px;padding:16px;display:inline-block;line-height:0}
   .qr-card .room-code{font-size:30px;font-weight:800;letter-spacing:6px;margin:10px 0 2px;color:var(--gold)}
   .qr-card p{color:var(--muted);margin:4px 0 0;font-size:13px;line-height:1.5;word-break:break-all}
   .link-btn{margin-top:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700}
@@ -427,12 +427,12 @@ function drawQr() {
   document.getElementById('room-code').textContent = roomCode;
   document.getElementById('idle-code').textContent = roomCode;
   document.getElementById('join-link').textContent = joinUrl();
-  for (const [id, size] of [['qr-hero', 200], ['qr-mini-box', 58]]) {
+  for (const [id, size] of [['qr-hero', 250], ['qr-mini-box', 72]]) {
     const box = document.getElementById(id);
     if (!box) continue;
     box.innerHTML = '';
     if (window.QRCode) {
-      new QRCode(box, { text: joinUrl(), width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+      new QRCode(box, { text: joinUrl(), width: size, height: size, correctLevel: QRCode.CorrectLevel.L });
     } else {
       box.innerHTML = `<div style="color:#111;padding:18px;font-weight:700">Sala ${esc(roomCode)}</div>`;
     }

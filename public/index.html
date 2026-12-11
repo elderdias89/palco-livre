@@ -79,6 +79,7 @@
   .qr-hero b{font-size:clamp(19px,2.4vw,27px);letter-spacing:.4px}
   .qr-hero span{color:var(--muted)}
   .qr-hero small{color:var(--muted);font-size:12.5px}
+  .qr-address{color:var(--text)!important;font-size:15px!important;font-weight:700;letter-spacing:.3px}
   .room-pill{background:rgba(17,42,62,.9);border:1px solid rgba(29,233,182,.5);color:#fff;
     border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:2px}
   .room-pill span{color:var(--accent)}
@@ -291,6 +292,7 @@ function renderTv() {
               <span>e escolher a próxima música</span>
               <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
               <small>Acesse pelo celular e adicione à fila</small>
+              <small class="qr-address" id="qr-address"></small>
             </div>
             <div class="idle-queue card">
               <h2>PESSOAS NA SALA</h2>
@@ -427,6 +429,8 @@ function drawQr() {
   document.getElementById('room-code').textContent = roomCode;
   document.getElementById('idle-code').textContent = roomCode;
   document.getElementById('join-link').textContent = joinUrl();
+  const addr = document.getElementById('qr-address');
+  if (addr) addr.textContent = joinUrl().replace('https://', '');
   for (const [id, size] of [['qr-hero', 220], ['qr-mini-box', 64]]) {
     const box = document.getElementById(id);
     if (!box) continue;

@@ -434,9 +434,22 @@ function drawQr() {
       const qr = qrcode(0, 'M');
       qr.addData(joinUrl());
       qr.make();
-      box.innerHTML = qr.createSvgTag({ cellSize: Math.max(2, Math.round(size / qr.getModuleCount())), margin: 2, scalable: true });
-      const svg = box.querySelector('svg');
-      if (svg) { svg.setAttribute('width', size); svg.setAttribute('height', size); svg.style.display = 'block'; }
+      const n = qr.getModuleCount();
+      const quiet = 4;
+      const cell = Math.floor(size / (n + quiet * 2));
+      const dim = cell * (n + quiet * 2);
+      const canvas = document.createElement('canvas');
+      canvas.width = dim; canvas.height = dim;
+      canvas.style.width = size + 'px'; canvas.style.height = size + 'px';
+      canvas.style.display = 'block'; canvas.style.imageRendering = 'pixelated';
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, dim, dim);
+      ctx.fillStyle = '#000';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+      }
+      box.innerHTML = '';
+      box.appendChild(canvas);
     } else {
       box.innerHTML = `<div style="color:#111;padding:18px;font-weight:700">Sala ${esc(roomCode)}</div>`;
     }

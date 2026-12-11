@@ -471,19 +471,24 @@ function ensurePlayer(videoId) {
         onReady: (e) => {
           playerReady = true;
           e.target.setVolume(Number(document.getElementById('volume').value));
-          if (!soundOn) {
-            // Tenta ligar o som sozinho; alguns navegadores/TVs permitem.
-            e.target.unMute();
-            setTimeout(() => {
-              if (!e.target.isMuted()) {
-                soundOn = true;
-                document.getElementById('sound-gate').classList.add('hidden');
-              } else {
-                e.target.mute();
-              }
-            }, 800);
-          }
+          // Começa mudo para o autoplay não ser bloqueado; o som entra
+          // no primeiro toque/clique/tecla (ou se o navegador permitir).
+          if (!soundOn) e.target.mute();
           if (state?.playing) e.target.playVideo();
+          if (!soundOn) {
+            setTimeout(() => {
+              e.target.unMute();
+              setTimeout(() => {
+                if (!e.target.isMuted() && e.target.getPlayerState() === 1) {
+                  soundOn = true;
+                  document.getElementById('sound-gate').classList.add('hidden');
+                } else {
+                  e.target.mute();
+                  if (state?.playing) e.target.playVideo();
+                }
+              }, 600);
+            }, 1200);
+          }
         },
         onStateChange: (e) => {
           playerState = e.data;
@@ -522,6 +527,7 @@ function syncPlayer() {
     if (playerReady) {
       if (!soundOn) player.mute();
       player.loadVideoById(cur.videoId);
+      if (state.playing) setTimeout(() => player.playVideo(), 400);
     }
     return;
   }

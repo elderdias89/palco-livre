@@ -714,7 +714,9 @@ function renderSongList() {
     ...(state?.queue || []).map((i) => i.videoId),
   ]);
   const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const termos = norm(query.trim()).split(/\s+/).filter(Boolean);
+  const apelidos = { tiaguinho: 'thiaguinho', pericles: 'péricles' };
+  const termos = norm(query.trim()).split(/\s+/).filter(Boolean)
+    .map((t) => norm(apelidos[t] || t));
   const list = catalog.songs.filter((s) =>
     (filterStyle === 'Todos' || s.style === filterStyle) &&
     (!filterArtist || norm(s.artist).includes(norm(filterArtist))) &&

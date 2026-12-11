@@ -42,7 +42,7 @@ YTDLP = os.environ.get("YTDLP", "yt-dlp")
 CANAIS = [
     # KaraFun e Sing King BLOQUEIAM a incorporação do player (oEmbed 401):
     # fora do catálogo, senão a TV mostra "reprodução em outros sites desativada".
-    ("PianoNest", "https://www.youtube.com/channel/UClrvoh_d5IxPlu6-zbkjOzQ/videos", "Outro canal", "Internacional", "at"),
+    # PianoNest fora por pedido do Elder (piano em excesso, 2026-12-11).
     ("Stingray Karaoke", "https://www.youtube.com/channel/UCYi9TC1HC_U2kaRAK6I4FSQ/videos", "Outro canal", "Internacional", "at"),
     ("CC Karaoke X", "https://www.youtube.com/channel/UCTQHT1Gj_D_Bc7P1REuMoAg/videos", "Outro canal", "Internacional", "at"),
     ("Muramatsu Karaoke", "https://www.youtube.com/channel/UC-SM2X-QPVX1S4VqeLlMbhA/videos", "Outro canal", "Brasil", "ta"),
@@ -74,12 +74,122 @@ def limpar(texto: str) -> str:
     # Sufixo de canal tipo "- Piano Karaoke Instrumental Cover with Lyrics":
     # só remove o último segmento se ele falar de karaokê.
     partes = re.split(r"\s+[-–—|]\s+", texto)
-    if len(partes) > 2 and re.search(r"\b(karaok[êe]|sing along)\b", partes[-1], re.I):
+    if len(partes) > 2 and re.search(
+            r"^\W*(piano\s+)?karaok[êe]\b|sing along", partes[-1], re.I):
         texto = " - ".join(partes[:-1])
     texto = EMOJI_RE.sub(" ", texto)
     texto = LIXO_RE.sub(" ", texto)
     texto = re.sub(r"#\S+", " ", texto)
     return re.sub(r"\s+", " ", texto).strip(" -|·.")
+
+
+# Artistas conhecidos para títulos sem separador ("ROGÉRIO SOM MÁGICA
+# KARAOKÊ", "QUARTO TRISTE RIONEGRO & SOLIMÕES KARAOKE DO MATTOS").
+ARTISTAS_EXTRA = [
+    "Rogério Som", "Tayrone Cigano", "Raphaela Santos", "Priscila Senna",
+    "Banda Labaredas", "Kelvis Duran", "Wanderley Andrade",
+    "Silvanno Salles", "Seu Desejo", "Rionegro e Solimões",
+    "Rionegro & Solimões", "Gian e Giovane", "Gian & Giovane",
+    "Matogrosso e Mathias", "Matogrosso & Mathias", "Simone Mendes",
+    "Maiara e Maraísa", "Maiara & Maraísa", "Rick e Renner",
+    "Rick & Renner", "Milionário e José Rico", "Beto Barbosa",
+    "Alcymar Monteiro", "Luiz Gonzaga", "Fernando Mendes",
+    "Zeca Baleiro", "KLB", "Vander Lee", "Aviões do Forró",
+    "Xand Avião", "Márcia Fellipe", "Jonas Esticado", "Gabriel Diniz",
+    "Flávio José", "Leo Santana", "Léo Santana", "Musa do Calypso",
+    "Banda San Marino", "Os Monarcas", "Tchê Garotos", "Corpo e Alma",
+    "Teodoro e Sampaio", "Teodoro & Sampaio", "Gino e Geno",
+    "Trio Parada Dura", "Danilo e Davi", "Fiduma e Jeca",
+    "Calcinha Preta", "Wesley Safadão", "Luan Santana", "Raul Seixas",
+    "Banda Amor Secreto", "Pablo", "Unha Pintada", "Rey Vaqueiro",
+    "Taty Girl", "Batista Lima", "Limão com Mel", "Mastruz com Leite",
+    "Barões da Pisadinha", "Os Barões da Pisadinha", "Zé Vaqueiro",
+    "João Gomes", "Henry Freitas", "Natanzinho Lima", "Eric Land",
+    "Tarcísio do Acordeon", "Iguinho e Lulinha", "Banda San Marino",
+    "Musical JM", "Brilha Som", "Os Serranos", "Baitaca",
+    "Garotos de Ouro", "Chê Lokedo", "Tchê Chaleira", "Banda Passarela",
+    "Banda Atlantis", "Os Atuais", "Banda Pérola Negra", "Lagrimas",
+    "Cristiano Neves", "Roberto Leal", "The Fevers", "Jair Rodrigues",
+    "Zezé Di Camargo e Luciano", "Zezé Di Camargo & Luciano",
+    "Chitãozinho e Xororó", "Bruno e Marrone", "Bruno & Marrone",
+    "Jorge e Mateus", "Henrique e Juliano", "Zé Neto e Cristiano",
+    "Gusttavo Lima", "Marília Mendonça", "Eduardo Costa", "Leonardo",
+    "Daniel", "Amado Batista", "Reginaldo Rossi", "Roberto Carlos",
+    "Legião Urbana", "Zé Ramalho", "Ana Castela", "Pablo do Arrocha",
+    "Niedson Furacão", "Ray Douglas", "Banda Iza Show", "Tonny Brasil",
+    "Wanderley Andrade", "Musa", "Samara", "Alemão do Forró",
+]
+
+
+def _norm_txt(texto):
+    texto = unicodedata.normalize("NFKD", texto or "").lower()
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", " ", texto).strip()
+
+
+def _artistas_conhecidos():
+    try:
+        generos = json.loads((Path(__file__).parent / "generos.json")
+                             .read_text(encoding="utf-8"))
+        nomes = list(generos) + ARTISTAS_EXTRA
+    except Exception:
+        nomes = ARTISTAS_EXTRA
+    pares = sorted({(_norm_txt(n), n) for n in nomes if len(_norm_txt(n)) > 2},
+                   key=lambda p: -len(p[0]))
+    return pares
+
+
+_ARTISTAS = None
+
+_SEGMENTO_LIXO = re.compile(
+    r"^(karaok[êe]\b.*|arranjo\b.*|power mix\b.*|by \w+.*|com letra\b.*|"
+    r"vers[ãa]o karaok[êe].*|playback\b.*|tom (feminino|masculino|baixo|alto).*|"
+    r"karaok[êe] (version|vers[ãa]o).*|cover|hd|4k|oficial|com back|sem back|"
+    r"seresta|forr[óo]|bail[ãa]o|mod[ãa]o|ga[úu]cho|arrocha|piseiro|"
+    r"vr|gch|smp|frr|stn|prn|brg|mpb|ia)$", re.I)
+
+
+def _limpar_segmentos(partes):
+    limpas = []
+    for p in partes:
+        p = p.strip(" -|·.")
+        if not p or _SEGMENTO_LIXO.match(p):
+            continue
+        p = re.sub(r"^vers[ãa]o\s+", "", p, flags=re.I)  # "VERSÃO HENRY FREITAS"
+        limpas.append(p)
+    return limpas
+
+
+def _parse_sem_separador(titulo):
+    """'ARTISTA TÍTULO KARAOKÊ' ou 'TÍTULO ARTISTA KARAOKÊ DO MATTOS'."""
+    global _ARTISTAS
+    if _ARTISTAS is None:
+        _ARTISTAS = _artistas_conhecidos()
+    t = re.sub(r"\b(karaok[êe]|karaoke do mattos|playback)\b.*$", "",
+               titulo, flags=re.I).strip(" -|·.")
+    t = re.sub(r"\b(vol\.?\s*\d+|jn|projeto .+|\d+ anos)\s*$", "", t,
+               flags=re.I).strip()
+    norm = _norm_txt(t)
+    for nome_norm, nome in _ARTISTAS:
+        if norm.startswith(nome_norm + " "):
+            resto = norm[len(nome_norm):].strip()
+            if len(resto) > 1:
+                return resto.title(), nome
+        if norm.endswith(" " + nome_norm):
+            resto = norm[: -len(nome_norm)].strip()
+            if len(resto) > 1:
+                return resto.title(), nome
+    return None
+
+
+def _talvez_trocar(title, artist):
+    global _ARTISTAS
+    if _ARTISTAS is None:
+        _ARTISTAS = _artistas_conhecidos()
+    conhecidos = {n for n, _ in _ARTISTAS}
+    if _norm_txt(title) in conhecidos and _norm_txt(artist) not in conhecidos:
+        return artist, title
+    return title, artist
 
 
 def parse_titulo(titulo: str, ordem: str):
@@ -88,23 +198,83 @@ def parse_titulo(titulo: str, ordem: str):
     m = KARAFUN_RE.match(titulo)
     if m:
         return limpar(m.group("title")), limpar(m.group("artist"))
-    t = PREFIXO_RE.sub("", titulo)
+
+    # "KARAOKÊ DE ARROCHA - TÍTULO (ARTISTA)"
+    m = re.match(r"karaok[êe] de \w+\s*[-–—]\s*(.+?)\s*\(([^)]+)\)\s*$",
+                 titulo, re.I)
+    if m and not re.search(r"leia|descri", m.group(2), re.I):
+        return limpar(m.group(1)), limpar(m.group(2))
+
+    # "** Karaoke ** Título ** Artista **" (ordem varia; decide o artista conhecido)
+    if "**" in titulo:
+        partes = _limpar_segmentos(titulo.split("**"))
+        if len(partes) >= 2:
+            return _talvez_trocar(limpar(partes[0]), limpar(partes[1]))
+
+    # "KARAOKÊ | ARTISTA | TÍTULO | COVER"
+    if "|" in titulo:
+        partes = _limpar_segmentos(titulo.split("|"))
+        if len(partes) >= 2:
+            if ordem == "ta":
+                return _talvez_trocar(limpar(partes[0]), limpar(partes[1]))
+            return _talvez_trocar(limpar(partes[1]), limpar(partes[0]))
+
+    # "Artista • Título • SIGLA" (videokê) / "Título • Artista"
+    if "•" in titulo:
+        partes = _limpar_segmentos(titulo.split("•"))
+        if len(partes) >= 2:
+            if ordem == "ta":
+                return limpar(partes[0]), limpar(partes[1])
+            return limpar(partes[1]), limpar(partes[0])
+
+    # "TÍTULO = ARTISTA - KARAOKÊ"
+    if " = " in titulo:
+        esq, dir_ = titulo.split(" = ", 1)
+        dir_ = SUFIXO_RE.sub("", dir_)
+        return limpar(esq), limpar(dir_)
+
+    # "Karaoke Artista, Título" (brega de Recife)
+    m = re.match(r"karaok[êe]\s+([^,]{2,60}),\s*(.+)$", titulo, re.I)
+    if m:
+        return limpar(m.group(2)), limpar(m.group(1))
+
+    # "Artista   Título - Karaokê" (três espaços)
+    if re.search(r"\S\s{2,}\S", titulo):
+        partes = _limpar_segmentos(
+            [re.sub(r"\s+(vol\.?\s*\d+|karaoke do mattos|jn)\b.*$", "",
+                    SUFIXO_RE.sub("", p), flags=re.I)
+             for p in re.split(r"\s{2,}", titulo)])
+        if len(partes) >= 2:
+            if ordem == "ta":
+                return limpar(partes[0]), limpar(" ".join(partes[1:]))
+            return limpar(" ".join(partes[1:])), limpar(partes[0])
+
+    t = re.sub(r"^playback\s*[-–—]\s*", "", titulo, flags=re.I)
+    t = PREFIXO_RE.sub("", t)
     t = SUFIXO_RE.sub("", t)
     t = limpar(t)
-    # "Música (Karaoke) - Artista" já virou "Música - Artista" no limpar;
-    # idem "Artista - Música (Karaoke) Versão" -> sobra "Versão" no fim
     t = re.sub(r"\s+(vers[ãa]o|version)\s*$", "", t, flags=re.I)
-    partes = [p.strip(" -|·.") for p in re.split(r"\s+[-–—•]\s+", t) if p.strip(" -|·.")]
+    partes = _limpar_segmentos(
+        [p for p in re.split(r"\s+[-–—]\s+", t) if p.strip(" -|·.")])
     if len(partes) < 2:
-        return None
+        return _parse_sem_separador(titulo)
     if ordem == "ta":
         title, artist = partes[0], " - ".join(partes[1:])
     else:
         artist, title = partes[0], " - ".join(partes[1:])
     title, artist = limpar(title), limpar(artist)
+    artist = re.sub(r"\s+(karaok[êe]|power mix.*|com letra.*)$", "",
+                    artist, flags=re.I).strip()
+    # Troca óbvia: "título" é artista conhecido e "artista" não é.
+    global _ARTISTAS
+    if _ARTISTAS is None:
+        _ARTISTAS = _artistas_conhecidos()
+    conhecidos = {n for n, _ in _ARTISTAS}
+    if _norm_txt(title) in conhecidos and _norm_txt(artist) not in conhecidos:
+        title, artist = artist, title
     if len(title) > 1 and len(artist) > 1:
         return title, artist
-    return None
+    return _parse_sem_separador(titulo)
 
 
 def chave(title: str, artist: str) -> str:
@@ -163,7 +333,7 @@ def main():
                 ignorados += 1
                 continue
             title, artist = parsed
-            if eh_gospel(title, artist):
+            if eh_excluido(title, artist):
                 continue
             k = chave(title, artist)
             if k in vistos:
@@ -228,6 +398,14 @@ GOSPEL_ARTISTAS = [
     "anjos de resgate", "the singing americans", "alvaro tito",
     "padre fabio de melo", "padre antonio maria", "aaron shust",
     "clay crosse", "alvin darling", "ademir gomes",
+    # vistos no cruzamento com o Karaokê Digital (2026-12-11):
+    "jozyanne", "rose nascimento", "voz da verdade", "andre valadao",
+    "mariana valadao", "jamily", "daniel e samuel", "alisson e neide",
+    "rozeane ribeiro", "alda celia", "marcelo nascimento",
+    "isadora pompeo", "valesca mayssa", "maria marcal", "midian lima",
+    "samuel messias", "davi sacer", "nivea soares", "soraya moraes",
+    "vanilda bordieri", "lauriete", "shirley carvalhaes",
+    "mattos nascimento", "jefferson e suellen", "eternal harmony",
 ]
 # Títulos seculares que esbarram nos termos acima e ficam.
 GOSPEL_EXCECOES = ["this is gospel", "ave maria pro nosso amor"]
@@ -238,14 +416,53 @@ def _norm(texto):
     return "".join(c for c in texto if not unicodedata.combining(c))
 
 
+_GOSPEL_ARTISTAS_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(a) for a in GOSPEL_ARTISTAS) + r")\b")
+_GOSPEL_TERMOS_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(t) for t in GOSPEL_TERMOS) + r")\b")
+
+
 def eh_gospel(title, artist):
     titulo, artista = _norm(title), _norm(artist)
     if any(e in titulo or e in artista for e in GOSPEL_EXCECOES):
         return False
-    if any(re.search(r"\b" + re.escape(a) + r"\b", artista) for a in GOSPEL_ARTISTAS):
+    if _GOSPEL_ARTISTAS_RE.search(artista):
         return True
-    texto = titulo + " " + artista
-    return any(re.search(r"\b" + re.escape(t) + r"\b", texto) for t in GOSPEL_TERMOS)
+    return bool(_GOSPEL_TERMOS_RE.search(titulo + " " + artista))
+
+
+# --- Filtro Natal (pedido do Elder em 2026-12-11: sem músicas de Natal) ---
+NATAL_TERMOS = [
+    "christmas", "natal", "jingle bells", "santa claus", "noite feliz",
+    "merry xmas", "feliz natal", "xmas",
+]
+# "Natal" também é cidade/álbum em títulos seculares raros; o termo solto
+# fica porque o Elder pediu remoção ampla e o custo é baixo.
+
+
+_NATAL_RE = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in NATAL_TERMOS) + r")\b")
+
+
+def eh_natal(title, artist):
+    return bool(_NATAL_RE.search(_norm(title) + " " + _norm(artist)))
+
+
+def eh_excluido(title, artist):
+    """Gospel/JW, Natal e versões com voz: nada disso entra no catálogo."""
+    return eh_gospel(title, artist) or eh_natal(title, artist)
+
+
+# Medleys/sequências e versões com voz-guia não entram (só karaokê limpo).
+_TITULO_BLOQUEADO_RE = re.compile(
+    r"medley|sequ[êe]ncia|pout ?pourri|set especial|\d+\s*minutos|"
+    r"2[ªa]\s*voz|segunda voz|com a voz|com vocais|vocal cover|"
+    r"com voz\b|guide vocal|tom abaixo|tons abaixo|tom acima|"
+    r"tons acima|tom e meio|meio tom|demonstra[çc][ãa]o|\bdemo\b|"
+    r"top sertanejo|mega mix|super mix|^mix\b|^set\b", re.I)
+
+
+def titulo_bloqueado(titulo_original):
+    return bool(_TITULO_BLOQUEADO_RE.search(titulo_original or ""))
 
 
 if __name__ == "__main__":

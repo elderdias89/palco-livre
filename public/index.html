@@ -248,7 +248,7 @@ const fmtTime = (s) => {
 
 async function loadCatalog() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  catalog = await api('/api/catalog?v=10');
+  catalog = await api('/api/catalog?v=11');
 }
 async function refreshState() {
   if (!roomCode) return;
@@ -386,11 +386,14 @@ function renderTv() {
   document.getElementById('btn-sound').onclick = ativarSom;
   document.addEventListener('pointerdown', ativarSom);
   document.addEventListener('keydown', ativarSom);
-  // Controles somem após 3s sem mexer o mouse; voltam ao mexer/tocar/teclar.
+  // Controles somem após 3s sem mexer o mouse; voltam ao mexer o cursor
+  // (sem precisar clicar), tocar ou teclar. Ouvintes em window com
+  // capture para nenhum overlay engolir o movimento; limiar mínimo de
+  // 2px só para ignorar tremida do sensor. O mini-QR não entra no fade.
   let hideTimer, lastX = -99, lastY = -99;
   const mostrarUi = (e) => {
-    if (e && e.type === 'mousemove') {
-      if (Math.abs(e.clientX - lastX) < 6 && Math.abs(e.clientY - lastY) < 6) return;
+    if (e && (e.type === 'mousemove' || e.type === 'pointermove')) {
+      if (Math.abs(e.clientX - lastX) < 2 && Math.abs(e.clientY - lastY) < 2) return;
       lastX = e.clientX; lastY = e.clientY;
     }
     document.body.classList.remove('hide-ui');
@@ -399,9 +402,11 @@ function renderTv() {
       if (state?.current) document.body.classList.add('hide-ui');
     }, 3000);
   };
-  document.addEventListener('mousemove', mostrarUi);
-  document.addEventListener('pointerdown', mostrarUi);
-  document.addEventListener('keydown', mostrarUi);
+  window.addEventListener('pointermove', mostrarUi, { capture: true, passive: true });
+  window.addEventListener('mousemove', mostrarUi, { capture: true, passive: true });
+  window.addEventListener('pointerdown', mostrarUi, { capture: true });
+  window.addEventListener('touchstart', mostrarUi, { capture: true, passive: true });
+  window.addEventListener('keydown', mostrarUi, { capture: true });
   mostrarUi();
   const novaSala = async () => {
     try {

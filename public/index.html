@@ -109,7 +109,8 @@
   .qr-mini{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:9px;align-items:center;
     background:rgba(255,255,255,.10);backdrop-filter:blur(14px);border:1px solid var(--line);
     border-radius:14px;padding:8px 10px 8px 14px;font-size:12px;color:var(--text);text-align:right;line-height:1.35}
-  .qr-mini .qr-box{padding:4px;border-radius:8px}
+  .qr-mini .qr-box{padding:6px;border-radius:8px}
+  .qr-mini small{color:var(--muted);font-size:10.5px}
   .nowbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 4px;justify-content:center;text-align:center}
   .nowbar small{color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
   .nowbar h1{margin:0;font-size:clamp(20px,2.6vw,32px);line-height:1.15}
@@ -306,7 +307,7 @@ function renderTv() {
           </div>
         </div>
         <div class="now-chip hidden" id="now-chip"><small>AGORA CANTANDO</small><b id="now-chip-title"></b></div>
-        <div class="qr-mini hidden" id="qr-mini"><span>Escaneie<br>para entrar</span><div class="qr-box" id="qr-mini-box"></div></div>
+        <div class="qr-mini hidden" id="qr-mini"><span>Escaneie<br>para entrar<br><small id="qr-mini-address"></small></span><div class="qr-box" id="qr-mini-box"></div></div>
         <div class="player-foot hidden" id="player-foot">
       <div>
         <div class="progress" id="progress"><i id="progress-fill"></i></div>
@@ -386,8 +387,12 @@ function renderTv() {
   document.addEventListener('pointerdown', ativarSom);
   document.addEventListener('keydown', ativarSom);
   // Controles somem após 3s sem mexer o mouse; voltam ao mexer/tocar/teclar.
-  let hideTimer;
-  const mostrarUi = () => {
+  let hideTimer, lastX = -99, lastY = -99;
+  const mostrarUi = (e) => {
+    if (e && e.type === 'mousemove') {
+      if (Math.abs(e.clientX - lastX) < 6 && Math.abs(e.clientY - lastY) < 6) return;
+      lastX = e.clientX; lastY = e.clientY;
+    }
     document.body.classList.remove('hide-ui');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
@@ -431,7 +436,9 @@ function drawQr() {
   document.getElementById('join-link').textContent = joinUrl();
   const addr = document.getElementById('qr-address');
   if (addr) addr.textContent = joinUrl().replace('https://', '');
-  for (const [id, size] of [['qr-hero', 220], ['qr-mini-box', 64]]) {
+  const miniAddr = document.getElementById('qr-mini-address');
+  if (miniAddr) miniAddr.textContent = joinUrl().replace('https://', '');
+  for (const [id, size] of [['qr-hero', 220], ['qr-mini-box', 92]]) {
     const box = document.getElementById(id);
     if (!box) continue;
     if (window.qrcode) {

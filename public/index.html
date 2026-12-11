@@ -243,7 +243,7 @@ const fmtTime = (s) => {
 
 async function loadCatalog() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  catalog = await api('/api/catalog?v=3');
+  catalog = await api('/api/catalog?v=4');
 }
 async function refreshState() {
   if (!roomCode) return;
@@ -713,7 +713,7 @@ function renderSongList() {
       <div class="s-info">
         <b>${esc(s.title)}</b>
         <span>${esc(s.artist)} · ${esc(s.style)}${s.origin ? ` · ${esc(s.origin)}` : ''}</span>
-        <span class="badge ${s.source === 'KaraFun' ? 'karafun' : ''}">${esc(s.source)} · ${esc(s.channel)}${s.kind === 'vocal' ? ' · versão cantada' : ''}</span>
+        <span class="badge ${''}">${esc(s.channel)}${s.kind === 'vocal' ? ' · versão cantada' : ''}</span>
       </div>
       <button class="add" type="button" data-add="${s.videoId}" ${inQueue.has(s.videoId) ? 'disabled' : ''}>
         ${inQueue.has(s.videoId) ? 'Na fila' : '+ Fila'}

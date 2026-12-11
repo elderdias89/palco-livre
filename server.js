@@ -41,9 +41,20 @@ function embeddable(videoId) {
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const catalog = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'data', 'catalog.json'), 'utf8')
-);
+// Catálogo dividido em partes (data/catalog-N.json) para caber no GitHub.
+const catalog = { songs: [] };
+for (const file of fs.readdirSync(path.join(__dirname, 'data')).sort()) {
+  if (/^catalog-\d+\.json$/.test(file)) {
+    catalog.songs.push(
+      ...JSON.parse(fs.readFileSync(path.join(__dirname, 'data', file), 'utf8')).songs
+    );
+  }
+}
+if (!catalog.songs.length) {
+  catalog.songs = JSON.parse(
+    fs.readFileSync(path.join(__dirname, 'data', 'catalog.json'), 'utf8')
+  ).songs;
+}
 const songsById = new Map(catalog.songs.map((s) => [s.videoId, s]));
 // Catálogo é grande (dezenas de milhares de músicas): serve comprimido.
 const catalogJson = Buffer.from(JSON.stringify(catalog));

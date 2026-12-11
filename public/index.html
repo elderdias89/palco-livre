@@ -6,39 +6,46 @@
 <title>Palco Livre — karaokê da galera</title>
 <style>
   :root{
-    --bg:#0a0618; --panel:#17102e; --panel2:#1f1540; --line:rgba(255,255,255,.14);
-    --text:#f5f3ff; --muted:#c4b5fd; --accent:#a21caf; --accent2:#6d28d9; --gold:#fde68a; --cyan:#22d3ee;
+    --bg:#080A12; --panel:rgba(255,255,255,.08); --panel2:rgba(255,255,255,.12);
+    --line:rgba(255,255,255,.14); --text:#FFFFFF; --muted:#94A3B8;
+    --accent:#1DE9B6; --accent2:#E040FB; --gold:#1DE9B6; --cyan:#1DE9B6;
+    --glow:linear-gradient(90deg,#1DE9B6,#E040FB);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
-    background:radial-gradient(120% 120% at 15% 0%,#3b1470 0%,#160b33 45%,var(--bg) 100%);
+    background:
+      radial-gradient(90% 70% at 12% 0%,rgba(17,42,62,.95) 0%,transparent 60%),
+      radial-gradient(70% 60% at 92% 8%,rgba(224,64,251,.20) 0%,transparent 55%),
+      radial-gradient(80% 70% at 50% 110%,rgba(29,233,182,.14) 0%,transparent 60%),
+      var(--bg);
     min-height:100vh;
   }
   button{font:inherit;cursor:pointer}
   .logo{font-weight:800;letter-spacing:.2px}
-  .logo em{font-style:normal;color:#f0abfc}
+  .logo em{font-style:normal;background:var(--glow);-webkit-background-clip:text;background-clip:text;color:transparent}
   .toast{
     position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
-    background:#241452;border:1px solid var(--line);color:var(--text);
+    background:rgba(17,42,62,.92);backdrop-filter:blur(14px);border:1px solid var(--line);color:var(--text);
     padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;
     transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.5);
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* ---------- TV ---------- */
-  .tv{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px;min-height:100vh}
+  .tv{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px;min-height:100vh}
   @media(max-width:900px){.tv{grid-template-columns:1fr}}
   .stage{display:flex;flex-direction:column;gap:12px;min-width:0}
   .player-wrap{
-    position:relative;flex:1;min-height:52vh;border-radius:18px;overflow:hidden;
-    background:#000;border:1px solid var(--line);box-shadow:0 18px 44px rgba(0,0,0,.55);
+    position:relative;flex:1;min-height:52vh;border-radius:24px;overflow:hidden;
+    background:#000;border:1px solid rgba(255,255,255,.18);
+    box-shadow:0 0 0 1px rgba(29,233,182,.12),0 18px 60px rgba(17,42,62,.9),0 0 90px rgba(224,64,251,.16);
   }
   .player-wrap iframe{position:absolute;inset:0;width:100%;height:100%}
   .idle,.sound-gate{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;padding:24px;gap:10px;background:radial-gradient(100% 120% at 50% 0%,#4c1d95 0%,#150a30 70%);
+    text-align:center;padding:24px;gap:10px;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12;
   }
   .idle .logo{font-size:clamp(34px,5vw,58px)}
   .idle p{color:var(--muted);font-size:clamp(15px,1.6vw,20px);margin:0;max-width:560px;line-height:1.5}
@@ -48,34 +55,34 @@
   }
   .sound-gate button{
     pointer-events:auto;border:0;border-radius:99px;padding:11px 22px;font-size:15px;font-weight:800;color:#fff;
-    background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 10px 28px rgba(162,28,175,.45);
+    background:var(--glow);color:#08110d;box-shadow:0 10px 28px rgba(29,233,182,.35);
   }
   .hidden{display:none!important}
-  .nowbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 4px}
+  .nowbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 4px;justify-content:center;text-align:center}
   .nowbar small{color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
   .nowbar h1{margin:0;font-size:clamp(20px,2.6vw,32px);line-height:1.15}
   .nowbar span{color:var(--muted);font-size:15px}
   .progress{height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
-  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e879f9,var(--cyan));border-radius:99px}
+  .progress{height:6px}.progress i{display:block;height:100%;width:0;background:var(--glow);border-radius:99px;box-shadow:0 0 14px rgba(29,233,182,.7)}
   .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
   .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .controls button{
-    flex:1;min-width:120px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
-    border-radius:13px;padding:14px 10px;font-size:16px;font-weight:700;
+    flex:1;min-width:120px;border:1px solid var(--line);background:rgba(255,255,255,.08);backdrop-filter:blur(14px);color:var(--text);
+    border-radius:99px;padding:14px 10px;font-size:16px;font-weight:700;
   }
-  .controls button.main{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent}
+  .controls button.main{background:var(--glow);border-color:transparent;color:#08110d}
   .controls button.small{flex:0 0 auto;min-width:0;padding:14px 16px}
-  .controls input[type=range]{flex:0 0 130px;accent-color:#e879f9}
+  .controls input[type=range]{flex:0 0 130px;accent-color:#1DE9B6}
   .side{display:flex;flex-direction:column;gap:14px;min-width:0}
-  .card{background:rgba(23,16,46,.82);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card{background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
   .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
   .qr-card{text-align:center}
-  .qr-box{background:#fff;border-radius:14px;padding:10px;display:inline-block;line-height:0}
+  .qr-box{background:#fff;border-radius:14px;padding:8px;display:inline-block;line-height:0;box-shadow:0 0 24px rgba(29,233,182,.35)}
   .qr-card .room-code{font-size:30px;font-weight:800;letter-spacing:6px;margin:10px 0 2px;color:var(--gold)}
   .qr-card p{color:var(--muted);margin:4px 0 0;font-size:13px;line-height:1.5;word-break:break-all}
   .link-btn{margin-top:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700}
   .queue-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-  .queue-list li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+  .queue-list li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
   .queue-list img{width:56px;height:32px;object-fit:cover;border-radius:7px;flex:0 0 auto}
   .queue-list .q-info{flex:1;min-width:0}
   .queue-list b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -98,23 +105,23 @@
   select option{color:#111}
   .chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
   .chips button{border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:99px;padding:8px 14px;font-size:13px}
-  .chips button.on{background:var(--accent2);border-color:var(--accent2);font-weight:700}
+  .chips button.on{background:var(--glow);border-color:transparent;color:#08110d;font-weight:800}
   .filters{display:grid;grid-template-columns:1fr;gap:10px}
-  .song{display:flex;gap:11px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}
-  .song:first-of-type{border-top:0}
-  .song img{width:84px;height:48px;object-fit:cover;border-radius:9px;flex:0 0 auto}
+  .song{display:flex;gap:11px;align-items:center;padding:11px;margin-top:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:16px}
+  
+  .song img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:0 0 auto}
   .song .s-info{flex:1;min-width:0}
   .song b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .song span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
   .badge{display:inline-block!important;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-top:5px!important;font-size:11px!important}
-  .badge.karafun{border-color:#e879f9;color:#f0abfc}
-  .add{border:0;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border-radius:11px;padding:11px 14px;font-weight:800;font-size:13px;white-space:nowrap}
+  .badge{color:#1DE9B6;border-color:rgba(29,233,182,.45)}
+  .add{border:0;background:var(--glow);color:#08110d;border-radius:99px;padding:11px 15px;font-weight:800;font-size:13px;white-space:nowrap}
   .add:disabled{background:rgba(255,255,255,.12);color:var(--muted);cursor:default}
   .remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;padding:7px 10px;font-size:12px}
   .now-card b{font-size:17px}
   .now-card span{color:var(--muted);font-size:13px;display:block;margin-top:2px}
   .join-box{display:flex;gap:10px;margin-top:12px}
-  .join-box button{border:0;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border-radius:12px;padding:0 20px;font-weight:800}
+  .join-box button{border:0;background:var(--glow);color:#08110d;border-radius:12px;padding:0 20px;font-weight:800}
 </style>
 </head>
 <body>
@@ -200,7 +207,7 @@ function renderTv() {
         <div id="yt-player"></div>
         <div class="idle" id="idle">
           <div class="logo">Palco <em>Livre</em></div>
-          <p>Aponte a câmera do celular para o QR code ao lado, escolha uma música e ela entra na fila. Sem instalar nada.</p>
+          <p>Aponte a câmera do celular para o QR code, escolha uma música e ela entra na fila. Sem instalar nada.</p>
           <div class="code" id="idle-code">····</div>
           <p>ou digite o código da sala no celular</p>
         </div>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palco Livre — karaokê da galera</title>
+<style>
+  :root{
+    --bg:#0a0618; --panel:#17102e; --panel2:#1f1540; --line:rgba(255,255,255,.14);
+    --text:#f5f3ff; --muted:#c4b5fd; --accent:#a21caf; --accent2:#6d28d9; --gold:#fde68a; --cyan:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+    background:radial-gradient(120% 120% at 15% 0%,#3b1470 0%,#160b33 45%,var(--bg) 100%);
+    min-height:100vh;
+  }
+  button{font:inherit;cursor:pointer}
+  .logo{font-weight:800;letter-spacing:.2px}
+  .logo em{font-style:normal;color:#f0abfc}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+    background:#241452;border:1px solid var(--line);color:var(--text);
+    padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;
+    transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- TV ---------- */
+  .tv{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px;min-height:100vh}
+  @media(max-width:900px){.tv{grid-template-columns:1fr}}
+  .stage{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .player-wrap{
+    position:relative;flex:1;min-height:52vh;border-radius:18px;overflow:hidden;
+    background:#000;border:1px solid var(--line);box-shadow:0 18px 44px rgba(0,0,0,.55);
+  }
+  .player-wrap iframe{position:absolute;inset:0;width:100%;height:100%}
+  .idle,.sound-gate{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;gap:10px;background:radial-gradient(100% 120% at 50% 0%,#4c1d95 0%,#150a30 70%);
+  }
+  .idle .logo{font-size:clamp(34px,5vw,58px)}
+  .idle p{color:var(--muted);font-size:clamp(15px,1.6vw,20px);margin:0;max-width:560px;line-height:1.5}
+  .idle .code{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:8px;color:var(--gold)}
+  .sound-gate{background:rgba(10,6,24,.72);backdrop-filter:blur(3px)}
+  .sound-gate button{
+    border:0;border-radius:14px;padding:16px 30px;font-size:19px;font-weight:800;color:#fff;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 10px 28px rgba(162,28,175,.45);
+  }
+  .sound-gate p{color:var(--muted);margin:0}
+  .hidden{display:none!important}
+  .nowbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 4px}
+  .nowbar small{color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
+  .nowbar h1{margin:0;font-size:clamp(20px,2.6vw,32px);line-height:1.15}
+  .nowbar span{color:var(--muted);font-size:15px}
+  .progress{height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e879f9,var(--cyan));border-radius:99px}
+  .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .controls button{
+    flex:1;min-width:120px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
+    border-radius:13px;padding:14px 10px;font-size:16px;font-weight:700;
+  }
+  .controls button.main{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent}
+  .controls button.small{flex:0 0 auto;min-width:0;padding:14px 16px}
+  .controls input[type=range]{flex:0 0 130px;accent-color:#e879f9}
+  .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:rgba(23,16,46,.82);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+  .qr-card{text-align:center}
+  .qr-box{background:#fff;border-radius:14px;padding:10px;display:inline-block;line-height:0}
+  .qr-card .room-code{font-size:30px;font-weight:800;letter-spacing:6px;margin:10px 0 2px;color:var(--gold)}
+  .qr-card p{color:var(--muted);margin:4px 0 0;font-size:13px;line-height:1.5;word-break:break-all}
+  .link-btn{margin-top:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700}
+  .queue-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .queue-list li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+  .queue-list img{width:56px;height:32px;object-fit:cover;border-radius:7px;flex:0 0 auto}
+  .queue-list .q-info{flex:1;min-width:0}
+  .queue-list b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .queue-list span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .queue-list .pos{font-weight:800;color:var(--cyan);font-size:15px}
+  .empty{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
+
+  /* ---------- Celular ---------- */
+  .phone{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+  .phone header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 2px 14px}
+  .phone header .logo{font-size:24px}
+  .phone header span{color:var(--muted);font-size:13px}
+  .phone .card{margin-bottom:14px}
+  .name-row{display:flex;gap:10px;align-items:center}
+  .name-row label{color:var(--muted);font-size:13px;white-space:nowrap}
+  input[type=search],input[type=text],select{
+    width:100%;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);
+    border-radius:12px;padding:12px;font:inherit;font-size:15px;
+  }
+  select option{color:#111}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+  .chips button{border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:99px;padding:8px 14px;font-size:13px}
+  .chips button.on{background:var(--accent2);border-color:var(--accent2);font-weight:700}
+  .filters{display:grid;grid-template-columns:1fr;gap:10px}
+  .song{display:flex;gap:11px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}
+  .song:first-of-type{border-top:0}
+  .song img{width:84px;height:48px;object-fit:cover;border-radius:9px;flex:0 0 auto}
+  .song .s-info{flex:1;min-width:0}
+  .song b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .song span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .badge{display:inline-block!important;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-top:5px!important;font-size:11px!important}
+  .badge.karafun{border-color:#e879f9;color:#f0abfc}
+  .add{border:0;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border-radius:11px;padding:11px 14px;font-weight:800;font-size:13px;white-space:nowrap}
+  .add:disabled{background:rgba(255,255,255,.12);color:var(--muted);cursor:default}
+  .remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;padding:7px 10px;font-size:12px}
+  .now-card b{font-size:17px}
+  .now-card span{color:var(--muted);font-size:13px;display:block;margin-top:2px}
+  .join-box{display:flex;gap:10px;margin-top:12px}
+  .join-box button{border:0;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border-radius:12px;padding:0 20px;font-weight:800}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+'use strict';
+const params = new URLSearchParams(location.search);
+const app = document.getElementById('app');
+let catalog = { songs: [] };
+let state = null;
+let roomCode = params.get('sala') || params.get('tv') || null;
+const isPhone = Boolean(params.get('sala'));
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Algo deu errado. Tenta de novo.');
+  return data;
+}
+const thumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+const fmtTime = (s) => {
+  if (!isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return `${m}:${String(sec).padStart(2, '0')}`;
+};
+
+async function loadCatalog() {
+  catalog = await api('/api/catalog');
+}
+async function refreshState() {
+  if (!roomCode) return;
+  try {
+    state = await api(`/api/rooms/${roomCode}/state`);
+  } catch (e) {
+    state = null;
+    if (isPhone) renderPhoneError(e.message);
+  }
+  if (isPhone) renderPhoneDynamic();
+  else renderTvDynamic();
+}
+async function control(action, extra = {}) {
+  try {
+    state = await api(`/api/rooms/${roomCode}/control`, {
+      method: 'POST',
+      body: JSON.stringify({ action, ...extra }),
+    });
+    if (isPhone) renderPhoneDynamic(); else renderTvDynamic();
+  } catch (e) { toast(e.message); }
+}
+
+/* ================= TV ================= */
+let player = null, playerReady = false, playerState = -1;
+let appliedItemId = null, appliedRestart = 0, soundOn = false, errorGuard = null;
+
+function renderTv() {
+  app.innerHTML = `
+  <main class="tv">
+    <section class="stage">
+      <div class="player-wrap">
+        <div id="yt-player"></div>
+        <div class="idle" id="idle">
+          <div class="logo">Palco <em>Livre</em></div>
+          <p>Aponte a câmera do celular para o QR code ao lado, escolha uma música e ela entra na fila. Sem instalar nada.</p>
+          <div class="code" id="idle-code">····</div>
+          <p>ou digite o código da sala no celular</p>
+        </div>
+        <div class="sound-gate hidden" id="sound-gate">
+          <button id="btn-sound" type="button">Ativar o som e cantar</button>
+          <p>O navegador só libera o áudio depois de um toque na tela grande.</p>
+        </div>
+      </div>
+      <div class="nowbar">
+        <small id="now-label">Aguardando pedidos</small>
+        <h1 id="now-title">Nenhuma música na fila</h1>
+        <span id="now-artist"></span>
+      </div>
+      <div>
+        <div class="progress" id="progress"><i id="progress-fill"></i></div>
+        <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
+      </div>
+      <div class="controls">
+        <button id="btn-restart" type="button">↺ Reiniciar</button>
+        <button id="btn-play" class="main" type="button">▶ Tocar</button>
+        <button id="btn-next" type="button">Próxima →</button>
+        <input type="range" id="volume" min="0" max="100" value="90" title="Volume">
+        <button id="btn-full" class="small" type="button" title="Tela cheia">⛶</button>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="card qr-card">
+        <h2>Peça sua música</h2>
+        <div class="qr-box" id="qr"></div>
+        <div class="room-code" id="room-code">····</div>
+        <p id="join-link"></p>
+        <button class="link-btn" id="btn-copy" type="button">Copiar link da sala</button>
+      </div>
+      <div class="card">
+        <h2>A seguir na fila</h2>
+        <div id="tv-queue"></div>
+      </div>
+    </aside>
+  </main>`;
+
+  document.getElementById('btn-play').onclick = () => {
+    if (!state?.current) return toast('A fila está vazia. Peça uma música pelo celular.');
+    control(state.playing ? 'pause' : 'play');
+  };
+  document.getElementById('btn-restart').onclick = () => {
+    if (!state?.current) return toast('Nada tocando para reiniciar.');
+    control('restart');
+  };
+  document.getElementById('btn-next').onclick = () => {
+    if (!state?.current) return toast('A fila está vazia.');
+    control('next');
+  };
+  document.getElementById('btn-full').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  };
+  document.getElementById('volume').oninput = (e) => {
+    if (playerReady) player.setVolume(Number(e.target.value));
+  };
+  document.getElementById('progress').onclick = (e) => {
+    if (!playerReady || !state?.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    player.seekTo(player.getDuration() * ratio, true);
+  };
+  document.getElementById('btn-sound').onclick = () => {
+    soundOn = true;
+    document.getElementById('sound-gate').classList.add('hidden');
+    if (playerReady) {
+      player.unMute();
+      player.setVolume(Number(document.getElementById('volume').value));
+      if (state?.playing) player.playVideo();
+    }
+  };
+  document.getElementById('btn-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(joinUrl());
+      toast('Link da sala copiado.');
+    } catch { toast(joinUrl()); }
+  };
+  setInterval(updateProgress, 500);
+}
+
+function joinUrl() {
+  return `${location.origin}/?sala=${roomCode}`;
+}
+
+function drawQr() {
+  document.getElementById('room-code').textContent = roomCode;
+  document.getElementById('idle-code').textContent = roomCode;
+  document.getElementById('join-link').textContent = joinUrl();
+  const box = document.getElementById('qr');
+  box.innerHTML = '';
+  if (window.QRCode) {
+    new QRCode(box, { text: joinUrl(), width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M });
+  } else {
+    box.innerHTML = `<div style="color:#111;padding:18px;font-weight:700">Sala ${esc(roomCode)}</div>`;
+  }
+}
+
+function queueHtml(items, withRemove) {
+  if (!items.length) return '<p class="empty">Nenhuma música aguardando. Seja a primeira pessoa a pedir pelo celular.</p>';
+  return `<ol class="queue-list">${items.map((item, i) => `
+    <li>
+      <span class="pos">${i + 1}</span>
+      <img src="${thumb(item.videoId)}" alt="">
+      <div class="q-info">
+        <b>${esc(item.song?.title || 'Música')}</b>
+        <span>${esc(item.song?.artist || '')}${item.name ? ` · pedido de ${esc(item.name)}` : ''}</span>
+      </div>
+      ${withRemove ? `<button class="remove" data-remove="${item.itemId}" type="button">Remover</button>` : ''}
+    </li>`).join('')}</ol>`;
+}
+
+function renderTvDynamic() {
+  if (!state) return;
+  const cur = state.current;
+  document.getElementById('idle').classList.toggle('hidden', Boolean(cur));
+  document.getElementById('now-label').textContent = cur ? 'Tocando agora' : 'Aguardando pedidos';
+  document.getElementById('now-title').textContent = cur ? cur.song.title : 'Nenhuma música na fila';
+  document.getElementById('now-artist').textContent = cur
+    ? `${cur.song.artist} · ${cur.song.style} · ${cur.song.channel}${cur.name ? ` · pedido de ${cur.name}` : ''}`
+    : '';
+  document.getElementById('btn-play').textContent = state.playing ? '❚❚ Pausar' : '▶ Tocar';
+  document.getElementById('tv-queue').innerHTML = queueHtml(state.queue, false);
+  syncPlayer();
+}
+
+function ensurePlayer(videoId) {
+  if (player) {
+    if (playerReady) player.loadVideoById(videoId);
+    return;
+  }
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('yt-player', {
+      videoId,
+      playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1 },
+      events: {
+        onReady: (e) => {
+          playerReady = true;
+          e.target.setVolume(Number(document.getElementById('volume').value));
+          if (!soundOn) e.target.mute();
+          if (state?.playing) e.target.playVideo();
+        },
+        onStateChange: (e) => {
+          playerState = e.data;
+          if (e.data === YT.PlayerState.ENDED && appliedItemId) {
+            control('ended', { itemId: appliedItemId });
+          }
+        },
+        onError: () => {
+          const itemId = appliedItemId;
+          if (!itemId || errorGuard === itemId) return;
+          errorGuard = itemId;
+          toast('Este vídeo não pôde tocar aqui. Pulando para a próxima da fila.');
+          setTimeout(() => control('next'), 2500);
+        },
+      },
+    });
+  };
+}
+
+function syncPlayer() {
+  if (!state) return;
+  const cur = state.current;
+  const gate = document.getElementById('sound-gate');
+  if (!cur) {
+    appliedItemId = null;
+    gate.classList.add('hidden');
+    if (playerReady) player.stopVideo();
+    return;
+  }
+  gate.classList.toggle('hidden', soundOn);
+  if (cur.itemId !== appliedItemId) {
+    appliedItemId = cur.itemId;
+    appliedRestart = state.restartToken;
+    errorGuard = null;
+    ensurePlayer(cur.videoId);
+    if (playerReady) {
+      if (!soundOn) player.mute();
+      player.loadVideoById(cur.videoId);
+    }
+    return;
+  }
+  if (state.restartToken !== appliedRestart) {
+    appliedRestart = state.restartToken;
+    if (playerReady) {
+      player.seekTo(0, true);
+      player.playVideo();
+    }
+    return;
+  }
+  if (playerReady) {
+    if (state.playing && playerState !== 1 && playerState !== 3) player.playVideo();
+    if (!state.playing && playerState === 1) player.pauseVideo();
+  }
+}
+
+function updateProgress() {
+  if (!playerReady || !state?.current) return;
+  const dur = player.getDuration() || 0;
+  const now = player.getCurrentTime() || 0;
+  document.getElementById('progress-fill').style.width = dur ? `${(now / dur) * 100}%` : '0';
+  document.getElementById('t-now').textContent = fmtTime(now);
+  document.getElementById('t-total').textContent = fmtTime(dur);
+}
+
+/* ================= Celular ================= */
+let filterStyle = 'Todos', filterArtist = '', filterOrigin = '', query = '';
+
+function renderPhone() {
+  const styles = ['Todos', ...new Set(catalog.songs.map((s) => s.style))];
+  const artists = [...new Set(catalog.songs.map((s) => s.artist))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  app.innerHTML = `
+  <main class="phone">
+    <header>
+      <div class="logo">Palco <em>Livre</em></div>
+      <span>Sala <b>${esc(roomCode)}</b></span>
+    </header>
+    <div class="card now-card" id="phone-now"></div>
+    <div class="card">
+      <h2>A seguir na fila</h2>
+      <div id="phone-queue"></div>
+    </div>
+    <div class="card">
+      <div class="name-row">
+        <label for="name">Seu nome</label>
+        <input type="text" id="name" placeholder="Para aparecer na fila (opcional)" maxlength="30"
+               value="${esc(localStorage.getItem('palco-nome') || '')}">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Catálogo · ${catalog.songs.length} músicas</h2>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Buscar música ou cantor...">
+        <select id="artist">
+          <option value="">Todos os cantores e bandas</option>
+          ${artists.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}
+        </select>
+        <select id="origin">
+          <option value="">Todas as origens</option>
+          ${[...new Set(catalog.songs.map((s) => s.origin).filter(Boolean))]
+            .map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="chips" id="chips">
+        ${styles.map((s) => `<button type="button" data-style="${esc(s)}" class="${s === filterStyle ? 'on' : ''}">${esc(s)}</button>`).join('')}
+      </div>
+      <div id="song-list"></div>
+    </div>
+  </main>`;
+
+  document.getElementById('name').oninput = (e) => localStorage.setItem('palco-nome', e.target.value.trim());
+  document.getElementById('search').oninput = (e) => { query = e.target.value; renderSongList(); };
+  document.getElementById('artist').onchange = (e) => { filterArtist = e.target.value; renderSongList(); };
+  document.getElementById('origin').onchange = (e) => { filterOrigin = e.target.value; renderSongList(); };
+  document.getElementById('chips').onclick = (e) => {
+    const s = e.target.dataset.style;
+    if (!s) return;
+    filterStyle = s;
+    document.querySelectorAll('#chips button').forEach((b) => b.classList.toggle('on', b.dataset.style === s));
+    renderSongList();
+  };
+  document.getElementById('song-list').onclick = async (e) => {
+    const videoId = e.target.dataset.add;
+    if (!videoId) return;
+    e.target.disabled = true;
+    try {
+      state = await api(`/api/rooms/${roomCode}/queue`, {
+        method: 'POST',
+        body: JSON.stringify({ videoId, name: localStorage.getItem('palco-nome') || '' }),
+      });
+      const song = catalog.songs.find((s) => s.videoId === videoId);
+      toast(state.current?.videoId === videoId
+        ? `Tocando agora: ${song.title}`
+        : `${song.title} entrou na fila.`);
+      renderPhoneDynamic();
+    } catch (err) {
+      toast(err.message);
+      renderSongList();
+    }
+  };
+  document.getElementById('phone-queue').onclick = async (e) => {
+    const itemId = e.target.dataset.remove;
+    if (!itemId) return;
+    try {
+      state = await api(`/api/rooms/${roomCode}/queue/${itemId}`, { method: 'DELETE' });
+      renderPhoneDynamic();
+    } catch (err) { toast(err.message); }
+  };
+}
+
+function renderPhoneError(message) {
+  app.innerHTML = `
+  <main class="phone">
+    <header><div class="logo">Palco <em>Livre</em></div></header>
+    <div class="card">
+      <h2>Entrar numa sala</h2>
+      <p class="empty">${esc(message)} Digite o código de 4 números que aparece na tela grande:</p>
+      <div class="join-box">
+        <input type="text" id="join-code" inputmode="numeric" maxlength="4" placeholder="Ex.: 4821">
+        <button id="join-btn" type="button">Entrar</button>
+      </div>
+    </div>
+  </main>`;
+  document.getElementById('join-btn').onclick = () => {
+    const code = document.getElementById('join-code').value.trim();
+    if (code) location.search = `?sala=${encodeURIComponent(code)}`;
+  };
+}
+
+function renderPhoneDynamic() {
+  if (!state || !document.getElementById('phone-now')) return;
+  const cur = state.current;
+  document.getElementById('phone-now').innerHTML = cur
+    ? `<h2>Tocando agora</h2><b>${esc(cur.song.title)}</b>
+       <span>${esc(cur.song.artist)}${cur.name ? ` · pedido de ${esc(cur.name)}` : ''} · ${state.playing ? 'tocando' : 'pausado'}</span>`
+    : '<h2>Tocando agora</h2><p class="empty">Nada tocando. Escolha a primeira música do catálogo abaixo.</p>';
+  document.getElementById('phone-queue').innerHTML = queueHtml(state.queue, true);
+  renderSongList();
+}
+
+function renderSongList() {
+  const box = document.getElementById('song-list');
+  if (!box) return;
+  const inQueue = new Set([
+    ...(state?.current ? [state.current.videoId] : []),
+    ...(state?.queue || []).map((i) => i.videoId),
+  ]);
+  const q = query.trim().toLowerCase();
+  const list = catalog.songs.filter((s) =>
+    (filterStyle === 'Todos' || s.style === filterStyle) &&
+    (!filterArtist || s.artist === filterArtist) &&
+    (!filterOrigin || s.origin === filterOrigin) &&
+    (!q || `${s.title} ${s.artist}`.toLowerCase().includes(q)));
+  const shown = list.slice(0, 150);
+  box.innerHTML = (list.length > shown.length
+    ? `<p class="empty">${list.length.toLocaleString('pt-BR')} músicas encontradas — mostrando as primeiras ${shown.length}. Refina a busca ou usa os filtros para achar a sua.</p>`
+    : '') + (list.length ? shown.map((s) => `
+    <div class="song">
+      <img src="${thumb(s.videoId)}" alt="" loading="lazy">
+      <div class="s-info">
+        <b>${esc(s.title)}</b>
+        <span>${esc(s.artist)} · ${esc(s.style)}${s.origin ? ` · ${esc(s.origin)}` : ''}</span>
+        <span class="badge ${s.source === 'KaraFun' ? 'karafun' : ''}">${esc(s.source)} · ${esc(s.channel)}${s.kind === 'vocal' ? ' · versão cantada' : ''}</span>
+      </div>
+      <button class="add" type="button" data-add="${s.videoId}" ${inQueue.has(s.videoId) ? 'disabled' : ''}>
+        ${inQueue.has(s.videoId) ? 'Na fila' : '+ Fila'}
+      </button>
+    </div>`).join('')
+    : '<p class="empty">Nenhuma música encontrada com essa busca. Tenta outro termo ou limpa os filtros.</p>';
+}
+
+/* ================= Início ================= */
+(async function init() {
+  try {
+    await loadCatalog();
+    if (isPhone) {
+      renderPhone();
+      await refreshState();
+    } else {
+      renderTv();
+      if (!roomCode) {
+        state = await api('/api/rooms', { method: 'POST', body: '{}' });
+        roomCode = state.code;
+        history.replaceState(null, '', `/?tv=${roomCode}`);
+      }
+      drawQr();
+      await refreshState();
+    }
+    setInterval(refreshState, 1000);
+  } catch (e) {
+    app.innerHTML = `<main class="phone"><div class="card"><p class="empty">${esc(e.message)}</p></div></main>`;
+  }
+})();
+</script>
+</body>
+</html>

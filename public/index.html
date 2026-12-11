@@ -93,7 +93,7 @@
   .hidden{display:none!important}
   .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6;transition:opacity .45s}
   .now-chip,.qr-mini{transition:opacity .45s}
-  body.hide-ui .player-foot,body.hide-ui .now-chip,body.hide-ui .qr-mini{opacity:0;pointer-events:none}
+  body.hide-ui .player-foot,body.hide-ui .now-chip{opacity:0;pointer-events:none}
   body.hide-ui{cursor:none}
   .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
   body.playing .tv{grid-template-columns:1fr;padding:0}
@@ -248,7 +248,7 @@ const fmtTime = (s) => {
 
 async function loadCatalog() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  catalog = await api('/api/catalog?v=8');
+  catalog = await api('/api/catalog?v=9');
 }
 async function refreshState() {
   if (!roomCode) return;

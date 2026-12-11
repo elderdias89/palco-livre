@@ -47,11 +47,12 @@
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:24px;gap:10px;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12;
   }
-  .idle .logo{font-size:clamp(34px,5vw,58px)}
+  .idle .logo{font-size:clamp(28px,3.6vw,42px)}
+  .idle{gap:6px;padding:14px}
   .idle p{color:var(--muted);font-size:clamp(15px,1.6vw,20px);margin:0;max-width:560px;line-height:1.5}
   .idle .code{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:8px;color:var(--gold)}
   .qr-hero{
-    display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 34px;border-radius:26px;
+    display:flex;flex-direction:column;align-items:center;gap:7px;padding:18px 30px;border-radius:26px;
     background:rgba(255,255,255,.08);backdrop-filter:blur(16px);
     border:2px solid transparent;
     background-image:linear-gradient(rgba(10,16,28,.88),rgba(10,16,28,.88)),var(--glow);
@@ -286,8 +287,7 @@ function renderTv() {
     </section>
     <aside class="side">
       <div class="card qr-card">
-        <h2>Peça sua música</h2>
-        <div class="qr-box" id="qr"></div>
+        <h2>Sala</h2>
         <div class="room-code" id="room-code">····</div>
         <p id="join-link"></p>
         <button class="link-btn" id="btn-copy" type="button">Copiar link da sala</button>
@@ -356,7 +356,7 @@ function drawQr() {
   document.getElementById('room-code').textContent = roomCode;
   document.getElementById('idle-code').textContent = roomCode;
   document.getElementById('join-link').textContent = joinUrl();
-  for (const [id, size] of [['qr', 170], ['qr-hero', 230], ['qr-mini-box', 58]]) {
+  for (const [id, size] of [['qr-hero', 200], ['qr-mini-box', 58]]) {
     const box = document.getElementById(id);
     if (!box) continue;
     box.innerHTML = '';

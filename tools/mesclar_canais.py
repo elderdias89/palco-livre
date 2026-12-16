@@ -100,6 +100,11 @@ CANAIS_NOVOS = [
     ('Léo Ramos Karaokê', "https://www.youtube.com/channel/UCjGAg3E3-SmHpWCxb51924Q/videos", "Brasil", "ta"),
     ('Karaokê Betinho', "https://www.youtube.com/channel/UCVQyFGL4HVHescJ3X4U0Gqw/videos", "Brasil", "ta"),
     ('DIÓGENES SILVA', "https://www.youtube.com/channel/UCPt-kkiJbsgVu1y0ZXS48XQ/videos", "Brasil", "at"),
+    # Anime/desenhos em português (2026-12-16, pedido do Elder):
+    # temas PT-BR de anime e aberturas de desenhos, oEmbed 200.
+    ('Karaoke Nostalgia', "https://www.youtube.com/channel/UC9gOYLlCgYpC56ykhlODXjQ/videos", "Anime e desenhos", "ta"),
+    ('rafael pires', "https://www.youtube.com/channel/UCo8wnS89KqNkj2ypiPj9K8g/videos", "Anime e desenhos", "ta"),
+    ('Karaokê Geek', "https://www.youtube.com/channel/UC2G7O_w68jZX8OXaUJ5PdKQ/videos", "Anime e desenhos", "ta"),
 ]
 
 CATALOGO = Path(__file__).parent.parent / "data" / "catalog.json"

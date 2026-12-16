@@ -105,6 +105,13 @@ CANAIS_NOVOS = [
     ('Karaoke Nostalgia', "https://www.youtube.com/channel/UC9gOYLlCgYpC56ykhlODXjQ/videos", "Anime e desenhos", "ta"),
     ('rafael pires', "https://www.youtube.com/channel/UCo8wnS89KqNkj2ypiPj9K8g/videos", "Anime e desenhos", "ta"),
     ('Karaokê Geek', "https://www.youtube.com/channel/UC2G7O_w68jZX8OXaUJ5PdKQ/videos", "Anime e desenhos", "ta"),
+    # Pop português atual (2026-12-16, pedido do Elder): Diogo Piçarra,
+    # Fernando Daniel, Os Quatro e Meia, D.A.M.A etc. oEmbed 200.
+    # Fora: Cyborg Backing Tracks (oEmbed 401) e ChuvadeEstrelas
+    # (previews "Demo" de 30s, ex. A Terra Gira só em demo).
+    ('KARAOKEVOICE STAR', "https://www.youtube.com/channel/UCIMsb_zArkM-ccvAg6HNEuA/videos", "Portugal", "ta"),
+    ('Karaoke Pop Português', "https://www.youtube.com/channel/UC34wgUmy4nT31TZeoyym8yw/videos", "Portugal", "ta"),
+    ('Sing Portugal – Karaoke', "https://www.youtube.com/channel/UCSGzob3kK3rz_wkIaX2fO3A/videos", "Portugal", "ta"),
 ]
 
 CATALOGO = Path(__file__).parent.parent / "data" / "catalog.json"

@@ -333,7 +333,7 @@ def main():
                 ignorados += 1
                 continue
             title, artist = parsed
-            if eh_excluido(title, artist):
+            if eh_excluido(title, artist, origem, canal) or eh_excluido(v["title"], "", origem, canal):
                 continue
             k = chave(title, artist)
             if k in vistos:
@@ -406,6 +406,34 @@ GOSPEL_ARTISTAS = [
     "samuel messias", "davi sacer", "nivea soares", "soraya moraes",
     "vanilda bordieri", "lauriete", "shirley carvalhaes",
     "mattos nascimento", "jefferson e suellen", "eternal harmony",
+    # revisão semanal 2026-12-16: gospel que escapava (título com Jesus
+    # mas artista fora da lista; seculares tipo Personal Jesus ficam):
+    "dorinda clark-cole", "fred hammond", "shirley caesar", "sandi patty",
+    "katy nichole", "todd dulaney", "here be lions", "jon reddick",
+    "jordan feliz", "josh wilson", "forrest frank", "norman hutchins",
+    "kurt carr", "walter hawkins", "richard smallwood", "karen peck",
+    "the cathedrals", "the lesters", "the mckameys", "the nelons",
+    "florida boys", "heaven bound", "tony allysson", "kailane frauches",
+    "padre alessandro campos", "danubia do menino jesus", "zezinho de deus",
+    "mandisa", "dc talk",
+]
+GOSPEL_TERMOS += [
+    "jesus te ama", "jesus cristo me mandou", "com jesus eu posso",
+    "jesus meu esposo", "jantar para jesus", "jesus chama lazaro",
+    "passa la em casa jesus", "o nome de jesus", "jesus olhou pra mim",
+    "mandamentos de jesus", "sem jesus eu nao", "jesus filho de davi",
+    "deus provera", "tua luz me guia", "i have decided to follow jesus",
+    "jesus wants me for a sunbeam", "o how i love jesus",
+    "shine jesus shine", "we want to see jesus", "i'd rather have jesus",
+    "i speak jesus", "victory belongs to jesus", "in jesus name",
+    "jesus is alive", "jesus is coming back", "nobody like jesus",
+    "jesus be a fence", "sing me a song about jesus",
+    "can the world see jesus", "jesus is a rock", "jesus is everywhere",
+    "jesus is just alright", "come to jesus", "jesus is waiting",
+    "walk around me jesus", "when jesus is all that i have",
+    "we shall see jesus", "jesus has risen", "jesus is coming soon",
+    "i'm going through jesus", "the love of jesus",
+    "i want to thank you jesus", "eis-me aqui",
 ]
 # Títulos seculares que esbarram nos termos acima e ficam.
 GOSPEL_EXCECOES = ["this is gospel", "ave maria pro nosso amor"]
@@ -426,6 +454,10 @@ def eh_gospel(title, artist):
     titulo, artista = _norm(title), _norm(artist)
     if any(e in titulo or e in artista for e in GOSPEL_EXCECOES):
         return False
+    # "Christian (Female Key)" é gospel; Christian & Ralf / Christian e
+    # Cristiano / Christian Chávez são seculares e ficam.
+    if artista == "christian" or artista.startswith("christian ("):
+        return True
     if _GOSPEL_ARTISTAS_RE.search(artista):
         return True
     return bool(_GOSPEL_TERMOS_RE.search(titulo + " " + artista))
@@ -447,9 +479,71 @@ def eh_natal(title, artist):
     return bool(_NATAL_RE.search(_norm(title) + " " + _norm(artist)))
 
 
-def eh_excluido(title, artist):
-    """Gospel/JW, Natal e versões com voz: nada disso entra no catálogo."""
-    return eh_gospel(title, artist) or eh_natal(title, artist)
+# --- Filtro funk (pedido do Elder em 2026-12-11: sem funk carioca/MCs de
+# funk; aplicado ao catálogo na revisão semanal de 2026-12-16, quando
+# ainda havia ~580 itens brasileiros com "MC"). Falsos positivos que
+# FICAM: Art Garfunkel, "funky", Uptown Funk, Grand Funk Railroad,
+# MC Hammer/Lyte/Ren e outros MCs do hip hop internacional, Racionais
+# MC's (rap, não funk) e Funk Como Le Gusta (samba-funk). Anitta/Lexa/
+# Luísa Sonza/Ludmilla/Pedro Sampaio solo (pop) ficam; colaboração com
+# MC de funk sai pela regra do MC. ---
+FUNK_ARTISTAS = [
+    "bonde do tigrao", "dennis dj", "dj guuga", "kevin o chris",
+    "poze do rodo", "thiaguinho mt", "dj luan gomes", "the box medley funk",
+]
+FUNK_EXCECOES = [
+    "racionais", "funk como le gusta", "uptown funk", "grand funk",
+    "dam-funk", "dam funk", "farley", "five alarm funk", "instant funk",
+    "mind funk", "bring in the funk", "get the funk out",
+    "funk my life up", "mc hammer", "mc lyte", "mc ren", "mc serch",
+    "mc lars", "mc chris", "mc 900", "mc shan", "stereo mc",
+    "ultramagnetic mc", "young mc", "bomfunk", "transmaniacon mc",
+    "mc king kong", "mc's act like",
+]
+_FUNK_ARTISTAS_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(a) for a in FUNK_ARTISTAS) + r")\b")
+
+
+def eh_funk(title, artist, origin=None):
+    texto = _norm(title) + " " + _norm(artist)
+    if any(e in texto for e in FUNK_EXCECOES):
+        return False
+    if _FUNK_ARTISTAS_RE.search(texto):
+        return True
+    if origin == "Internacional":
+        return False  # MC/funk lá fora é hip hop/funk americano, não carioca
+    if re.search(r"\bmc\b", texto):
+        return True
+    if re.search(r"\bfunk\b|\bfunkeir[oa]s?\b|\bmtg\b", texto):
+        return True
+    return False
+
+
+# --- Versões com voz (só karaokê limpo; "back vocal" de apoio fica) ---
+_VOZ_RE = re.compile(
+    r"\(com voz\)|com voz original|voz original|guide vocal|"
+    r"vocal cover|segunda voz|2a voz|com voz de (?!roberto carlos)")
+
+
+def eh_voz(title, artist):
+    texto = _norm(title) + " " + _norm(artist)
+    if "ta com voz de sono" in texto or "com a voz do publico" in texto \
+            or "sem a voz do publico" in texto:
+        return False
+    return bool(_VOZ_RE.search(texto))
+
+
+# Canais banidos inteiros: Amilton (tutoriais/gospel, não é karaokê),
+# PianoNest (piano em excesso), KaraFun/Sing King (embed bloqueado).
+CANAIS_BANIDOS = ["amilton", "pianonest", "karafun", "sing king"]
+
+
+def eh_excluido(title, artist, origin=None, channel=None):
+    """Gospel/JW, Natal, funk, versões com voz e canais banidos."""
+    if channel and any(b in _norm(channel) for b in CANAIS_BANIDOS):
+        return True
+    return (eh_gospel(title, artist) or eh_natal(title, artist)
+            or eh_funk(title, artist, origin) or eh_voz(title, artist))
 
 
 # Medleys/sequências e versões com voz-guia não entram (só karaokê limpo).

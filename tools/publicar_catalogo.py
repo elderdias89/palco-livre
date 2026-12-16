@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fecha o catálogo para publicação:
-- remove gospel/JW, Natal e versões com voz (filtro do Elder);
+- remove gospel/JW, Natal, funk, versões com voz e canais banidos;
 - deduplica por videoId e por título+artista normalizado;
 - remove o campo source;
 - reaplica gêneros (generos.json) e Jovem Guarda (classificar.py);
@@ -27,7 +27,7 @@ def main():
     songs = d["songs"]
     antes = len(songs)
 
-    filtradas = [s for s in songs if not eh_excluido(s["title"], s["artist"])]
+    filtradas = [s for s in songs if not eh_excluido(s["title"], s["artist"], s.get("origin"), s.get("channel"))]
     removidas_filtro = antes - len(filtradas)
 
     vistos_ids, vistos_chaves, unicas = set(), set(), []

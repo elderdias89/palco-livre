@@ -1,0 +1,108 @@
+{
+ "ultimo_video_id": "j9fTj49Q3sQ",
+ "posicao": 3000,
+ "historico": [
+  {
+   "data": "2026-12-16",
+   "total_antes": 87862,
+   "filtros": {
+    "funk": 626,
+    "gospel": 183,
+    "natal": 0,
+    "voz": 9
+   },
+   "removidas_filtro": 815,
+   "links": {
+    "verificados": 3000,
+    "quebrados": 4,
+    "inconclusivos": 0,
+    "rate_limit_429": false,
+    "inicio": 0
+   },
+   "removidas_quebradas": 3,
+   "substituidas": 1,
+   "novas": 252,
+   "novidades": {
+    "canais_lidos": 95,
+    "candidatas": 255,
+    "embed_bloqueado_ou_inconclusivo": 3,
+    "por_canal": {
+     "Projeto Ac4": 21,
+     "Palco Karaoke": 19,
+     "KARAOKE BREGAS DE RECIFE": 19,
+     "Yellow Voice Karaoke": 19,
+     "Karaokê Club": 18,
+     "Karaoke em HD": 13,
+     "Karaoke All Stars": 12,
+     "KANTA KARAOKÊ": 10,
+     "Léo Ramos Karaokê": 10,
+     "Power Mix Karaokê Oficial": 8,
+     "Cante Karaokê": 7,
+     "DOM Produções e Eventos": 6,
+     "Sigma Karaokês": 6,
+     "CC Karaoke X": 5,
+     "Zoom Karaoke Official": 5,
+     "tmmjr Karaokê": 5,
+     "InstruMetal Karaoke": 5,
+     "Karaokê Show": 5,
+     "karaokê Kante Agora": 4,
+     "SingUp Karaokê": 4,
+     "Let's Sing Karaoke": 4,
+     "Funbox Karaoke": 3,
+     "LG Karaokê Produções": 3,
+     "Kantarolar": 3,
+     "Sfalsin Produções Karaokê": 3,
+     "Deni Toledo Karaokê 2": 3,
+     "KARAOKE DO MATTOS": 3,
+     "JBR Alianças Karaokês": 3,
+     "Tune Karaoke": 3,
+     "RapOke BH": 2,
+     "Palco Livre Karaokê": 2,
+     "Karaokê Viny Teclas": 2,
+     "Super Karaoke Oficial": 2,
+     "Muramatsu Karaoke": 2,
+     "Karaoke Pop Português": 2,
+     "CASSACO MUSIC": 1,
+     "KARAOKÊ JS STUDIO": 1,
+     "Isaac Carvalho - Playbacks": 1,
+     "Voxplay Karaokê Oficial": 1,
+     "Karaoke com Letra": 1,
+     "GOOD HOPE BRAZIL": 1,
+     "Benil da Silva Ferreira": 1,
+     "Evandro Merchiori": 1,
+     "Karaokê Show Oficial": 1,
+     "Espacial Karaoke": 1,
+     "Karaoke & CIA": 1
+    }
+   },
+   "total_depois": 87296,
+   "quebrados_detalhe": [
+    {
+     "artist": "A preferida do Brasil",
+     "title": "Amor amo você - Magnificos",
+     "videoId": "qt6AWZPPmhg",
+     "status": 401
+    },
+    {
+     "artist": "A PRIMEIRA VISTA -TELEGRAMA Versão Menos É Mais",
+     "title": "SENSÍVEL DEMAIS",
+     "videoId": "rDoPQ79cPv8",
+     "status": 401
+    },
+    {
+     "artist": "ADRIANA",
+     "title": "FIM DE NOITE",
+     "videoId": "zMNk1doy5Pc",
+     "status": 401
+    },
+    {
+     "artist": "Akon",
+     "title": "Lonely",
+     "videoId": "fBi7CFoyC2A",
+     "status": 401
+    }
+   ],
+   "substituicao_manual": "Akon - Lonely -> ghZ3dbrHgGQ (popular, estilo Outros)"
+  }
+ ]
+}

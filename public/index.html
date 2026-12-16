@@ -248,7 +248,7 @@ const fmtTime = (s) => {
 
 async function loadCatalog() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  catalog = await api('/api/catalog?v=11');
+  catalog = await api('/api/catalog?v=12');
 }
 async function refreshState() {
   if (!roomCode) return;

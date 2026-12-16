@@ -122,7 +122,7 @@ def main():
             if not parsed:
                 continue
             title, artist = parsed
-            if eh_excluido(title, artist):
+            if eh_excluido(title, artist, origem, canal) or eh_excluido(v["title"], "", origem, canal):
                 continue
             k = chave(title, artist)
             if k in vistos:

@@ -10,6 +10,7 @@
  *   GET  /api/rooms/:code/state                  -> estado (tocando, fila, play/pause)
  *   POST /api/rooms/:code/queue {videoId, name}  -> pede música
  *   DELETE /api/rooms/:code/queue/:itemId        -> remove da fila
+ *   POST /api/rooms/:code/presence {id, name}    -> presença do celular
  *   POST /api/rooms/:code/control {action}       -> play | pause | restart | next | ended
  */
 const http = require('http');
@@ -31,6 +32,7 @@ function embeddable(videoId) {
     const req = https.get(url, { timeout: 4000 }, (r) => {
       r.resume();
       const ok = r.statusCode !== 401 && r.statusCode !== 403;
+      if (embedCache.size >= 5000) embedCache.delete(embedCache.keys().next().value);
       embedCache.set(videoId, ok);
       resolve(ok);
     });
@@ -43,7 +45,8 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // Catálogo dividido em partes (data/catalog-N.json) para caber no GitHub.
 const catalog = { songs: [] };
-for (const file of fs.readdirSync(path.join(__dirname, 'data')).sort()) {
+for (const file of fs.readdirSync(path.join(__dirname, 'data'))
+  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
   if (/^catalog-\d+\.json$/.test(file)) {
     catalog.songs.push(
       ...JSON.parse(fs.readFileSync(path.join(__dirname, 'data', file), 'utf8')).songs
@@ -61,7 +64,23 @@ const catalogJson = Buffer.from(JSON.stringify(catalog));
 const catalogGzip = zlib.gzipSync(catalogJson);
 
 const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
+const MAX_ROOMS = 500; // códigos são 4 dígitos: sem teto, encher as salas trava o newCode
+const MAX_QUEUE = 100;
+const MAX_MEMBERS = 200;
 const rooms = new Map();
+// Rate limit simples de criação de salas por IP (atrás do proxy do Render).
+const roomCreates = new Map(); // ip -> [timestamps]
+function roomCreateAllowed(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')
+    .split(',')[0].trim();
+  const now = Date.now();
+  const hits = (roomCreates.get(ip) || []).filter((t) => now - t < 60 * 1000);
+  if (hits.length >= 30) return false;
+  hits.push(now);
+  roomCreates.set(ip, hits);
+  if (roomCreates.size > 10000) roomCreates.clear();
+  return true;
+}
 
 function newCode() {
   let code;
@@ -114,11 +133,18 @@ function advance(room) {
   touch(room);
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+};
+
 function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...SECURITY_HEADERS,
   });
   res.end(body);
 }
@@ -126,19 +152,27 @@ function sendJson(res, status, obj) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
+    let settled = false;
     req.on('data', (chunk) => {
+      if (settled) return;
       data += chunk;
-      if (data.length > 64 * 1024) reject(new Error('body too large'));
+      if (data.length > 64 * 1024) {
+        settled = true;
+        reject(new Error('Corpo da requisição grande demais.'));
+        req.destroy();
+      }
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       if (!data) return resolve({});
       try {
         resolve(JSON.parse(data));
       } catch {
-        reject(new Error('invalid json'));
+        reject(new Error('JSON inválido.'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => { if (!settled) { settled = true; reject(err); } });
   });
 }
 
@@ -155,7 +189,7 @@ const MIME = {
 function serveStatic(req, res, urlPath) {
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const filePath = path.join(PUBLIC_DIR, rel);
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+  if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) {
     res.writeHead(403);
     return res.end('Forbidden');
   }
@@ -167,13 +201,14 @@ function serveStatic(req, res, urlPath) {
           res.writeHead(404);
           return res.end('Not found');
         }
-        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache', ...SECURITY_HEADERS });
         res.end(html);
       });
     }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
+      ...SECURITY_HEADERS,
     });
     res.end(content);
   });
@@ -193,6 +228,9 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/rooms') {
+    if (rooms.size >= MAX_ROOMS || !roomCreateAllowed(req)) {
+      return sendJson(res, 429, { error: 'Muitas salas criadas agora. Espera um minutinho e tenta de novo.' });
+    }
     const room = createRoom();
     return sendJson(res, 201, publicState(room));
   }
@@ -209,11 +247,18 @@ async function handleApi(req, res, url) {
       const body = await readBody(req);
       const id = String(body.id || '').slice(0, 64);
       if (!id) return sendJson(res, 400, { error: 'Presença sem identificação.' });
-      room.members.set(id, {
-        name: String(body.name || '').trim().slice(0, 30) || 'Convidado',
-        lastSeen: Date.now(),
-      });
-      room.updatedAt = Date.now();
+      const name = String(body.name || '').trim().slice(0, 30) || 'Convidado';
+      const now = Date.now();
+      for (const [mid, m] of room.members) {
+        if (now - m.lastSeen >= 20000) { room.members.delete(mid); room.version += 1; }
+      }
+      const existing = room.members.get(id);
+      if (!existing && room.members.size >= MAX_MEMBERS) {
+        return sendJson(res, 429, { error: 'Sala cheia.' });
+      }
+      if (!existing || existing.name !== name) room.version += 1;
+      room.members.set(id, { name, lastSeen: now });
+      room.updatedAt = now;
       return sendJson(res, 200, publicState(room));
     }
 
@@ -228,8 +273,16 @@ async function handleApi(req, res, url) {
       if (already) {
         return sendJson(res, 409, { error: 'Essa música já está tocando ou na fila.' });
       }
+      if (room.queue.length >= MAX_QUEUE) {
+        return sendJson(res, 429, { error: 'A fila está cheia. Espera tocar algumas músicas.' });
+      }
       if (!(await embeddable(song.videoId))) {
         return sendJson(res, 422, { error: 'O dono deste vídeo desativou a reprodução em outros sites. Escolhe outra versão da música.' });
+      }
+      // Outro celular pode ter pedido a mesma música enquanto o oEmbed respondia.
+      if ((room.current && room.current.videoId === song.videoId) ||
+          room.queue.some((i) => i.videoId === song.videoId)) {
+        return sendJson(res, 409, { error: 'Essa música já está tocando ou na fila.' });
       }
       const item = { itemId: crypto.randomUUID(), videoId: song.videoId, name };
       if (!room.current) {

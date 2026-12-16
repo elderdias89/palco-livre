@@ -8,7 +8,7 @@
   :root{
     --bg:#080A12; --panel:rgba(255,255,255,.08); --panel2:rgba(255,255,255,.12);
     --line:rgba(255,255,255,.14); --text:#FFFFFF; --muted:#94A3B8;
-    --accent:#1DE9B6; --accent2:#E040FB; --gold:#1DE9B6; --cyan:#1DE9B6;
+    --accent:#1DE9B6; --accent2:#E040FB;
     --glow:linear-gradient(90deg,#1DE9B6,#E040FB);
   }
   *{box-sizing:border-box}
@@ -34,9 +34,8 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* ---------- TV ---------- */
-  .tv{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px;min-height:100vh}
-  @media(max-width:900px){.tv{grid-template-columns:1fr}}
-  .stage{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .tv{min-height:100vh}
+  .stage{display:flex;flex-direction:column;min-width:0;min-height:100vh}
   .player-wrap{
     position:relative;flex:1;min-height:52vh;border-radius:24px;overflow:hidden;
     background:#000;border:1px solid rgba(255,255,255,.18);
@@ -47,7 +46,6 @@
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:24px;gap:10px;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12;
   }
-  .idle .logo{font-size:clamp(28px,3.6vw,42px)}
   .idle{position:fixed;inset:0;z-index:20;justify-content:space-between;align-items:stretch;
     text-align:left;padding:18px 34px 12px;gap:8px}
   .idle-head{display:flex;justify-content:space-between;align-items:flex-start}
@@ -66,8 +64,6 @@
   .idle-foot{display:flex;justify-content:space-between;gap:16px;color:var(--muted);font-size:13.5px;
     border-top:1px solid var(--line);padding-top:13px}
   @media(max-width:900px){.idle-main{grid-template-columns:1fr}.idle-queue{display:none}}
-  .idle p{color:var(--muted);font-size:clamp(15px,1.6vw,20px);margin:0;max-width:560px;line-height:1.5}
-  .idle .code{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:8px;color:var(--gold)}
   .qr-hero{
     display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 26px;border-radius:26px;
     background:rgba(255,255,255,.08);backdrop-filter:blur(16px);
@@ -96,12 +92,9 @@
   body.hide-ui .player-foot,body.hide-ui .now-chip{opacity:0;pointer-events:none}
   body.hide-ui{cursor:none}
   .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
-  body.playing .tv{grid-template-columns:1fr;padding:0}
-  body.playing .side,body.playing .nowbar{display:none}
-  body.playing .stage{align-items:center;justify-content:center;background:#000;min-height:100vh}
+  body.playing .stage{align-items:center;justify-content:center;background:#000}
   body.playing .player-wrap{border-radius:0;border:0;flex:none;
     width:min(100vw,177.78vh);aspect-ratio:16/9;max-height:100vh}
-  body.playing .stage{gap:0}
   .now-chip{position:absolute;top:14px;left:14px;z-index:5;background:rgba(255,255,255,.10);
     backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:9px 14px;max-width:46%}
   .now-chip small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:700}
@@ -111,12 +104,8 @@
     border-radius:14px;padding:8px 10px 8px 14px;font-size:12px;color:var(--text);text-align:right;line-height:1.35}
   .qr-mini .qr-box{padding:6px;border-radius:8px}
   .qr-mini small{color:var(--muted);font-size:10.5px}
-  .nowbar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:2px 4px;justify-content:center;text-align:center}
-  .nowbar small{color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
-  .nowbar h1{margin:0;font-size:clamp(20px,2.6vw,32px);line-height:1.15}
-  .nowbar span{color:var(--muted);font-size:15px}
-  .progress{height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
-  .progress{height:6px}.progress i{display:block;height:100%;width:0;background:var(--glow);border-radius:99px;box-shadow:0 0 14px rgba(29,233,182,.7)}
+  .progress{height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
+  .progress i{display:block;height:100%;width:0;background:var(--glow);border-radius:99px;box-shadow:0 0 14px rgba(29,233,182,.7)}
   .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
   .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:12px 16px}
   .controls button{
@@ -124,15 +113,10 @@
     border-radius:50%;padding:0;font-size:19px;font-weight:700;
   }
   .controls button.main{background:var(--glow);border-color:transparent;color:#08110d;width:66px;height:66px;font-size:22px;box-shadow:0 0 26px rgba(29,233,182,.45)}
-  .controls button.small{flex:0 0 auto}
   .controls input[type=range]{flex:0 0 130px;accent-color:#1DE9B6}
-  .side{display:flex;flex-direction:column;gap:14px;min-width:0}
   .card{background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
   .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
-  .qr-card{text-align:center}
   .qr-box{background:#fff;border-radius:12px;padding:10px;display:inline-block;line-height:0}
-  .qr-card .room-code{font-size:30px;font-weight:800;letter-spacing:6px;margin:10px 0 2px;color:var(--gold)}
-  .qr-card p{color:var(--muted);margin:4px 0 0;font-size:13px;line-height:1.5;word-break:break-all}
   .link-btn{margin-top:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700}
   .queue-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
   .queue-list li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
@@ -140,7 +124,7 @@
   .queue-list .q-info{flex:1;min-width:0}
   .queue-list b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .queue-list span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .queue-list .pos{font-weight:800;color:var(--cyan);font-size:15px}
+  .queue-list .pos{font-weight:800;color:var(--accent);font-size:15px}
   .empty{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
 
   /* ---------- Celular ---------- */
@@ -173,8 +157,7 @@
   .song .s-info{flex:1;min-width:0}
   .song b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .song span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-  .badge{display:inline-block!important;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-top:5px!important;font-size:11px!important}
-  .badge{color:#1DE9B6;border-color:rgba(29,233,182,.45)}
+  .badge{display:inline-block!important;border:1px solid rgba(29,233,182,.45);color:#1DE9B6;border-radius:99px;padding:1px 8px;margin-top:5px!important;font-size:11px!important}
   .add{border:0;background:var(--glow);color:#08110d;border-radius:99px;padding:11px 15px;font-weight:800;font-size:13px;white-space:nowrap}
   .add:disabled{background:rgba(255,255,255,.12);color:var(--muted);cursor:default}
   .remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;padding:7px 10px;font-size:12px}
@@ -239,7 +222,10 @@ async function api(path, options = {}) {
   if (!res.ok) throw new Error(data.error || 'Algo deu errado. Tenta de novo.');
   return data;
 }
-const thumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+const norm = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+let artistNames = []; // [{ nome, norm }] para sugestões sem montar 30 mil <option>
+let catalogStyles = ['Todos'], catalogOrigins = [];
 const fmtTime = (s) => {
   if (!isFinite(s) || s < 0) s = 0;
   const m = Math.floor(s / 60), sec = Math.floor(s % 60);
@@ -249,14 +235,56 @@ const fmtTime = (s) => {
 async function loadCatalog() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
   catalog = await api('/api/catalog?v=15');
+  // Índice de busca pronto uma vez só: filtrar 87 mil músicas a cada
+  // tecla normalizando tudo de novo travava celulares mais fracos.
+  const artistas = new Set();
+  for (const s of catalog.songs) {
+    s._artista = norm(s.artist);
+    s._busca = norm(`${s.title} ${s.artist}`);
+    artistas.add(s.artist);
+  }
+  artistNames = [...artistas].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    .map((nome) => ({ nome, norm: norm(nome) }));
+  catalogStyles = ['Todos', ...new Set(catalog.songs.map((s) => s.style))];
+  catalogOrigins = [...new Set(catalog.songs.map((s) => s.origin).filter(Boolean))];
 }
+let lastVersion = -1, refreshBusy = false, phoneErrorShown = false, recreatingRoom = false;
 async function refreshState() {
-  if (!roomCode) return;
+  if (!roomCode || refreshBusy) return;
+  refreshBusy = true;
   try {
-    state = await api(`/api/rooms/${roomCode}/state`);
+    const fresh = await api(`/api/rooms/${roomCode}/state`);
+    phoneErrorShown = false;
+    // Sem mudança de estado, não redesenha: antes a lista do celular
+    // (87 mil músicas filtradas + 150 cards) era remontada a cada segundo.
+    if (fresh.version === lastVersion && state) return;
+    state = fresh;
+    lastVersion = fresh.version;
   } catch (e) {
-    state = null;
-    if (isPhone) renderPhoneError(e.message);
+    if (isPhone) {
+      // Mostra o erro uma vez só: redesenhar a cada segundo apagava
+      // o código que a pessoa estava digitando para entrar.
+      if (!phoneErrorShown) { phoneErrorShown = true; renderPhoneError(e.message); }
+      return;
+    }
+    // TV: a sala sumiu (serviço reiniciou). Cria outra e mostra o QR novo
+    // em vez de ficar presa numa sala morta.
+    if (/Sala não encontrada/.test(e.message) && !recreatingRoom) {
+      recreatingRoom = true;
+      try {
+        state = await api('/api/rooms', { method: 'POST', body: '{}' });
+        roomCode = state.code;
+        lastVersion = state.version;
+        appliedItemId = null;
+        history.replaceState(null, '', `/?tv=${roomCode}`);
+        drawQr();
+        toast(`A sala anterior expirou. Nova sala: ${roomCode} — escaneie o QR de novo.`);
+      } catch { /* tenta de novo no próximo ciclo */ }
+      recreatingRoom = false;
+    }
+    if (!state) return;
+  } finally {
+    refreshBusy = false;
   }
   if (isPhone) renderPhoneDynamic();
   else renderTvDynamic();
@@ -267,6 +295,7 @@ async function control(action, extra = {}) {
       method: 'POST',
       body: JSON.stringify({ action, ...extra }),
     });
+    lastVersion = state.version;
     if (isPhone) renderPhoneDynamic(); else renderTvDynamic();
   } catch (e) { toast(e.message); }
 }
@@ -314,36 +343,18 @@ function renderTv() {
         <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
       </div>
       <div class="controls">
-        <button id="btn-restart" type="button" title="Reiniciar">↺</button>
-        <button id="btn-play" class="main" type="button" title="Tocar/Pausar">▶</button>
-        <button id="btn-next" type="button" title="Próxima">⏭</button>
-        <input type="range" id="volume" min="0" max="100" value="90" title="Volume">
-        <button id="btn-full" class="small" type="button" title="Tela cheia">⛶</button>
+        <button id="btn-restart" type="button" title="Reiniciar" aria-label="Reiniciar a música">↺</button>
+        <button id="btn-play" class="main" type="button" title="Tocar/Pausar" aria-label="Tocar ou pausar">▶</button>
+        <button id="btn-next" type="button" title="Próxima" aria-label="Próxima música">⏭</button>
+        <input type="range" id="volume" min="0" max="100" value="90" title="Volume" aria-label="Volume">
+        <button id="btn-full" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
       </div>
         </div>
         <div class="sound-gate hidden" id="sound-gate">
           <button id="btn-sound" type="button">🔊 Toque em qualquer lugar para ativar o som</button>
         </div>
       </div>
-      <div class="nowbar">
-        <small id="now-label">Aguardando pedidos</small>
-        <h1 id="now-title">Nenhuma música na fila</h1>
-        <span id="now-artist"></span>
-      </div>
     </section>
-    <aside class="side">
-      <div class="card qr-card">
-        <h2>Sala</h2>
-        <div class="room-code" id="room-code">····</div>
-        <p id="join-link"></p>
-        <button class="link-btn" id="btn-copy" type="button">Copiar link da sala</button>
-        <button class="link-btn" id="btn-new-room" type="button">＋ Criar nova sala</button>
-      </div>
-      <div class="card">
-        <h2>A seguir na fila</h2>
-        <div id="tv-queue"></div>
-      </div>
-    </aside>
   </main>`;
 
   document.getElementById('btn-play').onclick = () => {
@@ -360,9 +371,14 @@ function renderTv() {
   };
   document.getElementById('btn-full').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
   };
+  const volSalvo = Number(localStorage.getItem('palco-volume'));
+  if (volSalvo >= 0 && volSalvo <= 100 && localStorage.getItem('palco-volume') !== null) {
+    document.getElementById('volume').value = volSalvo;
+  }
   document.getElementById('volume').oninput = (e) => {
+    localStorage.setItem('palco-volume', e.target.value);
     if (playerReady) player.setVolume(Number(e.target.value));
   };
   document.getElementById('progress').onclick = (e) => {
@@ -412,6 +428,7 @@ function renderTv() {
     try {
       state = await api('/api/rooms', { method: 'POST', body: '{}' });
       roomCode = state.code;
+      lastVersion = state.version;
       history.replaceState(null, '', `/?tv=${roomCode}`);
       appliedItemId = null;
       if (playerReady) player.stopVideo();
@@ -420,14 +437,7 @@ function renderTv() {
       toast(`Nova sala criada: ${roomCode}. A anterior foi encerrada para esta TV.`);
     } catch (e) { toast(e.message); }
   };
-  document.getElementById('btn-new-room').onclick = novaSala;
   document.getElementById('btn-new-room-idle').onclick = novaSala;
-  document.getElementById('btn-copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(joinUrl());
-      toast('Link da sala copiado.');
-    } catch { toast(joinUrl()); }
-  };
   setInterval(updateProgress, 500);
 }
 
@@ -436,9 +446,7 @@ function joinUrl() {
 }
 
 function drawQr() {
-  document.getElementById('room-code').textContent = roomCode;
   document.getElementById('idle-code').textContent = roomCode;
-  document.getElementById('join-link').textContent = joinUrl();
   const addr = document.getElementById('qr-address');
   if (addr) addr.textContent = joinUrl().replace('https://', '');
   const miniAddr = document.getElementById('qr-mini-address');
@@ -495,13 +503,7 @@ function renderTvDynamic() {
   document.getElementById('now-chip').classList.toggle('hidden', !cur);
   document.getElementById('qr-mini').classList.toggle('hidden', !cur);
   if (cur) document.getElementById('now-chip-title').textContent = `${cur.song.title} — ${cur.song.artist}`;
-  document.getElementById('now-label').textContent = cur ? 'Tocando agora' : 'Aguardando pedidos';
-  document.getElementById('now-title').textContent = cur ? cur.song.title : 'Nenhuma música na fila';
-  document.getElementById('now-artist').textContent = cur
-    ? `${cur.song.artist} · ${cur.song.style} · ${cur.song.channel}${cur.name ? ` · pedido de ${cur.name}` : ''}`
-    : '';
   document.getElementById('btn-play').textContent = state.playing ? '❚❚' : '▶';
-  document.getElementById('tv-queue').innerHTML = queueHtml(state.queue, false);
   const pessoas = state.members || [];
   const iq = document.getElementById('idle-queue');
   if (iq) iq.innerHTML = pessoas.length
@@ -536,6 +538,12 @@ function ensurePlayer(videoId) {
       events: {
         onReady: (e) => {
           playerReady = true;
+          // Se a fila andou enquanto a API do YouTube carregava, toca a
+          // música atual, não a que estava quando o player foi criado.
+          const cur = state?.current;
+          if (cur && e.target.getVideoData?.().video_id !== cur.videoId) {
+            e.target.loadVideoById(cur.videoId);
+          }
           e.target.setVolume(Number(document.getElementById('volume').value));
           // Começa mudo para o autoplay não ser bloqueado; o som entra
           // no primeiro toque/clique/tecla (ou se o navegador permitir).
@@ -567,7 +575,9 @@ function ensurePlayer(videoId) {
           if (!itemId || errorGuard === itemId) return;
           errorGuard = itemId;
           toast('Este vídeo não pôde tocar aqui. Pulando para a próxima da fila.');
-          setTimeout(() => control('next'), 2500);
+          setTimeout(() => {
+            if (state?.current?.itemId === itemId) control('next');
+          }, 2500);
         },
       },
     });
@@ -630,8 +640,7 @@ function updateProgress() {
 let filterStyle = 'Todos', filterArtist = '', filterOrigin = '', query = '';
 
 function renderPhone() {
-  const styles = ['Todos', ...new Set(catalog.songs.map((s) => s.style))];
-  const artists = [...new Set(catalog.songs.map((s) => s.artist))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const styles = catalogStyles;
   app.innerHTML = `
   <main class="phone">
     <header class="phone-head">
@@ -652,21 +661,18 @@ function renderPhone() {
       </div>
     </div>
     <div class="card">
-      <h2>Catálogo · ${catalog.songs.length} músicas</h2>
+      <h2>${catalog.songs.length ? `Catálogo · ${catalog.songs.length.toLocaleString('pt-BR')} músicas` : 'Carregando o catálogo…'}</h2>
       <div class="filters">
-        <input type="search" id="search" placeholder="Buscar música, artista ou gênero...">
-        <input type="search" id="artist" list="artist-list" placeholder="Cantor ou banda (digite para filtrar)..." autocomplete="off">
-        <datalist id="artist-list">
-          ${artists.map((a) => `<option value="${esc(a)}"></option>`).join('')}
-        </datalist>
-        <select id="origin">
+        <input type="search" id="search" placeholder="Buscar música, artista ou gênero..." aria-label="Buscar música ou artista">
+        <input type="search" id="artist" list="artist-list" placeholder="Cantor ou banda (digite para filtrar)..." autocomplete="off" aria-label="Filtrar por cantor ou banda">
+        <datalist id="artist-list"></datalist>
+        <select id="origin" aria-label="Filtrar por origem">
           <option value="">Todas as origens</option>
-          ${[...new Set(catalog.songs.map((s) => s.origin).filter(Boolean))]
-            .map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
+          ${catalogOrigins.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
         </select>
       </div>
       <div class="chips" id="chips">
-        ${styles.map((s) => `<button type="button" data-style="${esc(s)}" class="${s === filterStyle ? 'on' : ''}">${esc(s)}</button>`).join('')}
+        ${styles.map((s) => `<button type="button" data-style="${esc(s)}" aria-pressed="${s === filterStyle}" class="${s === filterStyle ? 'on' : ''}">${esc(s)}</button>`).join('')}
       </div>
       <div id="song-list"></div>
     </div>
@@ -677,14 +683,29 @@ function renderPhone() {
     location.search = '?sala=';
   };
   document.getElementById('name').oninput = (e) => localStorage.setItem('palco-nome', e.target.value.trim());
-  document.getElementById('search').oninput = (e) => { query = e.target.value; renderSongList(); };
-  document.getElementById('artist').oninput = (e) => { filterArtist = e.target.value.trim(); renderSongList(); };
+  let buscaTimer;
+  const agendarBusca = () => { clearTimeout(buscaTimer); buscaTimer = setTimeout(renderSongList, 120); };
+  document.getElementById('search').oninput = (e) => { query = e.target.value; agendarBusca(); };
+  document.getElementById('artist').oninput = (e) => {
+    filterArtist = e.target.value.trim();
+    // Sugestões só com 2+ letras e no máximo 60: montar o datalist com
+    // ~30 mil artistas de uma vez pesava muito no celular.
+    const dl = document.getElementById('artist-list');
+    const termo = norm(filterArtist);
+    dl.innerHTML = termo.length < 2 ? '' : artistNames
+      .filter((a) => a.norm.includes(termo)).slice(0, 60)
+      .map((a) => `<option value="${esc(a.nome)}"></option>`).join('');
+    agendarBusca();
+  };
   document.getElementById('origin').onchange = (e) => { filterOrigin = e.target.value; renderSongList(); };
   document.getElementById('chips').onclick = (e) => {
     const s = e.target.dataset.style;
     if (!s) return;
     filterStyle = s;
-    document.querySelectorAll('#chips button').forEach((b) => b.classList.toggle('on', b.dataset.style === s));
+    document.querySelectorAll('#chips button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.style === s);
+      b.setAttribute('aria-pressed', String(b.dataset.style === s));
+    });
     renderSongList();
   };
   document.getElementById('song-list').onclick = async (e) => {
@@ -696,6 +717,7 @@ function renderPhone() {
         method: 'POST',
         body: JSON.stringify({ videoId, name: localStorage.getItem('palco-nome') || '' }),
       });
+      lastVersion = state.version;
       const song = catalog.songs.find((s) => s.videoId === videoId);
       toast(state.current?.videoId === videoId
         ? `Tocando agora: ${song.title}`
@@ -711,6 +733,7 @@ function renderPhone() {
     if (!itemId) return;
     try {
       state = await api(`/api/rooms/${roomCode}/queue/${itemId}`, { method: 'DELETE' });
+      lastVersion = state.version;
       renderPhoneDynamic();
     } catch (err) { toast(err.message); }
   };
@@ -765,15 +788,15 @@ function renderSongList() {
     ...(state?.current ? [state.current.videoId] : []),
     ...(state?.queue || []).map((i) => i.videoId),
   ]);
-  const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const apelidos = { tiaguinho: 'thiaguinho', pericles: 'péricles' };
   const termos = norm(query.trim()).split(/\s+/).filter(Boolean)
     .map((t) => norm(apelidos[t] || t));
+  const artistaTermo = norm(filterArtist);
   const list = catalog.songs.filter((s) =>
     (filterStyle === 'Todos' || s.style === filterStyle) &&
-    (!filterArtist || norm(s.artist).includes(norm(filterArtist))) &&
+    (!artistaTermo || (s._artista || norm(s.artist)).includes(artistaTermo)) &&
     (!filterOrigin || s.origin === filterOrigin) &&
-    termos.every((t) => norm(`${s.title} ${s.artist}`).includes(t)));
+    termos.every((t) => (s._busca || norm(`${s.title} ${s.artist}`)).includes(t)));
   const shown = list.slice(0, 150);
   box.innerHTML = (list.length > shown.length
     ? `<p class="empty">${list.length.toLocaleString('pt-BR')} músicas encontradas — mostrando as primeiras ${shown.length}. Refina a busca ou usa os filtros para achar a sua.</p>`
@@ -783,7 +806,7 @@ function renderSongList() {
       <div class="s-info">
         <b>${esc(s.title)}</b>
         <span>${esc(s.artist)} · ${esc(s.style)}${s.origin ? ` · ${esc(s.origin)}` : ''}</span>
-        <span class="badge ${''}">${esc(s.channel)}${s.kind === 'vocal' ? ' · versão cantada' : ''}</span>
+        <span class="badge">${esc(s.channel)}</span>
       </div>
       <button class="add" type="button" data-add="${s.videoId}" ${inQueue.has(s.videoId) ? 'disabled' : ''}>
         ${inQueue.has(s.videoId) ? 'Na fila' : '+ Fila'}
@@ -795,20 +818,26 @@ function renderSongList() {
 /* ================= Início ================= */
 (async function init() {
   try {
-    // Mostra a tela já (TV não precisa do catálogo para o QR/sala);
-    // o catálogo, que é grande, carrega em seguida.
+    // Celular sem código (ex.: tocou em "Sair da sala"): formulário de entrada.
+    if (isPhone && !roomCode) {
+      renderPhoneError('Digite o código da sala para entrar.');
+      return;
+    }
+    // Mostra a tela já; o catálogo (2,4 MB comprimido) só o celular baixa —
+    // a TV recebe a música atual já enriquecida pelo estado da sala.
     if (isPhone) {
       renderPhone();
+      await loadCatalog();
     } else {
       renderTv();
       if (!roomCode) {
         state = await api('/api/rooms', { method: 'POST', body: '{}' });
         roomCode = state.code;
+        lastVersion = state.version;
         history.replaceState(null, '', `/?tv=${roomCode}`);
       }
       drawQr();
     }
-    await loadCatalog();
     if (isPhone) {
       renderPhone();
       let pid = localStorage.getItem('palco-id');
@@ -818,10 +847,10 @@ function renderSongList() {
         body: JSON.stringify({ id: pid, name: localStorage.getItem('palco-nome') || '' }),
       }).catch(() => {});
       presenca();
-      setInterval(presenca, 5000);
+      setInterval(() => { if (!document.hidden) presenca(); }, 5000);
     }
     await refreshState();
-    setInterval(refreshState, 1000);
+    setInterval(() => { if (!isPhone || !document.hidden) refreshState(); }, 1000);
   } catch (e) {
     app.innerHTML = `<main class="phone"><div class="card"><p class="empty">${esc(e.message)}</p></div></main>`;
   }

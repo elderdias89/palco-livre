@@ -2,7 +2,9 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert';
 
-const PORT = 3199;
+// Porta aleatória: porta fixa fazia o teste falar com um servidor velho
+// esquecido de outra execução e passar/falhar pelo motivo errado.
+const PORT = 3100 + Math.floor(Math.random() * 800);
 const base = `http://localhost:${PORT}`;
 const server = spawn('node', ['server.js'], {
   env: { ...process.env, PORT: String(PORT) },
@@ -82,6 +84,27 @@ try {
   const missing = await req('/api/rooms/0000/state');
   assert.equal(missing.status, 404);
   console.log('ok sala inexistente = 404');
+
+  // presença entra na lista e mexe na versão uma vez só
+  st = await post(`/api/rooms/${code}/presence`, { id: 'cel-1', name: 'Elder' });
+  assert.equal(st.data.members.length, 1);
+  const v1 = st.data.version;
+  st = await post(`/api/rooms/${code}/presence`, { id: 'cel-1', name: 'Elder' });
+  assert.equal(st.data.version, v1, 'presença repetida não muda a versão');
+  console.log('ok presença + versão estável');
+
+  // ação desconhecida e música fora do catálogo
+  assert.equal((await post(`/api/rooms/${code}/control`, { action: 'explodir' })).status, 400);
+  assert.equal((await post(`/api/rooms/${code}/queue`, { videoId: 'nao-existe', name: '' })).status, 400);
+  console.log('ok validações de entrada');
+
+  // estático: página abre, traversal não vaza arquivo, header de segurança presente
+  const page = await fetch(`${base}/`);
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  const traversal = await fetch(`${base}/../server.js`);
+  assert.ok(!(await traversal.text()).includes('createServer'), 'não vaza o server.js');
+  console.log('ok estático + segurança básica');
 
   console.log('\nSmoke test passou.');
 } finally {

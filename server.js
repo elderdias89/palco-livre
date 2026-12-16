@@ -5,13 +5,25 @@
  *
  * Rotas:
  *   GET  /healthz
- *   GET  /api/catalog
+ *   GET  /api/catalog                            -> catálogo inteiro (compat.)
+ *   GET  /api/meta                               -> total, estilos e origens
+ *   GET  /api/search?q=&artist=&origin=&style=&limit=&offset=
+ *   GET  /api/artists?q=                         -> sugestões de cantor/banda
  *   POST /api/rooms                              -> cria sala { code }
  *   GET  /api/rooms/:code/state                  -> estado (tocando, fila, play/pause)
- *   POST /api/rooms/:code/queue {videoId, name}  -> pede música
+ *   POST /api/rooms/:code/queue {videoId, name, singerId} -> pede música
  *   DELETE /api/rooms/:code/queue/:itemId        -> remove da fila
  *   POST /api/rooms/:code/presence {id, name}    -> presença do celular
+ *   POST /api/rooms/:code/progress {itemId, remainingSec, durationSec}
+ *                                                -> TV informa o andamento
  *   POST /api/rooms/:code/control {action}       -> play | pause | restart | next | ended
+ *
+ * Fila com rodízio justo: a próxima música é de quem cantou menos na
+ * noite. Cada pedido entra na "volta" = quantas o cantor já cantou +
+ * quantas ele já tem esperando; a fila ordena por (volta, ordem do
+ * pedido). Quem chega depois entra na volta atual sem furar quem espera
+ * há mais tempo na mesma volta, e vários pedidos da mesma pessoa somam
+ * sem substituir — eles só tocam um por volta.
  */
 const http = require('http');
 const fs = require('fs');
@@ -63,11 +75,83 @@ const songsById = new Map(catalog.songs.map((s) => [s.videoId, s]));
 const catalogJson = Buffer.from(JSON.stringify(catalog));
 const catalogGzip = zlib.gzipSync(catalogJson);
 
+// Índice de busca no servidor: o celular não baixa mais o catálogo
+// inteiro (2,43 MB) só para abrir — busca, filtros e sugestões de
+// artista vêm prontos da API.
+function norm(t) {
+  return String(t ?? '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+const APELIDOS = { tiaguinho: 'thiaguinho', pericles: 'pericles' };
+for (const s of catalog.songs) {
+  s._titulo = norm(s.title);
+  s._artista = norm(s.artist);
+  s._busca = `${s._titulo} ${s._artista}`;
+}
+const artistCounts = new Map();
+for (const s of catalog.songs) {
+  if (s.artist) artistCounts.set(s.artist, (artistCounts.get(s.artist) || 0) + 1);
+}
+const artistIndex = [...artistCounts.entries()]
+  .map(([nome, n]) => ({ nome, n, norm: norm(nome) }))
+  .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
+function countBy(key) {
+  const m = new Map();
+  for (const s of catalog.songs) {
+    const v = s[key];
+    if (v) m.set(v, (m.get(v) || 0) + 1);
+  }
+  return [...m.entries()].map(([nome, n]) => ({ nome, n }))
+    .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+const catalogMeta = {
+  total: catalog.songs.length,
+  styles: countBy('style'),
+  origins: countBy('origin'),
+};
+function publicSong(s) {
+  return {
+    videoId: s.videoId, title: s.title, artist: s.artist,
+    style: s.style, channel: s.channel, origin: s.origin,
+  };
+}
+function searchCatalog({ q, artist, origin, style, limit, offset }) {
+  const termos = norm(q).split(' ').filter(Boolean)
+    .map((t) => APELIDOS[t] || t);
+  const artistaTermo = norm(artist);
+  const hits = [];
+  for (const s of catalog.songs) {
+    if (style && style !== 'Todos' && s.style !== style) continue;
+    if (origin && s.origin !== origin) continue;
+    if (artistaTermo && !s._artista.includes(artistaTermo)) continue;
+    if (termos.length && !termos.every((t) => s._busca.includes(t))) continue;
+    // Relevância simples: título começando pelo termo vem primeiro,
+    // depois título contendo, depois só artista. Empate: ordem do catálogo.
+    let rank = 3;
+    if (termos.length) {
+      const frase = termos.join(' ');
+      if (s._titulo.startsWith(frase)) rank = 0;
+      else if (termos.every((t) => s._titulo.includes(t))) rank = 1;
+      else if (termos.every((t) => s._artista.includes(t))) rank = 2;
+    }
+    hits.push({ s, rank });
+  }
+  hits.sort((a, b) => a.rank - b.rank);
+  return {
+    total: hits.length,
+    songs: hits.slice(offset, offset + limit).map((h) => publicSong(h.s)),
+  };
+}
+
 const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_ROOMS = 500; // códigos são 4 dígitos: sem teto, encher as salas trava o newCode
 const MAX_QUEUE = 100;
 const MAX_MEMBERS = 200;
 const rooms = new Map();
+// Durações aprendidas quando a TV toca (o catálogo não tem duração).
+// Sem duração conhecida, a estimativa de espera usa a média declarada.
+const durationByVideoId = new Map();
+const AVG_SONG_SEC = 210; // 3min30 por música, média declarada na UI
 // Rate limit simples de criação de salas por IP (atrás do proxy do Render).
 const roomCreates = new Map(); // ip -> [timestamps]
 function roomCreateAllowed(req) {
@@ -94,8 +178,12 @@ function createRoom() {
   const code = newCode();
   const room = {
     code,
-    current: null, // { itemId, videoId, name }
-    queue: [], // [{ itemId, videoId, name }]
+    current: null, // { itemId, videoId, name, singerKey, seq }
+    queue: [], // idem, já na ordem real de reprodução (rodízio justo)
+    sungCounts: new Map(), // singerKey -> quantas já cantou na noite
+    seq: 0, // ordem de chegada dos pedidos (desempate dentro da volta)
+    currentRemainingSec: null, // informado pela TV (player) via /progress
+    progressAt: 0,
     members: new Map(), // id -> { name, lastSeen } presença dos celulares
     playing: false,
     restartToken: 0,
@@ -111,13 +199,73 @@ function touch(room) {
   room.updatedAt = Date.now();
 }
 
-function publicState(room) {
-  const enrich = (item) =>
-    item ? { ...item, song: songsById.get(item.videoId) || null } : null;
+// Identidade do cantor para o rodízio: id do aparelho quando vem,
+// senão o nome normalizado; sem nome nem id, cada pedido é um cantor
+// próprio (não trava a fila de ninguém).
+function singerKeyOf(body, itemId) {
+  const id = String(body?.singerId || '').trim().slice(0, 64);
+  if (id) return `id:${id}`;
+  const name = norm(body?.name);
+  if (name) return `nome:${name}`;
+  return `anon:${itemId}`;
+}
+
+// Reordena a fila pelo rodízio justo: volta de cada pedido = quantas o
+// cantor já cantou + quantas ele tem esperando antes desta. Ordena por
+// (volta, chegada). Recalcular a cada mudança faz remoção devolver a
+// vaga: os pedidos seguintes da mesma pessoa sobem de volta.
+function reorderQueue(room) {
+  const esperando = new Map();
+  const comVolta = [...room.queue]
+    .sort((a, b) => a.seq - b.seq)
+    .map((item) => {
+      const jaEsperando = esperando.get(item.singerKey) || 0;
+      esperando.set(item.singerKey, jaEsperando + 1);
+      return { item, volta: (room.sungCounts.get(item.singerKey) || 0) + jaEsperando };
+    });
+  comVolta.sort((a, b) => a.volta - b.volta || a.item.seq - b.item.seq);
+  room.queue = comVolta.map((c) => c.item);
+}
+
+function startItem(room, item) {
+  room.current = item;
+  room.playing = Boolean(item);
+  room.currentRemainingSec = item
+    ? (durationByVideoId.get(item.videoId) || AVG_SONG_SEC)
+    : null;
+  room.progressAt = Date.now();
+  if (item) {
+    room.sungCounts.set(item.singerKey, (room.sungCounts.get(item.singerKey) || 0) + 1);
+  }
+}
+
+function publicState(room, meId = '') {
+  const enrich = (item) => (item ? {
+    itemId: item.itemId,
+    videoId: item.videoId,
+    name: item.name,
+    mine: Boolean(meId) && item.singerKey === `id:${meId}`,
+    song: songsById.has(item.videoId) ? publicSong(songsById.get(item.videoId)) : null,
+  } : null);
+  // Tempo estimado até cada pedido: restante da atual (informado pela
+  // TV, descontando o tempo desde o informe) + duração das anteriores
+  // na fila (real quando a TV já tocou aquela música, senão a média).
+  let espera = 0;
+  if (room.current) {
+    espera = room.currentRemainingSec ?? AVG_SONG_SEC;
+    if (room.playing && room.progressAt) {
+      espera = Math.max(0, espera - (Date.now() - room.progressAt) / 1000);
+    }
+  }
+  const queue = room.queue.map((item, i) => {
+    const entry = { ...enrich(item), position: i + 1, waitSec: Math.round(espera) };
+    espera += durationByVideoId.get(item.videoId) || AVG_SONG_SEC;
+    return entry;
+  });
   return {
     code: room.code,
     current: enrich(room.current),
-    queue: room.queue.map(enrich),
+    queue,
     playing: room.playing,
     members: [...room.members.values()]
       .filter((m) => Date.now() - m.lastSeen < 20000)
@@ -128,8 +276,8 @@ function publicState(room) {
 }
 
 function advance(room) {
-  room.current = room.queue.shift() || null;
-  room.playing = Boolean(room.current);
+  startItem(room, room.queue.shift() || null);
+  reorderQueue(room);
   touch(room);
 }
 
@@ -141,12 +289,15 @@ const SECURITY_HEADERS = {
 
 function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
+  const gzip = body.length > 1024 &&
+    /\bgzip\b/.test(res._req?.headers['accept-encoding'] || '');
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
     ...SECURITY_HEADERS,
   });
-  res.end(body);
+  res.end(gzip ? zlib.gzipSync(body) : body);
 }
 
 function readBody(req) {
@@ -215,6 +366,7 @@ function serveStatic(req, res, urlPath) {
 }
 
 async function handleApi(req, res, url) {
+  res._req = req;
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
 
   if (req.method === 'GET' && url.pathname === '/api/catalog') {
@@ -225,6 +377,32 @@ async function handleApi(req, res, url) {
       ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
     });
     return res.end(gzip ? catalogGzip : catalogJson);
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/meta') {
+    return sendJson(res, 200, catalogMeta);
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/search') {
+    const limit = Math.min(300, Math.max(1, Number(url.searchParams.get('limit')) || 150));
+    const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+    return sendJson(res, 200, searchCatalog({
+      q: url.searchParams.get('q') || '',
+      artist: url.searchParams.get('artist') || '',
+      origin: url.searchParams.get('origin') || '',
+      style: url.searchParams.get('style') || '',
+      limit,
+      offset,
+    }));
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/artists') {
+    const termo = norm(url.searchParams.get('q'));
+    if (termo.length < 2) return sendJson(res, 200, { artists: [] });
+    return sendJson(res, 200, {
+      artists: artistIndex.filter((a) => a.norm.includes(termo))
+        .slice(0, 60).map((a) => a.nome),
+    });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/rooms') {
@@ -240,7 +418,26 @@ async function handleApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'Sala não encontrada. Confira o código.' });
 
     if (req.method === 'GET' && parts[3] === 'state') {
-      return sendJson(res, 200, publicState(room));
+      return sendJson(res, 200, publicState(room, url.searchParams.get('me') || ''));
+    }
+
+    if (req.method === 'POST' && parts[3] === 'progress') {
+      const body = await readBody(req);
+      if (room.current && body.itemId === room.current.itemId) {
+        const remaining = Number(body.remainingSec);
+        const duration = Number(body.durationSec);
+        if (isFinite(remaining) && remaining >= 0 && remaining <= 3600) {
+          room.currentRemainingSec = remaining;
+          room.progressAt = Date.now();
+        }
+        if (isFinite(duration) && duration > 0 && duration <= 3600) {
+          if (durationByVideoId.size >= 20000) durationByVideoId.clear();
+          durationByVideoId.set(room.current.videoId, Math.round(duration));
+        }
+      }
+      // Sem bump de versão: progresso não redesenha a tela de ninguém;
+      // a estimativa é recalculada a cada leitura de estado.
+      return sendJson(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && parts[3] === 'presence') {
@@ -259,7 +456,7 @@ async function handleApi(req, res, url) {
       if (!existing || existing.name !== name) room.version += 1;
       room.members.set(id, { name, lastSeen: now });
       room.updatedAt = now;
-      return sendJson(res, 200, publicState(room));
+      return sendJson(res, 200, publicState(room, id));
     }
 
     if (req.method === 'POST' && parts[3] === 'queue' && !parts[4]) {
@@ -284,15 +481,22 @@ async function handleApi(req, res, url) {
           room.queue.some((i) => i.videoId === song.videoId)) {
         return sendJson(res, 409, { error: 'Essa música já está tocando ou na fila.' });
       }
-      const item = { itemId: crypto.randomUUID(), videoId: song.videoId, name };
+      const itemId = crypto.randomUUID();
+      const item = {
+        itemId,
+        videoId: song.videoId,
+        name,
+        singerKey: singerKeyOf(body, itemId),
+        seq: ++room.seq,
+      };
       if (!room.current) {
-        room.current = item;
-        room.playing = true;
+        startItem(room, item);
       } else {
         room.queue.push(item);
+        reorderQueue(room);
       }
       touch(room);
-      return sendJson(res, 201, publicState(room));
+      return sendJson(res, 201, publicState(room, body.singerId || ''));
     }
 
     if (req.method === 'DELETE' && parts[3] === 'queue' && parts[4]) {
@@ -301,8 +505,9 @@ async function handleApi(req, res, url) {
       if (room.queue.length === before) {
         return sendJson(res, 404, { error: 'Item não está mais na fila.' });
       }
+      reorderQueue(room);
       touch(room);
-      return sendJson(res, 200, publicState(room));
+      return sendJson(res, 200, publicState(room, url.searchParams.get('me') || ''));
     }
 
     if (req.method === 'POST' && parts[3] === 'control') {
@@ -310,9 +515,15 @@ async function handleApi(req, res, url) {
       switch (body.action) {
         case 'play':
           if (room.current) room.playing = true;
+          room.progressAt = Date.now();
           break;
         case 'pause':
+          if (room.playing && room.currentRemainingSec != null && room.progressAt) {
+            room.currentRemainingSec = Math.max(0,
+              room.currentRemainingSec - (Date.now() - room.progressAt) / 1000);
+          }
           room.playing = false;
+          room.progressAt = Date.now();
           break;
         case 'restart':
           if (room.current) {
@@ -322,17 +533,17 @@ async function handleApi(req, res, url) {
           break;
         case 'next':
           advance(room);
-          return sendJson(res, 200, publicState(room));
+          return sendJson(res, 200, publicState(room, body.singerId || ''));
         case 'ended':
           // Só avança se o fim é da música que a TV diz que terminou
           // (evita pular duas vezes se dois aparelhos avisarem).
           if (room.current && body.itemId === room.current.itemId) advance(room);
-          return sendJson(res, 200, publicState(room));
+          return sendJson(res, 200, publicState(room, body.singerId || ''));
         default:
           return sendJson(res, 400, { error: 'Ação desconhecida.' });
       }
       touch(room);
-      return sendJson(res, 200, publicState(room));
+      return sendJson(res, 200, publicState(room, body.singerId || ''));
     }
   }
 

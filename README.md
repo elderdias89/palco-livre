@@ -13,12 +13,24 @@ Site: https://palco-livre.onrender.com
   está na sala. Tocando, o vídeo ocupa a tela em 16:9, o mini-QR fica sempre
   visível e os controles (reiniciar, play/pause, próxima, volume, tela
   cheia) somem após ~3s e voltam ao mexer o cursor. Quando a música
-  termina, a próxima entra sozinha; vídeo que não pode tocar incorporado é
-  pulado com aviso.
-- **Celular** (`/?sala=4821`): busca, filtro por estilo (inclui Jovem
-  Guarda), por cantor/banda e por origem (Brasil, Portugal, Internacional,
-  Anime e desenhos). **+ Fila** coloca a música na fila da sala em tempo
-  real, com o nome de quem pediu.
+  termina, a TV anuncia o próximo cantor com contagem regressiva de 5s
+  (toque/tecla começa já) e a próxima entra sozinha; vídeo que não pode
+  tocar incorporado é pulado com aviso. Wake Lock mantém a tela acordada
+  durante a festa onde o navegador suporta.
+- **Celular** (`/?sala=4821`): busca no servidor (o aparelho não baixa o
+  catálogo inteiro), filtro por estilo (inclui Jovem Guarda), por
+  cantor/banda e por origem (Brasil, Portugal, Internacional, Anime e
+  desenhos). **+ Fila** coloca a música na fila da sala em tempo real, com
+  o nome de quem pediu. ♥ guarda favoritos e o histórico de pedidos fica
+  no próprio aparelho (sem conta), para pedir de novo rapidinho.
+- **Rodízio justo**: a próxima música é de quem cantou menos na noite.
+  Cada pedido entra na volta = quantas o cantor já cantou + quantas ele
+  tem esperando; a fila ordena por (volta, ordem do pedido). Vários
+  pedidos da mesma pessoa somam sem substituir — tocam um por volta — e
+  quem chega depois entra na volta atual sem furar quem espera há mais
+  tempo nela. No celular, cada pedido mostra posição e tempo estimado
+  até tocar (duração real quando a TV já tocou a música; média declarada
+  de 3min30 por música quando não conhecida).
 - O estado das salas fica em memória no servidor (some se o serviço
   reiniciar; a TV cria uma sala nova automaticamente nesse caso).
 
@@ -45,7 +57,10 @@ bump da versão em `public/index.html` (`/api/catalog?v=N`).
 - `tools/extrair_catalogo.py` — extração de canais, parser de títulos e
   filtros (gospel, Natal, funk, voz, canais banidos).
 - `tools/mesclar_canais.py` — mescla os canais registrados no catálogo.
-- `tools/classificar.py` — gêneros (`tools/generos.json`) + Jovem Guarda.
+- `tools/classificar.py` — gêneros (`tools/generos.json` +
+  `tools/generos_extra.json`, mapa expandido dos artistas mais frequentes)
+  + Jovem Guarda + heurísticas seguras (sufixos de canal, termo no nome,
+  canal especializado).
 - `tools/publicar_catalogo.py` — fecha o catálogo: filtra, deduplica,
   classifica e gera as partes.
 - `tools/revisao_semanal.py` — revisão semanal (links quebrados em fatia

@@ -139,6 +139,28 @@ Priorizadas por benefício/custo:
 10. **CSP e rate limit geral da API** — endurecer além do básico já
     aplicado. Custo baixo, benefício só contra abuso público.
 
+## Propostas 1–4 implementadas (Elder: "Todas exceto a 5")
+
+Rodada seguinte, mesmo dia, catálogo v16:
+
+1. **Rodízio justo na fila** — volta = já cantou + esperando; fila ordena
+   por (volta, chegada); remoção devolve a vaga. Celular mostra posição,
+   tempo estimado (duração real aprendida da TV; média declarada de
+   3min30) e destaca os próprios pedidos.
+2. **"Outros" classificado** — 2.400 artistas mais frequentes classificados
+   por frequência (`tools/generos_extra.json`) + heurísticas seguras:
+   **Outros 70,5% → 35,9%** (61.677 → 31.427 de 87.459).
+3. **Favoritos + histórico no celular** — ♥ nas músicas, abas
+   Catálogo/Favoritos/Histórico, tudo em `localStorage`, sem conta.
+4. **Busca no servidor + Wake Lock** — `/api/meta`, `/api/search`,
+   `/api/artists`; celular baixa ~25 KB em vez de 2,43 MB. Wake Lock na
+   TV com reacquisição ao voltar o foco.
+5. Extra pedido depois: **anúncio de próximo cantor** na TV com contagem
+   de 5s entre músicas (toque/tecla começa já).
+
+Não implementado (escolha de Elder): modo dueto, votação/ranking e limpa
+das duplicatas menores.
+
 ## Verificação
 
 - `npm test` completo passando (frontend, smoke com os testes novos,

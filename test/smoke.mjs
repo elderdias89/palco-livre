@@ -81,6 +81,63 @@ try {
   assert.equal(st.data.playing, false);
   console.log('ok remover da fila e esvaziar');
 
+  // busca no servidor: meta leve, resultados filtrados, sugestões
+  const meta = await req('/api/meta');
+  assert.equal(meta.data.total, catalog.data.songs.length);
+  assert.ok(meta.data.styles.length > 1 && meta.data.origins.length >= 1);
+  const busca = await req('/api/search?style=Rock&limit=5');
+  assert.ok(busca.data.total > 0 && busca.data.songs.length === 5);
+  assert.ok(busca.data.songs.every((s) => s.style === 'Rock'));
+  const buscaTexto = await req(`/api/search?q=${encodeURIComponent(s1.title.split(' ')[0])}&limit=5`);
+  assert.ok(buscaTexto.data.total >= 1);
+  const sugestoes = await req('/api/artists?q=a');
+  assert.deepEqual(sugestoes.data.artists, [], 'sugestão só com 2+ letras');
+  console.log('ok meta + busca no servidor + sugestões');
+
+  // rodízio justo: quem cantou menos vai primeiro, um por volta
+  const room2 = await post('/api/rooms', {});
+  const code2 = room2.data.code;
+  const [a1, a2, a3, b1, c1, b2] = catalog.data.songs.slice(10, 16);
+  const pedir = (song, singerId, name) =>
+    post(`/api/rooms/${code2}/queue`, { videoId: song.videoId, singerId, name });
+  let st2 = await pedir(a1, 'cel-a', 'Ana'); // toca direto
+  assert.equal(st2.data.current.videoId, a1.videoId);
+  await pedir(a2, 'cel-a', 'Ana');
+  await pedir(a3, 'cel-a', 'Ana');
+  await pedir(b1, 'cel-b', 'Beto');
+  st2 = await pedir(c1, 'cel-c', 'Cida');
+  assert.deepEqual(st2.data.queue.map((i) => i.videoId),
+    [b1.videoId, c1.videoId, a2.videoId, a3.videoId],
+    'quem ainda não cantou passa na frente da 2ª/3ª da Ana');
+  st2 = await post(`/api/rooms/${code2}/control`, { action: 'next' });
+  assert.equal(st2.data.current.videoId, b1.videoId);
+  st2 = await pedir(b2, 'cel-b', 'Beto');
+  assert.deepEqual(st2.data.queue.map((i) => i.videoId),
+    [c1.videoId, a2.videoId, b2.videoId, a3.videoId],
+    'segunda volta intercala Ana e Beto depois da Cida');
+  const a2Item = st2.data.queue.find((i) => i.videoId === a2.videoId).itemId;
+  st2 = await req(`/api/rooms/${code2}/queue/${a2Item}`, { method: 'DELETE' });
+  assert.deepEqual(st2.data.queue.map((i) => i.videoId),
+    [c1.videoId, a3.videoId, b2.videoId],
+    'remover devolve a vaga: a próxima da Ana sobe de volta');
+  console.log('ok rodízio justo na fila');
+
+  // posição, espera estimada e "meu pedido" para quem pergunta
+  const meuEstado = await req(`/api/rooms/${code2}/state?me=cel-a`);
+  assert.equal(meuEstado.data.current.mine, false);
+  const meuPedido = meuEstado.data.queue.find((i) => i.videoId === a3.videoId);
+  assert.equal(meuPedido.mine, true);
+  assert.equal(meuPedido.position, 2);
+  assert.ok(meuPedido.waitSec > 0, 'espera estimada presente');
+  const prog = await post(`/api/rooms/${code2}/progress`, {
+    itemId: meuEstado.data.current.itemId, remainingSec: 30, durationSec: 200,
+  });
+  assert.equal(prog.status, 200);
+  const depoisProg = await req(`/api/rooms/${code2}/state?me=cel-c`);
+  assert.ok(depoisProg.data.queue[0].waitSec <= 31,
+    'espera usa o restante real informado pela TV');
+  console.log('ok posição + espera estimada + progresso da TV');
+
   const missing = await req('/api/rooms/0000/state');
   assert.equal(missing.status, 404);
   console.log('ok sala inexistente = 404');

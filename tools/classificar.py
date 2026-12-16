@@ -13,6 +13,12 @@ import unicodedata
 from pathlib import Path
 
 GENEROS = json.loads((Path(__file__).parent / "generos.json").read_text(encoding="utf-8"))
+# Mapa expandido 2026-12-16: 2.400 artistas mais frequentes do "Outros"
+# classificados por frequência (tools/classificacao/lote*.txt); quem não
+# foi reconhecido com confiança ficou fora e continua "Outros".
+_EXTRA_PATH = Path(__file__).parent / "generos_extra.json"
+GENEROS_EXPANDIDO = (json.loads(_EXTRA_PATH.read_text(encoding="utf-8"))
+                     if _EXTRA_PATH.exists() else {})
 
 # Artistas dos buracos do cruzamento com o Karaokê Digital (2026-12-11)
 # e clássicos que faltavam no mapa.
@@ -60,8 +66,60 @@ def _norm(texto):
 
 
 _JG_NORM = [_norm(a) for a in JOVEM_GUARDA]
-_GENEROS_NORM = {_norm(k): v for k, v in {**GENEROS, **GENEROS_EXTRA}.items()
-                 if v != "Natal"}
+_GENEROS_NORM = {_norm(k): v for k, v in
+                 {**GENEROS, **GENEROS_EXPANDIDO, **GENEROS_EXTRA}.items()
+                 if v not in ("Natal", "Outros")}
+
+# Canais especializados o bastante para o gênero vir do canal.
+_CANAL_GENERO = {
+    "rrroooaaarrr metal karaoke": "Rock",
+    "instrumetal karaoke": "Rock",
+    "phizzy": "Desenhos",
+    "karaoke bregas de recife": "Brega",
+    "karaoke forro das antigas": "Forró",
+    "karaoke pop português": "Pop",
+    "karaoke pop portugues": "Pop",
+    "rapoke bh": "Hip Hop",
+}
+
+# Termo no nome do artista que já diz o gênero (palavra inteira).
+_TERMOS_GENERO = [
+    (r"\bforro\b", "Forró"),
+    (r"\bpiseiro\b|\bpisadinha\b|\bvaqueiro\b", "Forró"),
+    (r"\bpagode\b", "Pagode"),
+    (r"\bsamba\b", "Samba"),
+    (r"\bsertanejo\b", "Sertanejo"),
+    (r"\bbrega\b|\barrocha\b", "Brega"),
+    (r"\bmetal\b", "Rock"),
+    (r"\bdisney\b", "Desenhos"),
+]
+
+
+def _variantes(artist):
+    """Grafias equivalentes do mesmo artista para consultar o mapa:
+    sem sufixos de canal ("Playback | Letra & Música", "Karaoke",
+    "em HD"), & <-> e, sem colaboração (feat/com/participação)."""
+    base = (artist or "").strip()
+    limpo = re.sub(r"\s*playback.*$", "", base, flags=re.I)
+    limpo = re.sub(r"\s*\|.*$", "", limpo)
+    limpo = re.sub(r"\s+(karaoke|karaokê|em hd|oficial|official)$", "",
+                   limpo, flags=re.I).strip()
+    variantes = [base, limpo]
+    for v in list(variantes):
+        variantes.append(v.replace("&", "e"))
+        variantes.append(re.sub(r"\s+e\s+", " & ", v))
+        variantes.append(re.split(r"\s+(?:feat\.?|ft\.?|com|part\.?)\s+",
+                                  v, flags=re.I)[0].strip())
+    # Dupla "X e Y" conhecida só como "X & Y" e vice-versa já coberta;
+    # tenta também o primeiro nome de colaboração com vírgula.
+    variantes.append(base.split(",")[0].strip())
+    vistas, resultado = set(), []
+    for v in variantes:
+        n = _norm(v)
+        if n and n not in vistas:
+            vistas.add(n)
+            resultado.append(v)
+    return resultado
 
 
 def eh_jovem_guarda(artist):
@@ -79,17 +137,29 @@ def eh_jovem_guarda(artist):
     return False
 
 
-def estilo_de(artist):
+def estilo_de(artist, channel=None):
     if eh_jovem_guarda(artist):
         return "Jovem Guarda"
-    return _GENEROS_NORM.get(_norm(artist))
+    for variante in _variantes(artist):
+        genero = _GENEROS_NORM.get(_norm(variante))
+        if genero:
+            return genero
+        if eh_jovem_guarda(variante):
+            return "Jovem Guarda"
+    nome = _norm(artist)
+    for padrao, genero in _TERMOS_GENERO:
+        if re.search(padrao, nome):
+            return genero
+    if channel:
+        return _CANAL_GENERO.get(_norm(channel))
+    return None
 
 
 def classificar(songs):
     """Reaplica gênero/Jovem Guarda; corrige classificações erradas antigas."""
     mudancas = 0
     for s in songs:
-        desejado = estilo_de(s.get("artist", ""))
+        desejado = estilo_de(s.get("artist", ""), s.get("channel"))
         # Falso positivo antigo da Jovem Guarda (ex.: Diana Ross & ...):
         # se está Jovem Guarda mas o artista não é da lista, rebaixa.
         if s.get("style") == "Jovem Guarda" and not eh_jovem_guarda(s.get("artist", "")):

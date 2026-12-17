@@ -93,10 +93,10 @@
   .hidden{display:none!important}
   .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6;transition:opacity .45s}
   .now-chip,.qr-mini{transition:opacity .45s}
-  /* UI "escondida" fica discreta (opacity .18), nunca some 100%: na TV
-     do Elder o movimento do cursor pode não gerar evento, então ele
-     sempre enxerga onde estão os controles. Sem receber clique. */
-  body.hide-ui .player-foot,body.hide-ui .now-chip{opacity:.18;pointer-events:none!important}
+  /* UI escondida some 100% (pedido do Elder). O clique de acordar só
+     mostra os botões, sem executar ação; o clique seguinte, com a UI
+     visível, é que vale. */
+  body.hide-ui .player-foot,body.hide-ui .now-chip{opacity:0;pointer-events:none!important}
   body.hide-ui .player-foot *,body.hide-ui .now-chip *{pointer-events:none!important}
   body.hide-ui{cursor:none}
   .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
@@ -510,9 +510,8 @@ function renderTv() {
   const pularContagem = () => { if (countdownItemId) finishCountdown(); };
   document.getElementById('next-up').addEventListener('pointerdown', pularContagem);
   window.addEventListener('keydown', pularContagem, { capture: true });
-  // Controles ficam discretos após 3s sem mexer o mouse (opacity .18,
-  // nunca somem 100% — na TV do Elder o movimento do cursor pode não
-  // gerar evento para a página); voltam ao mexer o cursor, clicar,
+  // Controles somem 100% após 3s sem mexer o mouse (pedido do Elder);
+  // voltam ao mexer o cursor, clicar,
   // tocar ou teclar. Há uma camada transparente sobre o vídeo
   // capturando movimento/clique. O clique de acordar NUNCA executa
   // ação: se a UI estava escondida no pointerdown, o click seguinte é

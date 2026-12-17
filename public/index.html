@@ -42,6 +42,10 @@
     box-shadow:0 0 0 1px rgba(29,233,182,.12),0 18px 60px rgba(17,42,62,.9),0 0 90px rgba(224,64,251,.16);
   }
   .player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  /* Camada transparente sobre o vídeo: captura movimento/clique do cursor
+     na TV para acordar os controles. Fica abaixo de now-chip/QR (z5),
+     controles (z6) e próximo cantor (z7). Clique nela só mostra a UI. */
+  .cursor-layer{position:absolute;inset:0;z-index:4;background:transparent}
   .idle,.sound-gate{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:24px;gap:10px;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12;
@@ -398,6 +402,7 @@ function renderTv() {
     <section class="stage">
       <div class="player-wrap">
         <div id="yt-player"></div>
+        <div class="cursor-layer" id="cursor-layer"></div>
         <div class="idle" id="idle">
           <div class="idle-head">
             <div><div class="idle-title">🎤 PALCO LIVRE</div><span>Aguardando o próximo cantor…</span></div>
@@ -502,26 +507,35 @@ function renderTv() {
   document.getElementById('next-up').addEventListener('pointerdown', pularContagem);
   window.addEventListener('keydown', pularContagem, { capture: true });
   // Controles somem após 3s sem mexer o mouse; voltam ao mexer o cursor
-  // (sem precisar clicar), tocar ou teclar. Ouvintes em window com
-  // capture para nenhum overlay engolir o movimento; limiar mínimo de
-  // 2px só para ignorar tremida do sensor. O mini-QR não entra no fade.
-  let hideTimer, lastX = -99, lastY = -99;
-  const mostrarUi = (e) => {
-    if (e && (e.type === 'mousemove' || e.type === 'pointermove')) {
-      if (Math.abs(e.clientX - lastX) < 2 && Math.abs(e.clientY - lastY) < 2) return;
-      lastX = e.clientX; lastY = e.clientY;
-    }
+  // (sem precisar clicar), tocar ou teclar. Na TV do Elder o movimento
+  // nem sempre chegava à página, então há uma camada transparente sobre
+  // o vídeo capturando movimento/clique: qualquer movimento mostra a UI
+  // (sem limiar de pixels) e clique na camada SÓ mostra a UI, nunca
+  // pausa nem executa ação. Com a UI escondida, player-foot/now-chip
+  // têm pointer-events:none, então o clique de acordar atravessa os
+  // botões invisíveis e cai na camada. O mini-QR não entra no fade.
+  let hideTimer;
+  const mostrarUi = () => {
     document.body.classList.remove('hide-ui');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
       if (state?.current) document.body.classList.add('hide-ui');
     }, 3000);
   };
+  const camada = document.getElementById('cursor-layer');
+  for (const tipo of ['mousemove', 'pointermove', 'mouseover', 'mouseenter']) {
+    camada.addEventListener(tipo, mostrarUi, { passive: true });
+  }
+  camada.addEventListener('pointerdown', (e) => { e.stopPropagation(); ativarSom(); mostrarUi(); });
+  camada.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); mostrarUi(); });
   window.addEventListener('pointermove', mostrarUi, { capture: true, passive: true });
   window.addEventListener('mousemove', mostrarUi, { capture: true, passive: true });
+  window.addEventListener('mouseover', mostrarUi, { capture: true, passive: true });
+  window.addEventListener('wheel', mostrarUi, { capture: true, passive: true });
   window.addEventListener('pointerdown', mostrarUi, { capture: true });
   window.addEventListener('touchstart', mostrarUi, { capture: true, passive: true });
   window.addEventListener('keydown', mostrarUi, { capture: true });
+  window.addEventListener('focusin', mostrarUi, { capture: true });
   mostrarUi();
   const novaSala = async () => {
     try {

@@ -18,7 +18,8 @@ const checks = [
   [/addEventListener\('pointerdown', acordarSemAcao, \{ capture: true \}\)/, 'pointerdown acorda sem ação'],
   // Som: clique de acordar ativa o som; nada remuta por cima do gesto.
   [/const acordarSemAcao = \(\) => \{[\s\S]*?ativarSom\(\);/, 'clique de acordar ativa o som'],
-  [/if \(soundOn\) \{ e\.target\.unMute\(\); return; \}/, 'autoplay não remuta após interação'],
+  [/function agendarTentativasSom\(\)/, 'som tenta ativar sozinho com tentativas repetidas'],
+  [/if \(soundOn\) \{ player\.unMute\(\); return; \}/, 'tentativa automática não remuta após interação'],
   [/const ativarSom = \(\) => \{\n(?!.*if \(soundOn\) return;)/, 'ativarSom sem early-return que trava mudo'],
   [/\.sound-gate\{[^}]*z-index:8/, 'sound-gate acima da camada transparente'],
 ];

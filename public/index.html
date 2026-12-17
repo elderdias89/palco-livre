@@ -366,6 +366,38 @@ function cancelCountdown() {
   document.getElementById('next-up')?.classList.add('hidden');
 }
 
+// Som tentando ativar SOZINHO (pedido do Elder): tenta unMute +
+// volume + play ao player ficar pronto e a cada música nova,
+// repetindo por alguns segundos. Se o navegador bloquear autoplay
+// com som, o vídeo continua tocando mudo com o aviso visível e a
+// primeira interação qualquer desmuta na hora (ativarSom). Nunca
+// remuta por cima de um gesto que já liberou o som.
+function tentarSomAutomatico() {
+  if (!playerReady) return;
+  const vol = Number(document.getElementById('volume')?.value ?? 90);
+  player.unMute();
+  player.setVolume(vol);
+  if (soundOn) return;
+  setTimeout(() => {
+    if (!playerReady) return;
+    if (soundOn) { player.unMute(); return; }
+    if (!player.isMuted() && player.getPlayerState() === 1) {
+      soundOn = true;
+      document.getElementById('sound-gate')?.classList.add('hidden');
+    } else {
+      player.mute();
+      if (state?.playing) player.playVideo();
+      if (state?.current) document.getElementById('sound-gate')?.classList.remove('hidden');
+    }
+  }, 500);
+}
+function agendarTentativasSom() {
+  if (soundOn) { tentarSomAutomatico(); return; }
+  for (const atraso of [600, 2000, 4500, 8000]) {
+    setTimeout(tentarSomAutomatico, atraso);
+  }
+}
+
 function loadCurrent(cur) {
   ensurePlayer(cur.videoId);
   if (playerReady) {
@@ -379,6 +411,7 @@ function loadCurrent(cur) {
     player.loadVideoById(cur.videoId);
     if (state.playing) setTimeout(() => player.playVideo(), 400);
     else setTimeout(() => player.pauseVideo(), 400);
+    agendarTentativasSom();
   }
 }
 
@@ -731,29 +764,12 @@ function ensurePlayer(videoId) {
           // no primeiro toque/clique/tecla (ou se o navegador permitir).
           if (!soundOn) e.target.mute();
           if (state?.playing) e.target.playVideo();
-          if (!soundOn) {
-            setTimeout(() => {
-              // Se o Elder interagiu nesse meio-tempo, o som já foi
-              // ativado pelo gesto: nunca remutar por cima dele.
-              if (soundOn) { e.target.unMute(); return; }
-              e.target.unMute();
-              setTimeout(() => {
-                if (soundOn) { e.target.unMute(); return; }
-                if (!e.target.isMuted() && e.target.getPlayerState() === 1) {
-                  soundOn = true;
-                  document.getElementById('sound-gate').classList.add('hidden');
-                } else {
-                  e.target.mute();
-                  if (state?.playing) e.target.playVideo();
-                }
-              }, 600);
-            }, 1200);
-          } else {
-            e.target.unMute();
-          }
+          // Som tentando ativar sozinho, com tentativas repetidas.
+          agendarTentativasSom();
         },
         onStateChange: (e) => {
           playerState = e.data;
+          if (e.data === YT.PlayerState.PLAYING && soundOn) e.target.unMute();
           if (e.data === YT.PlayerState.ENDED && appliedItemId) {
             naturalEnd = true;
             control('ended', { itemId: appliedItemId });

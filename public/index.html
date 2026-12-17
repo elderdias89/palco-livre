@@ -84,7 +84,7 @@
     border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:2px}
   .room-pill span{color:var(--accent)}
   .sound-gate{
-    inset:auto 0 14px 0;background:none;padding:0;pointer-events:none;
+    inset:auto 0 14px 0;background:none;padding:0;pointer-events:none;z-index:8;
   }
   .sound-gate button{
     pointer-events:auto;border:0;border-radius:99px;padding:11px 22px;font-size:15px;font-weight:800;color:#fff;
@@ -369,7 +369,13 @@ function cancelCountdown() {
 function loadCurrent(cur) {
   ensurePlayer(cur.videoId);
   if (playerReady) {
-    if (!soundOn) player.mute();
+    // Trocar de música nunca remuta quem já ativou o som: reaplica
+    // unMute + volume a cada carga (o player pode ter sido mutado
+    // pela tentativa de autoplay ou por uma corrida de timers).
+    if (soundOn) {
+      player.unMute();
+      player.setVolume(Number(document.getElementById('volume').value));
+    } else player.mute();
     player.loadVideoById(cur.videoId);
     if (state.playing) setTimeout(() => player.playVideo(), 400);
     else setTimeout(() => player.pauseVideo(), 400);
@@ -483,7 +489,13 @@ function renderTv() {
   }
   document.getElementById('volume').oninput = (e) => {
     localStorage.setItem('palco-volume', e.target.value);
-    if (playerReady) player.setVolume(Number(e.target.value));
+    // Mexer no volume também é interação: desmuta junto.
+    soundOn = true;
+    document.getElementById('sound-gate').classList.add('hidden');
+    if (playerReady) {
+      player.unMute();
+      player.setVolume(Number(e.target.value));
+    }
   };
   document.getElementById('progress').onclick = (e) => {
     if (!playerReady || !state?.current) return;
@@ -494,7 +506,9 @@ function renderTv() {
   // O navegador só libera áudio com som depois de uma interação na página.
   // Qualquer clique/toque/tecla na TV ativa — sem botão obrigatório.
   const ativarSom = () => {
-    if (soundOn) return;
+    // Sem early-return: se uma corrida de timers remutou o player
+    // depois da primeira ativação, soundOn continuava true e o som
+    // nunca voltava. Toda interação reaplica unMute + volume.
     soundOn = true;
     document.getElementById('sound-gate').classList.add('hidden');
     if (playerReady) {
@@ -527,6 +541,10 @@ function renderTv() {
     }, 3000);
   };
   const acordarSemAcao = () => {
+    // O clique/tecla de acordar não executa ação de botão, mas É a
+    // interação que libera o som: ativa aqui, explicitamente, sem
+    // depender de o evento borbulhar até o document.
+    ativarSom();
     if (document.body.classList.contains('hide-ui')) {
       suprimirClique = true;
       clearTimeout(suprimirTimer);
@@ -538,6 +556,7 @@ function renderTv() {
     if (!suprimirClique) return;
     suprimirClique = false;
     clearTimeout(suprimirTimer);
+    ativarSom();
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
@@ -714,8 +733,12 @@ function ensurePlayer(videoId) {
           if (state?.playing) e.target.playVideo();
           if (!soundOn) {
             setTimeout(() => {
+              // Se o Elder interagiu nesse meio-tempo, o som já foi
+              // ativado pelo gesto: nunca remutar por cima dele.
+              if (soundOn) { e.target.unMute(); return; }
               e.target.unMute();
               setTimeout(() => {
+                if (soundOn) { e.target.unMute(); return; }
                 if (!e.target.isMuted() && e.target.getPlayerState() === 1) {
                   soundOn = true;
                   document.getElementById('sound-gate').classList.add('hidden');
@@ -725,6 +748,8 @@ function ensurePlayer(videoId) {
                 }
               }, 600);
             }, 1200);
+          } else {
+            e.target.unMute();
           }
         },
         onStateChange: (e) => {
@@ -790,7 +815,10 @@ function syncPlayer() {
     return;
   }
   if (playerReady) {
-    if (state.playing && playerState !== 1 && playerState !== 3) player.playVideo();
+    if (state.playing && playerState !== 1 && playerState !== 3) {
+      if (soundOn) player.unMute();
+      player.playVideo();
+    }
     if (!state.playing && playerState === 1) player.pauseVideo();
   }
 }

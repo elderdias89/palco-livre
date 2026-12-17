@@ -16,6 +16,11 @@ const checks = [
   [/suprimirClique/, 'supressão do clique de acordar'],
   [/addEventListener\('click'[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?capture: true/, 'click suprimido em capture'],
   [/addEventListener\('pointerdown', acordarSemAcao, \{ capture: true \}\)/, 'pointerdown acorda sem ação'],
+  // Som: clique de acordar ativa o som; nada remuta por cima do gesto.
+  [/const acordarSemAcao = \(\) => \{[\s\S]*?ativarSom\(\);/, 'clique de acordar ativa o som'],
+  [/if \(soundOn\) \{ e\.target\.unMute\(\); return; \}/, 'autoplay não remuta após interação'],
+  [/const ativarSom = \(\) => \{\n(?!.*if \(soundOn\) return;)/, 'ativarSom sem early-return que trava mudo'],
+  [/\.sound-gate\{[^}]*z-index:8/, 'sound-gate acima da camada transparente'],
 ];
 for (const [re, nome] of checks) {
   if (!re.test(html)) throw new Error(`check falhou: ${nome}`);

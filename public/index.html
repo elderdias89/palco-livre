@@ -93,7 +93,11 @@
   .hidden{display:none!important}
   .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6;transition:opacity .45s}
   .now-chip,.qr-mini{transition:opacity .45s}
-  body.hide-ui .player-foot,body.hide-ui .now-chip{opacity:0;pointer-events:none}
+  /* UI "escondida" fica discreta (opacity .18), nunca some 100%: na TV
+     do Elder o movimento do cursor pode não gerar evento, então ele
+     sempre enxerga onde estão os controles. Sem receber clique. */
+  body.hide-ui .player-foot,body.hide-ui .now-chip{opacity:.18;pointer-events:none!important}
+  body.hide-ui .player-foot *,body.hide-ui .now-chip *{pointer-events:none!important}
   body.hide-ui{cursor:none}
   .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
   body.playing .stage{align-items:center;justify-content:center;background:#000}
@@ -506,15 +510,16 @@ function renderTv() {
   const pularContagem = () => { if (countdownItemId) finishCountdown(); };
   document.getElementById('next-up').addEventListener('pointerdown', pularContagem);
   window.addEventListener('keydown', pularContagem, { capture: true });
-  // Controles somem após 3s sem mexer o mouse; voltam ao mexer o cursor
-  // (sem precisar clicar), tocar ou teclar. Na TV do Elder o movimento
-  // nem sempre chegava à página, então há uma camada transparente sobre
-  // o vídeo capturando movimento/clique: qualquer movimento mostra a UI
-  // (sem limiar de pixels) e clique na camada SÓ mostra a UI, nunca
-  // pausa nem executa ação. Com a UI escondida, player-foot/now-chip
-  // têm pointer-events:none, então o clique de acordar atravessa os
-  // botões invisíveis e cai na camada. O mini-QR não entra no fade.
-  let hideTimer;
+  // Controles ficam discretos após 3s sem mexer o mouse (opacity .18,
+  // nunca somem 100% — na TV do Elder o movimento do cursor pode não
+  // gerar evento para a página); voltam ao mexer o cursor, clicar,
+  // tocar ou teclar. Há uma camada transparente sobre o vídeo
+  // capturando movimento/clique. O clique de acordar NUNCA executa
+  // ação: se a UI estava escondida no pointerdown, o click seguinte é
+  // suprimido em capture antes de chegar a qualquer botão (antes o
+  // pointerdown acordava a UI e o click caía no botão já ativo,
+  // pausando a música). O mini-QR não entra no fade.
+  let hideTimer, suprimirClique = false, suprimirTimer;
   const mostrarUi = () => {
     document.body.classList.remove('hide-ui');
     clearTimeout(hideTimer);
@@ -522,6 +527,22 @@ function renderTv() {
       if (state?.current) document.body.classList.add('hide-ui');
     }, 3000);
   };
+  const acordarSemAcao = () => {
+    if (document.body.classList.contains('hide-ui')) {
+      suprimirClique = true;
+      clearTimeout(suprimirTimer);
+      suprimirTimer = setTimeout(() => { suprimirClique = false; }, 800);
+    }
+    mostrarUi();
+  };
+  window.addEventListener('click', (e) => {
+    if (!suprimirClique) return;
+    suprimirClique = false;
+    clearTimeout(suprimirTimer);
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }, { capture: true });
   const camada = document.getElementById('cursor-layer');
   for (const tipo of ['mousemove', 'pointermove', 'mouseover', 'mouseenter']) {
     camada.addEventListener(tipo, mostrarUi, { passive: true });
@@ -532,9 +553,9 @@ function renderTv() {
   window.addEventListener('mousemove', mostrarUi, { capture: true, passive: true });
   window.addEventListener('mouseover', mostrarUi, { capture: true, passive: true });
   window.addEventListener('wheel', mostrarUi, { capture: true, passive: true });
-  window.addEventListener('pointerdown', mostrarUi, { capture: true });
-  window.addEventListener('touchstart', mostrarUi, { capture: true, passive: true });
-  window.addEventListener('keydown', mostrarUi, { capture: true });
+  window.addEventListener('pointerdown', acordarSemAcao, { capture: true });
+  window.addEventListener('touchstart', acordarSemAcao, { capture: true, passive: true });
+  window.addEventListener('keydown', acordarSemAcao, { capture: true });
   window.addEventListener('focusin', mostrarUi, { capture: true });
   mostrarUi();
   const novaSala = async () => {

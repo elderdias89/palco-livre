@@ -99,11 +99,12 @@
     backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:9px 14px;max-width:46%}
   .now-chip small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:700}
   .now-chip b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-  .qr-mini{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:9px;align-items:center;
-    background:rgba(255,255,255,.10);backdrop-filter:blur(14px);border:1px solid var(--line);
-    border-radius:14px;padding:8px 10px 8px 14px;font-size:12px;color:var(--text);text-align:right;line-height:1.35}
-  .qr-mini .qr-box{padding:6px;border-radius:8px}
-  .qr-mini small{color:var(--muted);font-size:10.5px}
+  .qr-mini{position:absolute;top:10px;right:10px;z-index:5;display:flex;flex-direction:column;
+    align-items:center;gap:3px;width:84px;box-sizing:border-box;
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;padding:5px;color:var(--text);text-align:center;line-height:1.2}
+  .qr-mini .qr-box{padding:3px;border-radius:6px}
+  .qr-mini small{color:rgba(255,255,255,.85);font-size:10px;letter-spacing:.5px}
   .progress{height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
   .progress i{display:block;height:100%;width:0;background:var(--glow);border-radius:99px;box-shadow:0 0 14px rgba(29,233,182,.7)}
   .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
@@ -421,7 +422,7 @@ function renderTv() {
           </div>
         </div>
         <div class="now-chip hidden" id="now-chip"><small>AGORA CANTANDO</small><b id="now-chip-title"></b><span id="now-chip-next"></span></div>
-        <div class="qr-mini hidden" id="qr-mini"><span>Escaneie<br>para entrar<br><small id="qr-mini-address"></small></span><div class="qr-box" id="qr-mini-box"></div></div>
+        <div class="qr-mini hidden" id="qr-mini"><div class="qr-box" id="qr-mini-box"></div><small id="qr-mini-address"></small></div>
         <div class="next-up hidden" id="next-up">
           <small>PRÓXIMO CANTOR</small>
           <b id="next-up-name"></b>
@@ -562,8 +563,8 @@ function drawQr() {
   const addr = document.getElementById('qr-address');
   if (addr) addr.textContent = joinUrl().replace('https://', '');
   const miniAddr = document.getElementById('qr-mini-address');
-  if (miniAddr) miniAddr.textContent = joinUrl().replace('https://', '');
-  for (const [id, size] of [['qr-hero', 220], ['qr-mini-box', 92]]) {
+  if (miniAddr) miniAddr.textContent = `sala ${roomCode}`;
+  for (const [id, size] of [['qr-hero', 220], ['qr-mini-box', 68]]) {
     const box = document.getElementById(id);
     if (!box) continue;
     if (window.qrcode) {

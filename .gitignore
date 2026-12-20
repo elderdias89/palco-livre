@@ -4,3 +4,5 @@ node_modules/
 tools/.venv-ytdlp/
 tools/__pycache__/
 .cache-canais/
+error-log.json
+error-log.json.tmp

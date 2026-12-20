@@ -6,8 +6,12 @@ import assert from 'node:assert';
 // esquecido de outra execução e passar/falhar pelo motivo errado.
 const PORT = 3100 + Math.floor(Math.random() * 800);
 const base = `http://localhost:${PORT}`;
+const errorLogPath = `/tmp/palco-error-log-test-${PORT}.json`;
 const server = spawn('node', ['server.js'], {
-  env: { ...process.env, PORT: String(PORT) },
+  env: {
+    ...process.env, PORT: String(PORT),
+    ERROR_LOG_PATH: errorLogPath, ERROR_LOG_MAX: '3',
+  },
   stdio: 'pipe',
 });
 
@@ -162,6 +166,41 @@ try {
   const traversal = await fetch(`${base}/../server.js`);
   assert.ok(!(await traversal.text()).includes('createServer'), 'não vaza o server.js');
   console.log('ok estático + segurança básica');
+
+  // log de erros de reprodução: registra, agrega, teto e limpeza
+  const rep1 = await post('/api/report-error',
+    { videoId: 'TESTE-LOG-ERRO', code: 150, source: 'player', skipped: true, title: 'Teste', artist: 'Teste' });
+  assert.equal(rep1.status, 201);
+  assert.equal(rep1.data.count, 1);
+  const rep2 = await post('/api/report-error',
+    { videoId: 'TESTE-LOG-ERRO', code: 101, source: 'player', skipped: true });
+  assert.equal(rep2.data.count, 2, 'mesmo vídeo agrega no mesmo registro');
+  assert.equal((await post('/api/report-error', { videoId: '!!', code: 150 })).status, 400);
+  let log = await req('/api/error-log');
+  const entrada = log.data.errors.find((e) => e.videoId === 'TESTE-LOG-ERRO');
+  assert.ok(entrada, 'error-log retorna o registro');
+  assert.equal(entrada.count, 2);
+  assert.equal(entrada.skippedCount, 2);
+  assert.equal(entrada.lastCode, '101');
+  assert.equal(entrada.inCatalog, false);
+  // teto de registros (ERROR_LOG_MAX=3 neste teste): mais antigos saem
+  for (const id of ['TESTE-LOG-AAAA', 'TESTE-LOG-BBBB', 'TESTE-LOG-CCCC']) {
+    await post('/api/report-error', { videoId: id, code: 100, source: 'player' });
+  }
+  log = await req('/api/error-log');
+  assert.ok(log.data.total <= 3, `teto respeitado (total=${log.data.total})`);
+  // limpeza só com o header da revisão
+  assert.equal((await post('/api/error-log/clear', { all: true })).status, 403);
+  const limpeza = await req('/api/error-log/clear', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-error-log-admin': 'palco-livre-revisao' },
+    body: JSON.stringify({ all: true }),
+  });
+  assert.equal(limpeza.status, 200);
+  assert.equal(limpeza.data.total, 0);
+  log = await req('/api/error-log');
+  assert.equal(log.data.total, 0, 'log zerado após limpeza');
+  console.log('ok log de erros: agrega + teto + limpeza protegida');
 
   console.log('\nSmoke test passou.');
 } finally {

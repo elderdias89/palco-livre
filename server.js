@@ -17,6 +17,10 @@
  *   POST /api/rooms/:code/progress {itemId, remainingSec, durationSec}
  *                                                -> TV informa o andamento
  *   POST /api/rooms/:code/control {action}       -> play | pause | restart | next | ended
+ *   POST /api/report-error {videoId, code, source} -> TV/guarda oEmbed
+ *                                                reporta vídeo que não tocou
+ *   GET  /api/error-log                          -> erros agregados por vídeo
+ *   POST /api/error-log/clear {videoIds}         -> limpa tratados (revisão)
  *
  * Fila com rodízio justo: a próxima música é de quem cantou menos na
  * noite. Cada pedido entra na "volta" = quantas o cantor já cantou +
@@ -35,21 +39,20 @@ const https = require('https');
 // Alguns canais (KaraFun, Sing King) desativam a reprodução em outros
 // sites. Antes de aceitar o pedido, confirma pelo oEmbed do YouTube:
 // 401/403 = incorporação bloqueada. Falha de rede não bloqueia (fail-open).
-const embedCache = new Map();
-function embeddable(videoId) {
+const embedCache = new Map(); // videoId -> status HTTP do oEmbed (0 = rede)
+function embedStatus(videoId) {
   if (embedCache.has(videoId)) return Promise.resolve(embedCache.get(videoId));
   return new Promise((resolve) => {
     const url = 'https://www.youtube.com/oembed?format=json&url=' +
       encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
     const req = https.get(url, { timeout: 4000 }, (r) => {
       r.resume();
-      const ok = r.statusCode !== 401 && r.statusCode !== 403;
       if (embedCache.size >= 5000) embedCache.delete(embedCache.keys().next().value);
-      embedCache.set(videoId, ok);
-      resolve(ok);
+      embedCache.set(videoId, r.statusCode);
+      resolve(r.statusCode);
     });
-    req.on('timeout', () => { req.destroy(); resolve(true); });
-    req.on('error', () => resolve(true));
+    req.on('timeout', () => { req.destroy(); resolve(0); });
+    req.on('error', () => resolve(0));
   });
 }
 
@@ -115,6 +118,113 @@ function publicSong(s) {
     style: s.style, channel: s.channel, origin: s.origin,
   };
 }
+/*
+ * Log de erros de reprodução (pedido do Elder, 2026-12-20): quando um
+ * vídeo não toca na TV (erro do player, ex.: 101/150 = dono desativou a
+ * reprodução em outros sites) ou a guarda oEmbed recusa o pedido, o
+ * servidor registra aqui, agregado por videoId. A revisão semanal lê
+ * GET /api/error-log, substitui/remove os confirmados e limpa os
+ * tratados via POST /api/error-log/clear.
+ *
+ * Persistência honesta: memória + arquivo JSON no disco do servidor.
+ * No Render free o disco é efêmero — restart/redeploy apaga o arquivo
+ * (e a memória). Não há serviço pago novo; a mitigação é a revisão ler
+ * o endpoint toda semana e cada registro também ir para o log do
+ * processo (console). Só videoId/título/artista/código/contagem: nada
+ * de nome de cantor, sala ou IP.
+ */
+const ERROR_LOG_PATH = process.env.ERROR_LOG_PATH ||
+  path.join(__dirname, 'error-log.json');
+const ERROR_LOG_MAX = Math.max(1, Number(process.env.ERROR_LOG_MAX) || 500);
+const errorLog = new Map(); // videoId -> registro agregado
+try {
+  const saved = JSON.parse(fs.readFileSync(ERROR_LOG_PATH, 'utf8'));
+  for (const e of saved.errors || []) {
+    if (e && typeof e.videoId === 'string') errorLog.set(e.videoId, e);
+  }
+} catch { /* sem arquivo ainda (ou disco novo): começa vazio */ }
+let errorLogSaveTimer = null;
+function saveErrorLog() {
+  clearTimeout(errorLogSaveTimer);
+  errorLogSaveTimer = setTimeout(() => {
+    const tmp = `${ERROR_LOG_PATH}.tmp`;
+    fs.writeFile(tmp, JSON.stringify({ errors: [...errorLog.values()] }), (err) => {
+      if (err) return console.error('[error-log] não salvou:', err.message);
+      fs.rename(tmp, ERROR_LOG_PATH, () => {});
+    });
+  }, 500);
+  errorLogSaveTimer.unref?.();
+}
+function recordPlaybackError({ videoId, code, source, title, artist, skipped }) {
+  const id = String(videoId || '').trim();
+  if (!/^[\w-]{6,20}$/.test(id)) return null;
+  const song = songsById.get(id);
+  const now = new Date().toISOString();
+  const clean = (v, max) => String(v || '').trim().slice(0, max) || null;
+  let entry = errorLog.get(id);
+  if (!entry) {
+    entry = {
+      videoId: id,
+      title: song?.title || clean(title, 120),
+      artist: song?.artist || clean(artist, 80),
+      channel: song?.channel || null,
+      inCatalog: Boolean(song),
+      count: 0,
+      skippedCount: 0,
+      codes: {},
+      sources: {},
+      firstAt: now,
+      lastAt: now,
+      lastCode: null,
+      lastSource: null,
+    };
+    errorLog.set(id, entry);
+  }
+  if (song) { // catálogo manda no título/artista; relato pode vir torto
+    entry.title = song.title;
+    entry.artist = song.artist;
+    entry.channel = song.channel || entry.channel;
+    entry.inCatalog = true;
+  }
+  const codeKey = String(Number(code) || code || 'desconhecido').slice(0, 16);
+  const sourceKey = ['player', 'oembed'].includes(source) ? source : 'player';
+  entry.count += 1;
+  if (skipped) entry.skippedCount += 1;
+  entry.codes[codeKey] = (entry.codes[codeKey] || 0) + 1;
+  entry.sources[sourceKey] = (entry.sources[sourceKey] || 0) + 1;
+  entry.lastAt = now;
+  entry.lastCode = codeKey;
+  entry.lastSource = sourceKey;
+  // Teto: fora os mais antigos sem erro recente.
+  while (errorLog.size > ERROR_LOG_MAX) {
+    let oldestId = null, oldestAt = Infinity;
+    for (const [vid, e] of errorLog) {
+      const t = Date.parse(e.lastAt) || 0;
+      if (t < oldestAt) { oldestAt = t; oldestId = vid; }
+    }
+    if (!oldestId || oldestId === id) break;
+    errorLog.delete(oldestId);
+  }
+  console.log(`[error-log] ${id} código=${codeKey} fonte=${sourceKey}` +
+    ` ${entry.artist || '?'} - ${entry.title || '?'} (x${entry.count})`);
+  saveErrorLog();
+  return entry;
+}
+// Rate limit simples dos relatos por IP (a TV reporta pouco; abuso não
+// pode encher o log nem expulsar registros verdadeiros pelo teto).
+const errorReports = new Map(); // ip -> [timestamps]
+function errorReportAllowed(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')
+    .split(',')[0].trim();
+  const now = Date.now();
+  const hits = (errorReports.get(ip) || []).filter((t) => now - t < 60 * 1000);
+  if (hits.length >= 60) return false;
+  hits.push(now);
+  errorReports.set(ip, hits);
+  if (errorReports.size > 10000) errorReports.clear();
+  return true;
+}
+
 function searchCatalog({ q, artist, origin, style, limit, offset }) {
   const termos = norm(q).split(' ').filter(Boolean)
     .map((t) => APELIDOS[t] || t);
@@ -405,6 +515,57 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/report-error') {
+    if (!errorReportAllowed(req)) {
+      return sendJson(res, 429, { error: 'Muitos relatos de erro agora.' });
+    }
+    const body = await readBody(req);
+    const entry = recordPlaybackError({
+      videoId: body.videoId,
+      code: body.code,
+      source: body.source,
+      title: body.title,
+      artist: body.artist,
+      skipped: body.skipped === true,
+      // body.room é aceito mas não guardado: log sem dado pessoal.
+    });
+    if (!entry) return sendJson(res, 400, { error: 'videoId inválido.' });
+    return sendJson(res, 201, { ok: true, videoId: entry.videoId, count: entry.count });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/error-log') {
+    const errors = [...errorLog.values()]
+      .sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)));
+    return sendJson(res, 200, {
+      total: errors.length,
+      generatedAt: new Date().toISOString(),
+      persistence: 'memória + arquivo no disco do servidor (efêmero no Render free: restart/redeploy apaga)',
+      errors,
+    });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/error-log/clear') {
+    // Limpeza é da revisão semanal, não do uso comum: exige o header da
+    // revisão (ou ERROR_LOG_TOKEN, se um dia for configurado no Render).
+    const token = process.env.ERROR_LOG_TOKEN;
+    const authorized = token
+      ? req.headers.authorization === `Bearer ${token}`
+      : req.headers['x-error-log-admin'] === 'palco-livre-revisao';
+    if (!authorized) return sendJson(res, 403, { error: 'Limpeza só pela revisão semanal.' });
+    const body = await readBody(req);
+    let removed = 0;
+    if (body.all === true) {
+      removed = errorLog.size;
+      errorLog.clear();
+    } else {
+      for (const id of Array.isArray(body.videoIds) ? body.videoIds.slice(0, 1000) : []) {
+        if (errorLog.delete(String(id))) removed += 1;
+      }
+    }
+    saveErrorLog();
+    return sendJson(res, 200, { ok: true, removed, total: errorLog.size });
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/rooms') {
     if (rooms.size >= MAX_ROOMS || !roomCreateAllowed(req)) {
       return sendJson(res, 429, { error: 'Muitas salas criadas agora. Espera um minutinho e tenta de novo.' });
@@ -473,7 +634,10 @@ async function handleApi(req, res, url) {
       if (room.queue.length >= MAX_QUEUE) {
         return sendJson(res, 429, { error: 'A fila está cheia. Espera tocar algumas músicas.' });
       }
-      if (!(await embeddable(song.videoId))) {
+      const embedCode = await embedStatus(song.videoId);
+      if (embedCode === 401 || embedCode === 403) {
+        // Guarda recusou: entra no log para a revisão semanal substituir.
+        recordPlaybackError({ videoId: song.videoId, code: embedCode, source: 'oembed' });
         return sendJson(res, 422, { error: 'O dono deste vídeo desativou a reprodução em outros sites. Escolhe outra versão da música.' });
       }
       // Outro celular pode ter pedido a mesma música enquanto o oEmbed respondia.

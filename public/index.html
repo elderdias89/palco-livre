@@ -775,10 +775,31 @@ function ensurePlayer(videoId) {
             control('ended', { itemId: appliedItemId });
           }
         },
-        onError: () => {
+        onError: (e) => {
           const itemId = appliedItemId;
           if (!itemId || errorGuard === itemId) return;
           errorGuard = itemId;
+          // Log de erros: reporta ao servidor (código do player, ex.:
+          // 101/150 = reprodução em outros sites desativada) para a
+          // revisão semanal substituir o vídeo. Fire-and-forget: não
+          // atrasa o pulo nem quebra se a rede falhar.
+          const cur = state?.current;
+          if (cur?.videoId) {
+            fetch('/api/report-error', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              keepalive: true,
+              body: JSON.stringify({
+                videoId: cur.videoId,
+                code: e?.data ?? null,
+                source: 'player',
+                skipped: true,
+                room: roomCode,
+                title: cur.song?.title || null,
+                artist: cur.song?.artist || null,
+              }),
+            }).catch(() => {});
+          }
           toast('Este vídeo não pôde tocar aqui. Pulando para a próxima da fila.');
           setTimeout(() => {
             if (state?.current?.itemId === itemId) control('next');

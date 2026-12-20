@@ -22,6 +22,9 @@ const checks = [
   [/if \(soundOn\) \{ player\.unMute\(\); return; \}/, 'tentativa automática não remuta após interação'],
   [/const ativarSom = \(\) => \{\n(?!.*if \(soundOn\) return;)/, 'ativarSom sem early-return que trava mudo'],
   [/\.sound-gate\{[^}]*z-index:8/, 'sound-gate acima da camada transparente'],
+  // Log de erros: onError do player reporta código + vídeo ao servidor.
+  [/onError: \(e\) => \{[\s\S]*?fetch\('\/api\/report-error'/, 'onError reporta erro ao servidor'],
+  [/code: e\?\.data/, 'relato leva o código do player (101/150 etc.)'],
 ];
 for (const [re, nome] of checks) {
   if (!re.test(html)) throw new Error(`check falhou: ${nome}`);

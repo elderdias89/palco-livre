@@ -34,6 +34,19 @@ Site: https://palco-livre.onrender.com
 - O estado das salas fica em memória no servidor (some se o serviço
   reiniciar; a TV cria uma sala nova automaticamente nesse caso).
 
+## Log de erros de reprodução
+
+Quando um vídeo não toca na TV (erro do player do YouTube, ex.: 101/150 =
+dono desativou a reprodução em outros sites) ou a guarda oEmbed recusa o
+pedido (401/403), o servidor registra em `GET /api/error-log`, agregado
+por `videoId` (título, artista, contagem, códigos, último erro; teto de
+500 registros, sem nenhum dado pessoal). A TV continua pulando para a
+próxima com aviso. O log fica em memória + `error-log.json` no disco do
+servidor — no Render free o disco é efêmero, então restart/redeploy
+apaga; por isso a revisão semanal lê o log como primeiro passo,
+substitui/remove os vídeos confirmados e limpa os tratados
+(`POST /api/error-log/clear`, só com o header da revisão).
+
 ## Regras do catálogo
 
 Só vídeos de karaokê (sem versão cantada nem voz guia), com incorporação
@@ -63,8 +76,9 @@ bump da versão em `public/index.html` (`/api/catalog?v=N`).
   canal especializado).
 - `tools/publicar_catalogo.py` — fecha o catálogo: filtra, deduplica,
   classifica e gera as partes.
-- `tools/revisao_semanal.py` — revisão semanal (links quebrados em fatia
-  rotativa, novidades dos canais, filtros), agendada às quartas de manhã.
+- `tools/revisao_semanal.py` — revisão semanal (log de erros de
+  reprodução primeiro, links quebrados em fatia rotativa, novidades dos
+  canais, filtros), agendada às quartas de manhã.
 
 ## Publicar
 

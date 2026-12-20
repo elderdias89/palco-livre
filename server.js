@@ -91,6 +91,89 @@ for (const s of catalog.songs) {
   s._artista = norm(s.artist);
   s._busca = `${s._titulo} ${s._artista}`;
 }
+// Busca parcial e tolerante a erro de digitação (pedido do Elder,
+// 2026-12-20): índice token -> músicas (máscara 1=título, 2=artista).
+// "park" acha Linkin Park; "linkim"/"lincon" também. O vocabulário tem
+// ~32 mil tokens, então varrer os tokens por termo é barato; a distância
+// de edição só roda em tokens de tamanho parecido, com teto por tamanho.
+const tokenIndex = new Map(); // token -> [[songIdx, mascara], ...]
+const tokensDe = (t) => t.split(/[^a-z0-9]+/).filter(Boolean);
+catalog.songs.forEach((s, idx) => {
+  const vistos = new Map();
+  for (const w of tokensDe(s._titulo)) vistos.set(w, (vistos.get(w) || 0) | 1);
+  for (const w of tokensDe(s._artista)) vistos.set(w, (vistos.get(w) || 0) | 2);
+  for (const [w, mascara] of vistos) {
+    if (!tokenIndex.has(w)) tokenIndex.set(w, []);
+    tokenIndex.get(w).push([idx, mascara]);
+  }
+});
+// Distância de Damerau-Levenshtein (troca de letras vizinhas conta 1:
+// "megadteh" ~ "megadeth"), com teto: acima do teto devolve teto+1.
+function distanciaEdicao(a, b, teto) {
+  if (Math.abs(a.length - b.length) > teto) return teto + 1;
+  let anterior2 = null;
+  let anterior = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const atual = [i];
+    let menor = i;
+    for (let j = 1; j <= b.length; j++) {
+      const custo = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(anterior[j] + 1, atual[j - 1] + 1, anterior[j - 1] + custo);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        v = Math.min(v, anterior2[j - 2] + 1); // transposição
+      }
+      atual.push(v);
+      if (v < menor) menor = v;
+    }
+    if (menor > teto) return teto + 1;
+    anterior2 = anterior;
+    anterior = atual;
+  }
+  return anterior[b.length];
+}
+// Qualidade do casamento termo x token: 0 exato, 1 prefixo (parcial),
+// 2 pedaço no meio, 3/4 erro de digitação (distância 1/2). null = não casa.
+function qualidadeToken(termo, token) {
+  if (token === termo) return 0;
+  if (token.startsWith(termo)) return 1;
+  if (termo.length >= 2 && token.includes(termo)) return 2;
+  if (termo.length < 3 || token.length < 3) return null;
+  const teto = termo.length <= 5 ? 1 : 2;
+  if (termo.length === 3 && token[0] !== termo[0]) return null;
+  const d = distanciaEdicao(termo, token, teto);
+  return d <= teto ? 2 + d : null;
+}
+// Um termo -> Map songIdx -> pontos (menor = melhor; artista ganha
+// do título no mesmo nível). mascara: 1 só título, 2 só artista, 3 ambos.
+function casarTermo(termo, mascara) {
+  const achados = new Map();
+  for (const [token, entradas] of tokenIndex) {
+    const q = qualidadeToken(termo, token);
+    if (q === null) continue;
+    for (const [idx, m] of entradas) {
+      if (!(m & mascara)) continue;
+      // Artista ganha do título no mesmo nível: "park" sozinho é
+      // muito mais Linkin Park do que uma música chamada Park.
+      const pontos = q * 2 + ((m & 2) && (mascara & 2) ? 0 : 1);
+      if (!achados.has(idx) || pontos < achados.get(idx)) achados.set(idx, pontos);
+    }
+  }
+  return achados;
+}
+// Vários termos: a música precisa casar todos; pontos somam.
+function casarTermos(termos, mascara) {
+  let acc = null;
+  for (const termo of termos) {
+    const achados = casarTermo(termo, mascara);
+    if (acc === null) { acc = achados; continue; }
+    for (const [idx, pontos] of acc) {
+      if (achados.has(idx)) acc.set(idx, pontos + achados.get(idx));
+      else acc.delete(idx);
+    }
+    if (!acc.size) break;
+  }
+  return acc || new Map();
+}
 const artistCounts = new Map();
 for (const s of catalog.songs) {
   if (s.artist) artistCounts.set(s.artist, (artistCounts.get(s.artist) || 0) + 1);
@@ -226,27 +309,47 @@ function errorReportAllowed(req) {
 }
 
 function searchCatalog({ q, artist, origin, style, limit, offset }) {
-  const termos = norm(q).split(' ').filter(Boolean)
-    .map((t) => APELIDOS[t] || t);
-  const artistaTermo = norm(artist);
+  const termos = tokensDe(norm(q)).map((t) => APELIDOS[t] || t);
+  const termosArtista = tokensDe(norm(artist)).map((t) => APELIDOS[t] || t);
+  // Sem texto: catálogo inteiro (filtros de estilo/origem à parte).
+  // Com texto: parcial e tolerante a erro, em título e artista.
+  let pontos = termos.length ? casarTermos(termos, 3) : null;
+  if (termosArtista.length) {
+    const doArtista = casarTermos(termosArtista, 2);
+    if (pontos === null) pontos = doArtista;
+    else {
+      for (const [idx, p] of pontos) {
+        if (doArtista.has(idx)) pontos.set(idx, p + doArtista.get(idx));
+        else pontos.delete(idx);
+      }
+    }
+  }
+  const frase = termos.join(' ');
   const hits = [];
-  for (const s of catalog.songs) {
+  const candidatos = pontos === null
+    ? catalog.songs.map((s, idx) => [idx, 0])
+    : [...pontos.entries()];
+  for (const [idx, p] of candidatos) {
+    const s = catalog.songs[idx];
     if (style && style !== 'Todos' && s.style !== style) continue;
     if (origin && s.origin !== origin) continue;
-    if (artistaTermo && !s._artista.includes(artistaTermo)) continue;
-    if (termos.length && !termos.every((t) => s._busca.includes(t))) continue;
-    // Relevância simples: título começando pelo termo vem primeiro,
-    // depois título contendo, depois só artista. Empate: ordem do catálogo.
-    let rank = 3;
-    if (termos.length) {
-      const frase = termos.join(' ');
-      if (s._titulo.startsWith(frase)) rank = 0;
-      else if (termos.every((t) => s._titulo.includes(t))) rank = 1;
-      else if (termos.every((t) => s._artista.includes(t))) rank = 2;
+    // Frase exata ganha de tudo: título começando, título contendo,
+    // artista. Depois valem os pontos por termo (exato < parcial < erro).
+    let rank = p;
+    if (frase.includes(' ')) {
+      if (s._titulo.startsWith(frase)) rank -= 100;
+      else if (s._titulo.includes(frase)) rank -= 80;
+      else if (s._artista.startsWith(frase)) rank -= 60;
+      else if (s._artista.includes(frase)) rank -= 40;
+    } else if (frase) {
+      // Termo único: vale a qualidade por token (artista exato na
+      // frente); só título/artista idênticos ao termo ganham bônus.
+      if (s._titulo === frase) rank -= 10;
+      else if (s._artista === frase) rank -= 9;
     }
-    hits.push({ s, rank });
+    hits.push({ s, rank, idx });
   }
-  hits.sort((a, b) => a.rank - b.rank);
+  hits.sort((a, b) => a.rank - b.rank || a.idx - b.idx);
   return {
     total: hits.length,
     songs: hits.slice(offset, offset + limit).map((h) => publicSong(h.s)),
@@ -509,9 +612,26 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && url.pathname === '/api/artists') {
     const termo = norm(url.searchParams.get('q'));
     if (termo.length < 2) return sendJson(res, 200, { artists: [] });
+    const termosArt = tokensDe(termo).map((t) => APELIDOS[t] || t);
+    const pontuados = [];
+    for (const a of artistIndex) {
+      if (a.norm.includes(termo)) { pontuados.push({ a, p: 0 }); continue; }
+      const toks = tokensDe(a.norm);
+      let p = 0, ok = true;
+      for (const t of termosArt) {
+        let melhor = null;
+        for (const tok of toks) {
+          const q = qualidadeToken(t, tok);
+          if (q !== null && (melhor === null || q < melhor)) melhor = q;
+        }
+        if (melhor === null) { ok = false; break; }
+        p += melhor + 1;
+      }
+      if (ok) pontuados.push({ a, p });
+    }
+    pontuados.sort((x, y) => x.p - y.p || y.a.n - x.a.n);
     return sendJson(res, 200, {
-      artists: artistIndex.filter((a) => a.norm.includes(termo))
-        .slice(0, 60).map((a) => a.nome),
+      artists: pontuados.slice(0, 60).map(({ a }) => a.nome),
     });
   }
 

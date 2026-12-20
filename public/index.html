@@ -260,21 +260,20 @@ async function api(path, options = {}) {
 const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
 const norm = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 let catalogTotal = 0;
-let catalogStyles = ['Todos'], catalogOrigins = [];
+let catalogStyles = ['Todos'];
 const fmtTime = (s) => {
   if (!isFinite(s) || s < 0) s = 0;
   const m = Math.floor(s / 60), sec = Math.floor(s % 60);
   return `${m}:${String(sec).padStart(2, '0')}`;
 };
 
-// Busca no servidor: o celular baixa só o meta (total/estilos/origens,
+// Busca no servidor: o celular baixa só o meta (total/estilos,
 // poucos KB) e os resultados da busca — não mais o catálogo inteiro.
 async function loadMeta() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
   const meta = await api('/api/meta?v=16');
   catalogTotal = meta.total;
   catalogStyles = ['Todos', ...meta.styles.map((s) => s.nome)];
-  catalogOrigins = meta.origins.map((o) => o.nome);
 }
 
 /* Favoritos e histórico: só neste aparelho, sem conta. */
@@ -895,7 +894,7 @@ function updateProgress() {
 }
 
 /* ================= Celular ================= */
-let filterStyle = 'Todos', filterArtist = '', filterOrigin = '', query = '';
+let filterStyle = 'Todos', filterArtist = '', query = '';
 let viewMode = 'catalogo'; // catalogo | favoritos | historico
 let searchResults = [], searchTotal = 0, searchSeq = 0, searchLoading = false;
 
@@ -905,7 +904,7 @@ async function fetchSearch() {
   renderSongList();
   try {
     const p = new URLSearchParams({
-      q: query, artist: filterArtist, origin: filterOrigin,
+      q: query, artist: filterArtist,
       style: filterStyle, limit: '150',
     });
     const data = await api(`/api/search?${p}`);
@@ -953,10 +952,6 @@ function renderPhone() {
         <input type="search" id="search" placeholder="Buscar música, artista ou gênero..." aria-label="Buscar música ou artista">
         <input type="search" id="artist" list="artist-list" placeholder="Cantor ou banda (digite para filtrar)..." autocomplete="off" aria-label="Filtrar por cantor ou banda">
         <datalist id="artist-list"></datalist>
-        <select id="origin" aria-label="Filtrar por origem">
-          <option value="">Todas as origens</option>
-          ${catalogOrigins.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
-        </select>
       </div>
       <div class="chips" id="chips">
         ${styles.map((s) => `<button type="button" data-style="${esc(s)}" aria-pressed="${s === filterStyle}" class="${s === filterStyle ? 'on' : ''}">${esc(s)}</button>`).join('')}
@@ -1001,7 +996,6 @@ function renderPhone() {
     }, 200);
     agendarBusca();
   };
-  document.getElementById('origin').onchange = (e) => { filterOrigin = e.target.value; fetchSearch(); };
   document.getElementById('chips').onclick = (e) => {
     const s = e.target.dataset.style;
     if (!s) return;
@@ -1130,7 +1124,7 @@ function songCard(s, inQueue) {
       <img src="${thumb(s.videoId)}" alt="" loading="lazy">
       <div class="s-info">
         <b>${esc(s.title)}</b>
-        <span>${esc(s.artist)} · ${esc(s.style)}${s.origin ? ` · ${esc(s.origin)}` : ''}</span>
+        <span>${esc(s.artist)} · ${esc(s.style)}</span>
         <span class="badge">${esc(s.channel)}</span>
       </div>
       <button class="fav${fav ? ' on' : ''}" type="button" data-fav="${s.videoId}"

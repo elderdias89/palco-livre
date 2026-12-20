@@ -98,6 +98,37 @@ try {
   assert.deepEqual(sugestoes.data.artists, [], 'sugestão só com 2+ letras');
   console.log('ok meta + busca no servidor + sugestões');
 
+  // busca parcial e com erro de digitação (pedido do Elder, 2026-12-20)
+  const buscar = async (params) =>
+    (await req(`/api/search?${new URLSearchParams({ limit: '10', ...params })}`)).data;
+  const parcial = await buscar({ q: 'park' });
+  assert.ok(parcial.songs.some((s) => s.artist === 'Linkin Park'),
+    '"park" acha Linkin Park');
+  for (const errado of ['linkim park', 'lincon park', 'link park']) {
+    const r = await buscar({ q: errado });
+    assert.ok(r.songs.some((s) => s.artist === 'Linkin Park'),
+      `"${errado}" acha Linkin Park`);
+  }
+  for (const errado of ['megadet', 'megadteh', 'megadeth']) {
+    const r = await buscar({ q: errado });
+    assert.ok(r.songs.some((s) => s.artist === 'Megadeth'),
+      `"${errado}" acha Megadeth`);
+  }
+  const tituloErrado = await buscar({ q: 'nunb linkin' });
+  assert.ok(tituloErrado.songs.some((s) => s.title === 'NUMB' && s.artist === 'Linkin Park'),
+    'título com letra trocada acha NUMB');
+  const exata = await buscar({ q: 'numb linkin park' });
+  assert.equal(exata.songs[0].title, 'NUMB', 'busca exata continua no topo');
+  assert.equal(exata.songs[0].artist, 'Linkin Park');
+  const artistaErrado = await buscar({ artist: 'linkim park' });
+  assert.ok(artistaErrado.total > 0 &&
+    artistaErrado.songs.some((s) => s.artist === 'Linkin Park'),
+    'filtro de artista tolera erro de digitação');
+  const sugestaoErrada = await req('/api/artists?q=linkim');
+  assert.ok(sugestaoErrada.data.artists.includes('Linkin Park'),
+    'sugestão de artista tolera erro de digitação');
+  console.log('ok busca parcial + erro de digitação (título e artista)');
+
   // rodízio justo: quem cantou menos vai primeiro, um por volta
   const room2 = await post('/api/rooms', {});
   const code2 = room2.data.code;

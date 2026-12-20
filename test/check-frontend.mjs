@@ -26,6 +26,12 @@ const checks = [
   [/onError: \(e\) => \{[\s\S]*?fetch\('\/api\/report-error'/, 'onError reporta erro ao servidor'],
   [/code: e\?\.data/, 'relato leva o código do player (101/150 etc.)'],
 ];
+// Filtro de origem removido do celular (pedido do Elder, 2026-12-20):
+// nada de seletor Brasil/Portugal/Estados Unidos na busca.
+for (const proibido of ['id="origin"', 'filterOrigin', 'catalogOrigins', 'Todas as origens']) {
+  if (html.includes(proibido)) throw new Error(`filtro de origem ainda presente: ${proibido}`);
+}
+console.log('ok celular sem filtro de origem');
 for (const [re, nome] of checks) {
   if (!re.test(html)) throw new Error(`check falhou: ${nome}`);
   console.log(`ok ${nome}`);

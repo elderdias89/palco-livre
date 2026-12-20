@@ -18,9 +18,9 @@ Site: https://palco-livre.onrender.com
   tocar incorporado é pulado com aviso. Wake Lock mantém a tela acordada
   durante a festa onde o navegador suporta.
 - **Celular** (`/?sala=4821`): busca no servidor (o aparelho não baixa o
-  catálogo inteiro), filtro por estilo (inclui Jovem Guarda), por
-  cantor/banda e por origem (Brasil, Portugal, Internacional, Anime e
-  desenhos). **+ Fila** coloca a música na fila da sala em tempo real, com
+  catálogo inteiro), parcial e tolerante a erro de digitação no título e
+  no artista ("park" acha Linkin Park; "linkim park" também), filtro por
+  estilo (inclui Jovem Guarda) e por cantor/banda. **+ Fila** coloca a música na fila da sala em tempo real, com
   o nome de quem pediu. ♥ guarda favoritos e o histórico de pedidos fica
   no próprio aparelho (sem conta), para pedir de novo rapidinho.
 - **Rodízio justo**: a próxima música é de quem cantou menos na noite.

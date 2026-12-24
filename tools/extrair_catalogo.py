@@ -465,18 +465,37 @@ def eh_gospel(title, artist):
 
 # --- Filtro Natal (pedido do Elder em 2026-12-11: sem músicas de Natal) ---
 NATAL_TERMOS = [
-    "christmas", "natal", "jingle bells", "santa claus", "noite feliz",
-    "merry xmas", "feliz natal", "xmas",
+    "christmas", "natal", "jingle bell", "jingle bells", "santa claus",
+    "santa baby", "noite feliz", "merry xmas", "feliz natal", "xmas",
+    # revisão semanal 2026-12-23: natalinas em espanhol/inglês que
+    # escapavam (Navidad, Rudolph, Silent Night, Jingle Bell Rock...).
+    # Frases precisas para não pegar Kevin Rudolph, Sleigh Bells etc.
+    "navidad", "noche de paz", "campana sobre campana", "adeste fideles",
+    "rudolph the red", "rudolph, the red", "run rudolph",
+    "grandma got run over by a reindeer", "silent night", "o holy night",
+    "winter wonderland", "it's cold outside", "sleigh ride",
+    "mistletoe", "deck the halls", "herald angels", "joy to the world",
+    "o come all ye faithful", "let it snow", "bate o sino",
+    "sino de belem", "boas festas", "away in a manger",
+    "little drummer boy", "first noel", "o little town of bethlehem",
+    "god rest ye merry", "we three kings", "angels we have heard",
+    "what child is this", "carol of the bells", "los peces en el rio",
 ]
 # "Natal" também é cidade/álbum em títulos seculares raros; o termo solto
 # fica porque o Elder pediu remoção ampla e o custo é baixo.
+# Exceções seculares com título de natalina: Joy to the World do Three
+# Dog Night e Silent Night do Bon Jovi não são canções de Natal.
+NATAL_EXCECOES = ["three dog night", "bon jovi"]
 
 
 _NATAL_RE = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in NATAL_TERMOS) + r")\b")
 
 
 def eh_natal(title, artist):
-    return bool(_NATAL_RE.search(_norm(title) + " " + _norm(artist)))
+    texto = _norm(title) + " " + _norm(artist)
+    if any(e in texto for e in NATAL_EXCECOES):
+        return False
+    return bool(_NATAL_RE.search(texto))
 
 
 # --- Filtro funk (pedido do Elder em 2026-12-11: sem funk carioca/MCs de
@@ -522,7 +541,9 @@ def eh_funk(title, artist, origin=None):
 # --- Versões com voz (só karaokê limpo; "back vocal" de apoio fica) ---
 _VOZ_RE = re.compile(
     r"\(com voz\)|com voz original|voz original|guide vocal|"
-    r"vocal cover|segunda voz|2a voz|com voz de (?!roberto carlos)")
+    r"vocal cover|segunda voz|2a voz|com voz de (?!roberto carlos)|"
+    # 2026-12-23: "ao vivo e com vozes" escapava (plural).
+    r"com vozes\b")
 
 
 def eh_voz(title, artist):

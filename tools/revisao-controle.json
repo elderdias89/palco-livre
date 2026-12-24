@@ -1,6 +1,6 @@
 {
- "ultimo_video_id": "j9fTj49Q3sQ",
- "posicao": 3000,
+ "ultimo_video_id": "UJW5pfUL8F0",
+ "posicao": 6007,
  "historico": [
   {
    "data": "2026-12-16",
@@ -103,6 +103,159 @@
     }
    ],
    "substituicao_manual": "Akon - Lonely -> ghZ3dbrHgGQ (popular, estilo Outros)"
+  },
+  {
+   "data": "2026-12-23",
+   "total_antes": 87460,
+   "filtros": {
+    "funk": 0,
+    "gospel": 0,
+    "natal": 0,
+    "voz": 0
+   },
+   "removidas_filtro": 0,
+   "links": {
+    "verificados": 3000,
+    "quebrados": 13,
+    "inconclusivos": 0,
+    "rate_limit_429": false,
+    "inicio": 3007
+   },
+   "removidas_quebradas": 6,
+   "substituidas": 7,
+   "novas": 198,
+   "log_erros_confirmados": 0,
+   "log_erros_inconclusivos": [],
+   "log_erros_tratados_para_limpar": [],
+   "novidades": {
+    "canais_lidos": 100,
+    "candidatas": 205,
+    "embed_bloqueado_ou_inconclusivo": 7,
+    "por_canal": {
+     "Karaokê Club": 26,
+     "Sing Portugal – Karaoke": 23,
+     "Karaoke em HD": 20,
+     "Karaoke Nostalgia": 19,
+     "KARAOKE DO MATTOS": 15,
+     "DOM Produções e Eventos": 12,
+     "Palco Karaoke": 12,
+     "Zoom Karaoke Official": 9,
+     "InstruMetal Karaoke": 8,
+     "Karaoke All Stars": 6,
+     "Let's Sing Karaoke": 5,
+     "CC Karaoke X": 4,
+     "Cante Karaokê": 4,
+     "Super Karaoke Oficial": 4,
+     "KANTA KARAOKÊ": 3,
+     "O Som Que Detona Produções": 3,
+     "DIÓGENES SILVA": 3,
+     "Stingray Karaoke": 2,
+     "Palco Livre Karaokê": 2,
+     "CASSACO MUSIC": 2,
+     "Voxplay Karaokê Oficial": 2,
+     "Muramatsu Karaoke": 2,
+     "Projeto Ac4": 1,
+     "Phizzy": 1,
+     "Karaokê Viny Teclas": 1,
+     "JJ Karaokê": 1,
+     "Rgkaraokes": 1,
+     "HitsOkê": 1,
+     "GOOD HOPE BRAZIL": 1,
+     "Benil da Silva Ferreira": 1,
+     "Karaokê Betinho": 1,
+     "KARAOKEVOICE STAR": 1,
+     "Karaoke Pop Português": 1,
+     "Espacial Karaoke": 1
+    }
+   },
+   "total_depois": 87652,
+   "quebrados_detalhe": [
+    {
+     "artist": "Alex Warren",
+     "title": "Eternity",
+     "videoId": "bu29vUXn7Wk",
+     "status": 401
+    },
+    {
+     "artist": "Alex Warren & ROSÉ",
+     "title": "On My Mind",
+     "videoId": "fJxC5iXFkxs",
+     "status": 401
+    },
+    {
+     "artist": "Alexandre Pires, Ana Castela Playback | Letra & Música",
+     "title": "Eu Esqueço",
+     "videoId": "q7To9SC2Ovg",
+     "status": 401
+    },
+    {
+     "artist": "Allê no Beat e Ellen Nery",
+     "title": "Chapéuzinho",
+     "videoId": "xiaXTRE6Dz4",
+     "status": 401
+    },
+    {
+     "artist": "Ana Carolina",
+     "title": "Garganta",
+     "videoId": "rPbWIJbU0qQ",
+     "status": 404
+    },
+    {
+     "artist": "Ana Castela Playback | Letra & Música",
+     "title": "Nosso Quadro",
+     "videoId": "4W_sDN53A88",
+     "status": 401
+    },
+    {
+     "artist": "Ana Castela Playback | Letra & Música",
+     "title": "Solteiro Forçado",
+     "videoId": "ofP4CALL1Rg",
+     "status": 401
+    },
+    {
+     "artist": "ANAVITÓRIA Playback | Letra & Música",
+     "title": "Agora Eu Quero Ir",
+     "videoId": "savFQbxGuFM",
+     "status": 401
+    },
+    {
+     "artist": "ANAVITÓRIA, Matheus Kauan Playback | Letra & Música",
+     "title": "Fica",
+     "videoId": "zYETa1GZBpw",
+     "status": 401
+    },
+    {
+     "artist": "ANAVITÓRIA, Tiago Iorc Playback | Letra & Música",
+     "title": "Trevo (Tu)",
+     "videoId": "G2Qo_BwMD7w",
+     "status": 401
+    },
+    {
+     "artist": "ANAVITÓRIA, Vitor Kley Playback | Letra & Música",
+     "title": "Pupila",
+     "videoId": "odFiK4MONDI",
+     "status": 401
+    },
+    {
+     "artist": "Angra",
+     "title": "Bleeding Heart",
+     "videoId": "_1HssXcq5ZQ",
+     "status": 401
+    },
+    {
+     "artist": "Anna Luiza",
+     "title": "Pode Vender O Paredão",
+     "videoId": "8HSmiZoq4_o",
+     "status": 401
+    }
+   ],
+   "filtro_reforcado_2026_12_23": {
+    "natal_removidas_publicar": 111,
+    "voz_removidas_publicar": 1,
+    "novas_removidas_pelo_reforco": 9,
+    "total_final_publicado": 87540,
+    "nota": "natalinas em espanhol/ingles e com vozes que escapavam; excecoes Three Dog Night/Bon Jovi/Kevin Rudolph ficam"
+   }
   }
  ]
 }

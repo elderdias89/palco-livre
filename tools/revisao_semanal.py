@@ -12,7 +12,8 @@
      python3 tools/revisao_semanal.py --limpar-log id1,id2,...
    Atenção: o log vive em memória + disco efêmero do Render free;
    restart/redeploy apaga. Por isso ele é o passo 0, toda semana.
-1. Limpeza pelos filtros permanentes (gospel/JW, Natal, funk, voz, canais
+1. Limpeza pelos filtros permanentes (gospel/JW, Natal, funk imoral
+   [funk limpo entra — regra do Elder 2026-12-25], voz, canais
    banidos) via extrair_catalogo.eh_excluido.
 2. Links quebrados: fatia rotativa do catálogo via oEmbed do YouTube
    (progresso em tools/revisao-controle.json, retomando do último videoId
@@ -43,7 +44,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from extrair_catalogo import (CANAIS, YTDLP, chave, eh_excluido, eh_funk,
+from extrair_catalogo import (CANAIS, YTDLP, chave, eh_excluido, eh_funk_imoral,
                               eh_gospel, eh_natal, eh_voz, listar_canal,
                               parse_titulo, titulo_bloqueado)
 from mesclar_canais import CANAIS_NOVOS
@@ -273,7 +274,7 @@ def main():
 
     # 1. Filtros permanentes sobre o que já está no catálogo.
     contagem = {
-        "funk": sum(eh_funk(s["title"], s["artist"], s.get("origin"))
+        "funk_imoral": sum(eh_funk_imoral(s["title"], s["artist"], s.get("origin"))
                     for s in songs),
         "gospel": sum(eh_gospel(s["title"], s["artist"]) for s in songs),
         "natal": sum(eh_natal(s["title"], s["artist"]) for s in songs),

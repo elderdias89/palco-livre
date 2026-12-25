@@ -498,18 +498,17 @@ def eh_natal(title, artist):
     return bool(_NATAL_RE.search(texto))
 
 
-# --- Filtro funk (pedido do Elder em 2026-12-11: sem funk carioca/MCs de
-# funk; aplicado ao catálogo na revisão semanal de 2026-12-16, quando
-# ainda havia ~580 itens brasileiros com "MC"). Falsos positivos que
-# FICAM: Art Garfunkel, "funky", Uptown Funk, Grand Funk Railroad,
-# MC Hammer/Lyte/Ren e outros MCs do hip hop internacional, Racionais
-# MC's (rap, não funk) e Funk Como Le Gusta (samba-funk). Anitta/Lexa/
-# Luísa Sonza/Ludmilla/Pedro Sampaio solo (pop) ficam; colaboração com
-# MC de funk sai pela regra do MC. ---
-FUNK_ARTISTAS = [
-    "bonde do tigrao", "dennis dj", "dj guuga", "kevin o chris",
-    "poze do rodo", "thiaguinho mt", "dj luan gomes", "the box medley funk",
-]
+# --- Filtro funk (regra NOVA do Elder em 2026-12-25, substitui a
+# proibição total de 2026-12-11: "Pode colocar funks que não forem
+# imorais"). Funk leve, romântico, dançante e de festa limpa ENTRA
+# (ex.: "Se Ela Dança, Eu Danço", do MC Leozinho). Fora continua o funk
+# imoral: letra explicitamente sexual/vulgar, apologia a crime/drogas
+# e palavrão pesado. Como o filtro só enxerga título+artista, o bloqueio
+# é por termos explícitos no título/artista; a revisão semanal confere
+# os funks novos que entrarem. Falsos positivos que FICAM: Art
+# Garfunkel, "funky", Uptown Funk, Grand Funk Railroad, MC Hammer/Lyte/
+# Ren e outros MCs do hip hop internacional, Racionais MC's (rap) e
+# Funk Como Le Gusta (samba-funk). ---
 FUNK_EXCECOES = [
     "racionais", "funk como le gusta", "uptown funk", "grand funk",
     "dam-funk", "dam funk", "farley", "five alarm funk", "instant funk",
@@ -519,23 +518,43 @@ FUNK_EXCECOES = [
     "ultramagnetic mc", "young mc", "bomfunk", "transmaniacon mc",
     "mc king kong", "mc's act like",
 ]
-_FUNK_ARTISTAS_RE = re.compile(
-    r"\b(?:" + "|".join(re.escape(a) for a in FUNK_ARTISTAS) + r")\b")
+# Termos fortes e leves: só bloqueiam quando parece funk, para não
+# purgar o catálogo antigo de outros gêneros (ex.: "Crack The
+# Shutters", "Traficante do Amor") — a regra do Elder é sobre funk.
+_IMORAL_FORTE = [
+    "putaria", "buceta", "piroca", "xoxota", "xota", "fuder", "fode",
+    "trepar", "trepada", "sexo oral", "comando vermelho", "faccao",
+    "boca de fumo", "traficante", "trafico de drogas", "cocaina",
+    "crack", "puta que pariu", "caralho", "foda-se", "fodase",
+]
+_IMORAL_LEVE = [
+    "novinha", "novinhas", "senta", "sentando", "sarra", "sarrando",
+    "encoxa", "puta", "putas", "porra", "merda", "maconha", "fuzil",
+    "pistola", "proibidao", "proibidoes", "assalto", "sequestro",
+]
+_IMORAL_FORTE_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(t) for t in _IMORAL_FORTE) + r")\b")
+_IMORAL_LEVE_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(t) for t in _IMORAL_LEVE) + r")\b")
 
 
-def eh_funk(title, artist, origin=None):
-    texto = _norm(title) + " " + _norm(artist)
+def _parece_funk(texto, origin=None):
+    """MC brasileiro / "funk" / MTG no título ou artista."""
     if any(e in texto for e in FUNK_EXCECOES):
         return False
-    if _FUNK_ARTISTAS_RE.search(texto):
-        return True
     if origin == "Internacional":
-        return False  # MC/funk lá fora é hip hop/funk americano, não carioca
-    if re.search(r"\bmc\b", texto):
-        return True
-    if re.search(r"\bfunk\b|\bfunkeir[oa]s?\b|\bmtg\b", texto):
-        return True
-    return False
+        return False  # MC/funk lá fora é hip hop/funk americano
+    return bool(re.search(r"\bmc\b|\bfunk\b|\bfunkeir[oa]s?\b|\bmtg\b",
+                          texto))
+
+
+def eh_funk_imoral(title, artist, origin=None):
+    """Funk imoral sai; funk limpo fica (regra do Elder, 2026-12-25)."""
+    texto = _norm(title) + " " + _norm(artist)
+    if not _parece_funk(texto, origin):
+        return False
+    return bool(_IMORAL_FORTE_RE.search(texto)
+                or _IMORAL_LEVE_RE.search(texto))
 
 
 # --- Versões com voz (só karaokê limpo; "back vocal" de apoio fica) ---
@@ -560,11 +579,11 @@ CANAIS_BANIDOS = ["amilton", "pianonest", "karafun", "sing king"]
 
 
 def eh_excluido(title, artist, origin=None, channel=None):
-    """Gospel/JW, Natal, funk, versões com voz e canais banidos."""
+    """Gospel/JW, Natal, funk imoral, versões com voz e canais banidos."""
     if channel and any(b in _norm(channel) for b in CANAIS_BANIDOS):
         return True
     return (eh_gospel(title, artist) or eh_natal(title, artist)
-            or eh_funk(title, artist, origin) or eh_voz(title, artist))
+            or eh_funk_imoral(title, artist, origin) or eh_voz(title, artist))
 
 
 # Medleys/sequências e versões com voz-guia não entram (só karaokê limpo).

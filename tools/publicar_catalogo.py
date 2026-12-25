@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fecha o catálogo para publicação:
-- remove gospel/JW, Natal, funk, versões com voz e canais banidos;
+- remove gospel/JW, Natal, funk imoral (funk limpo entra), versões
+  com voz e canais banidos;
 - deduplica por videoId e por título+artista normalizado;
 - remove o campo source;
 - reaplica gêneros (generos.json) e Jovem Guarda (classificar.py);

@@ -50,7 +50,9 @@ substitui/remove os vídeos confirmados e limpa os tratados
 ## Regras do catálogo
 
 Só vídeos de karaokê (sem versão cantada nem voz guia), com incorporação
-liberada. Fora: gospel e músicas religiosas/JW, funk, natalinas, canais de
+liberada. Fora: gospel e músicas religiosas/JW, funk imoral (letra
+explicitamente sexual/vulgar, apologia a crime/drogas, palavrão pesado;
+funk limpo entra — regra do Elder em 2026-12-25), natalinas, canais de
 piano em excesso e canais com embed bloqueado (KaraFun, Sing King).
 
 ## Rodar local
@@ -68,7 +70,7 @@ Ao mudar o catálogo, rode `python3 tools/publicar_catalogo.py` e faça o
 bump da versão em `public/index.html` (`/api/catalog?v=N`).
 
 - `tools/extrair_catalogo.py` — extração de canais, parser de títulos e
-  filtros (gospel, Natal, funk, voz, canais banidos).
+  filtros (gospel, Natal, funk imoral, voz, canais banidos).
 - `tools/mesclar_canais.py` — mescla os canais registrados no catálogo.
 - `tools/classificar.py` — gêneros (`tools/generos.json` +
   `tools/generos_extra.json`, mapa expandido dos artistas mais frequentes)

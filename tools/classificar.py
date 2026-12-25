@@ -39,6 +39,8 @@ GENEROS_EXTRA = {
     "Gino & Geno": "Sertanejo", "Trio Parada Dura": "Sertanejo",
     "Danilo e Davi": "Sertanejo", "Fiduma e Jeca": "Sertanejo",
     "Diana Krall": "Jazz", "Diana Ross": "R&B",
+    # Funk limpo permitido (Elder, 2026-12-25); Projota é rap.
+    "MC Leozinho": "Funk", "Projota": "Hip Hop",
     "Diana Ross & The Supremes": "R&B",
 }
 

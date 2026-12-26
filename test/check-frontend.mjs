@@ -36,3 +36,37 @@ for (const [re, nome] of checks) {
   if (!re.test(html)) throw new Error(`check falhou: ${nome}`);
   console.log(`ok ${nome}`);
 }
+
+// Celular Ideia A (busca primeiro, aprovada 2026-12-26): uma busca só,
+// sem campo de artista/abas/seções empilhadas; chips roláveis com
+// Favoritos/Recentes; botão de sugerir inclusão; lista limpa com + circular; barra
+// de fila fixa expansível embaixo.
+for (const proibido of ['id="artist"', 'artist-list', 'id="tabs"', 'filterArtist',
+  'Catálogo de Músicas', 'id="bottom-bar"', '+ Fila']) {
+  if (html.includes(proibido)) throw new Error(`tela antiga ainda presente: ${proibido}`);
+}
+console.log('ok celular sem campo de artista/abas/seções empilhadas');
+const checksA = [
+  [/placeholder="Buscar música ou artista…"/, 'busca única grande'],
+  [/\.chips\{[^}]*overflow-x:auto/, 'chips em linha rolável horizontal'],
+  [/data-view="favoritos"[\s\S]*?♥ Favoritos/, 'chip ♥ Favoritos'],
+  [/data-view="historico"[\s\S]*?↺ Recentes/, 'chip ↺ Recentes'],
+  [/id="btn-suggest-open"[^>]*>Não achou\? Sugerir uma música</, 'botão discreto sugerir inclusão'],
+  [/function abrirSugerirInclusao\(\)[\s\S]*?\/api\/suggest-song/, 'formulário envia p/ /api/suggest-song'],
+  [/Sugestão enviada!/, 'confirmação amigável da sugestão'],
+  [/data-suggest-open/, 'atalho de sugestão na busca sem resultado'],
+  [/\.song-list\{flex:1;[^}]*overflow-y:auto/, 'rolagem só na lista'],
+  [/\.add\{[^}]*border-radius:50%;\s*\n?\s*width:48px;height:48px/, 'botão + circular grande'],
+  [/id="queue-bar"/, 'barra de fila fixa'],
+  [/id="queue-panel"/, 'painel da fila expansível'],
+  [/Na fila: \$\{fila\.length\}/, 'barra resume a fila'],
+  [/sua vez em \$\{fmtEspera\(meu\.waitSec\)\}/, 'barra mostra espera da sua vez'],
+  [/class="leave-btn" id="btn-leave"/, 'sair da sala discreto no topo'],
+];
+for (const [re, nome] of checksA) {
+  if (!re.test(html)) throw new Error(`check Ideia A falhou: ${nome}`);
+  console.log(`ok ${nome}`);
+}
+
+if (html.includes('🎲')) throw new Error('sorteio 🎲 não pode voltar: sugerir é inclusão');
+console.log('ok sem sorteio 🎲');

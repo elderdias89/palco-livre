@@ -11,6 +11,7 @@ const server = spawn('node', ['server.js'], {
   env: {
     ...process.env, PORT: String(PORT),
     ERROR_LOG_PATH: errorLogPath, ERROR_LOG_MAX: '3',
+    SUGGESTIONS_PATH: `/tmp/palco-suggestions-test-${PORT}.json`,
   },
   stdio: 'pipe',
 });
@@ -97,6 +98,26 @@ try {
   const sugestoes = await req('/api/artists?q=a');
   assert.deepEqual(sugestoes.data.artists, [], 'sugestão só com 2+ letras');
   console.log('ok meta + busca no servidor + sugestões');
+  // sugerir inclusão: registra agregado, lê de volta, limpa só revisão
+  const sug1 = await post('/api/suggest-song', { title: 'Música Teste Sugestão', artist: 'Banda Teste', name: 'Elder' });
+  assert.equal(sug1.status, 201);
+  const sug2 = await post('/api/suggest-song', { title: 'musica teste sugestao', artist: 'banda teste' });
+  assert.equal(sug2.data.suggestion.count, 2, 'sugestão repetida agrega no contador');
+  const sugLista = await req('/api/suggestions');
+  assert.ok(sugLista.data.suggestions.some((x) => x.key === sug1.data.suggestion.key),
+    'sugestão aparece na leitura da revisão');
+  const sugSemTitulo = await post('/api/suggest-song', { title: '  ' });
+  assert.equal(sugSemTitulo.status, 400);
+  const sugLimpaSemChave = await post('/api/suggestions/clear', { keys: [sug1.data.suggestion.key] });
+  assert.equal(sugLimpaSemChave.status, 403, 'limpeza sem chave da revisão é recusada');
+  const sugLimpa = await req('/api/suggestions/clear', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-error-log-admin': 'palco-livre-revisao' },
+    body: JSON.stringify({ keys: [sug1.data.suggestion.key] }),
+  });
+  assert.equal(sugLimpa.data.removed, 1);
+  console.log('ok sugerir inclusão agregada + limpeza protegida');
+
 
   // busca parcial e com erro de digitação (pedido do Elder, 2026-12-20)
   const buscar = async (params) =>

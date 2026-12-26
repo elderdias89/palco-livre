@@ -9,6 +9,9 @@
  *   GET  /api/meta                               -> total, estilos e origens
  *   GET  /api/search?q=&artist=&origin=&style=&limit=&offset=
  *   GET  /api/artists?q=                         -> sugestões de cantor/banda
+ *   POST /api/suggest-song {title, artist}      -> sugerir inclusão no catálogo
+ *   GET  /api/suggestions                        -> sugestões agregadas (revisão)
+ *   POST /api/suggestions/clear {keys}           -> limpa tratadas (revisão)
  *   POST /api/rooms                              -> cria sala { code }
  *   GET  /api/rooms/:code/state                  -> estado (tocando, fila, play/pause)
  *   POST /api/rooms/:code/queue {videoId, name, singerId} -> pede música
@@ -306,6 +309,71 @@ function errorReportAllowed(req) {
   errorReports.set(ip, hits);
   if (errorReports.size > 10000) errorReports.clear();
   return true;
+}
+
+/*
+ * Sugestões de inclusão (pedido do Elder, 2026-12-26): quem não acha a
+ * música no celular sugere pelo formulário "Não achou? Sugerir uma
+ * música". Agregadas por música+artista com contador, no mesmo espírito
+ * do log de erros: a revisão semanal lê GET /api/suggestions, procura
+ * karaokê embedável respeitando as regras permanentes, adiciona o que
+ * encontrar e limpa as tratadas via POST /api/suggestions/clear.
+ * Mesma persistência honesta do log de erros (memória + arquivo no
+ * disco efêmero do Render free; cópia diária silenciosa mitiga).
+ * Só música/artista/contagem (+ nome do cantor, se ele tiver na sala).
+ */
+const SUGGESTIONS_PATH = process.env.SUGGESTIONS_PATH ||
+  path.join(__dirname, 'suggestions.json');
+const SUGGESTIONS_MAX = Math.max(1, Number(process.env.SUGGESTIONS_MAX) || 500);
+const suggestions = new Map(); // chave norm(título)|norm(artista) -> registro
+try {
+  const saved = JSON.parse(fs.readFileSync(SUGGESTIONS_PATH, 'utf8'));
+  for (const e of saved.suggestions || []) {
+    if (e && typeof e.key === 'string') suggestions.set(e.key, e);
+  }
+} catch { /* sem arquivo ainda: começa vazio */ }
+let suggestionsSaveTimer = null;
+function saveSuggestions() {
+  clearTimeout(suggestionsSaveTimer);
+  suggestionsSaveTimer = setTimeout(() => {
+    const tmp = `${SUGGESTIONS_PATH}.tmp`;
+    fs.writeFile(tmp, JSON.stringify({ suggestions: [...suggestions.values()] }), (err) => {
+      if (err) return console.error('[suggestions] não salvou:', err.message);
+      fs.rename(tmp, SUGGESTIONS_PATH, () => {});
+    });
+  }, 500);
+  suggestionsSaveTimer.unref?.();
+}
+function recordSuggestion({ title, artist, name }) {
+  const cleanTitle = String(title || '').trim().slice(0, 120);
+  const cleanArtist = String(artist || '').trim().slice(0, 80);
+  if (!cleanTitle) return null;
+  const key = `${norm(cleanTitle)}|${norm(cleanArtist)}`;
+  const now = new Date().toISOString();
+  let entry = suggestions.get(key);
+  if (!entry) {
+    entry = {
+      key, title: cleanTitle, artist: cleanArtist || null,
+      count: 0, firstAt: now, lastAt: now, lastName: null,
+    };
+    suggestions.set(key, entry);
+  }
+  entry.count += 1;
+  entry.lastAt = now;
+  const cleanName = String(name || '').trim().slice(0, 30);
+  if (cleanName) entry.lastName = cleanName;
+  while (suggestions.size > SUGGESTIONS_MAX) {
+    let oldestKey = null, oldestAt = Infinity;
+    for (const [k, e] of suggestions) {
+      const t = Date.parse(e.lastAt) || 0;
+      if (t < oldestAt) { oldestAt = t; oldestKey = k; }
+    }
+    if (!oldestKey || oldestKey === key) break;
+    suggestions.delete(oldestKey);
+  }
+  console.log(`[suggestions] ${entry.artist || '?'} - ${entry.title} (x${entry.count})`);
+  saveSuggestions();
+  return entry;
 }
 
 function searchCatalog({ q, artist, origin, style, limit, offset }) {
@@ -633,6 +701,44 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, {
       artists: pontuados.slice(0, 60).map(({ a }) => a.nome),
     });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/suggest-song') {
+    if (!errorReportAllowed(req)) {
+      return sendJson(res, 429, { error: 'Muitas sugestões seguidas. Espera um pouquinho.' });
+    }
+    const body = await readBody(req);
+    const entry = recordSuggestion(body || {});
+    if (!entry) {
+      return sendJson(res, 400, { error: 'Escreve o nome da música para sugerir.' });
+    }
+    return sendJson(res, 201, { ok: true, suggestion: entry });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/suggestions') {
+    const list = [...suggestions.values()]
+      .sort((a, b) => b.count - a.count || String(b.lastAt).localeCompare(String(a.lastAt)));
+    return sendJson(res, 200, { total: list.length, suggestions: list });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/suggestions/clear') {
+    const token = process.env.ERROR_LOG_TOKEN;
+    const allowed = token
+      ? req.headers['x-error-log-admin'] === token
+      : req.headers['x-error-log-admin'] === 'palco-livre-revisao';
+    if (!allowed) return sendJson(res, 403, { error: 'Limpeza só pela revisão semanal.' });
+    const body = await readBody(req);
+    let removed = 0;
+    if (body?.all === true) {
+      removed = suggestions.size;
+      suggestions.clear();
+    } else {
+      for (const key of Array.isArray(body?.keys) ? body.keys : []) {
+        if (suggestions.delete(String(key))) removed += 1;
+      }
+    }
+    saveSuggestions();
+    return sendJson(res, 200, { ok: true, removed, total: suggestions.size });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/report-error') {

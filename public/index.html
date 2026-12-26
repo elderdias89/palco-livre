@@ -138,46 +138,64 @@
   .queue-list .pos{font-weight:800;color:var(--accent);font-size:15px}
   .empty{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
 
-  /* ---------- Celular ---------- */
-  .phone{max-width:560px;margin:0 auto;padding:16px 14px 40px}
-  .phone-head{margin:6px 2px 14px}
-  .phone-head h1{margin:2px 0 0;font-size:29px;letter-spacing:-.3px}
-  .room-status{color:var(--muted);font-size:12.5px;letter-spacing:1.6px;font-weight:700}
-  .room-status em{font-style:normal;color:var(--accent)}
-  .room-status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
-  .phone .card{margin-bottom:14px}
-  .name-row{display:flex;gap:10px;align-items:center}
-  .name-row label{color:var(--muted);font-size:13px;white-space:nowrap}
-  input[type=search],input[type=text],select{
-    width:100%;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);
-    border-radius:99px;padding:13px 18px;font:inherit;font-size:15px;outline:none;
+  /* ---------- Celular (Ideia A: busca primeiro) ----------
+     Tela única sem seções empilhadas: topo enxuto, UMA busca,
+     chips roláveis, lista que rola e barra de fila fixa embaixo. */
+  .phone{max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;
+    padding:12px 14px calc(10px + env(safe-area-inset-bottom))}
+  .phone-top{display:flex;align-items:center;gap:10px}
+  .phone-top .logo{font-size:19px;flex:1;min-width:0;white-space:nowrap}
+  .room-pill-btn{display:flex;align-items:center;gap:7px;border:1px solid rgba(29,233,182,.5);
+    background:rgba(17,42,62,.85);color:#fff;border-radius:99px;padding:7px 13px;
+    font-size:13px;font-weight:800;letter-spacing:1px;flex:0 0 auto}
+  .room-pill-btn b{color:var(--accent)}
+  .room-pill-btn i{width:8px;height:8px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 10px var(--accent)}
+  .leave-btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);
+    width:38px;height:38px;border-radius:50%;font-size:16px;flex:0 0 auto;line-height:1}
+  .name-line{display:flex;align-items:center;gap:8px;margin:9px 2px 0;color:var(--muted);font-size:13px}
+  .name-line input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);
+    font:inherit;font-size:14px;font-weight:700;outline:none;padding:4px 0;
+    border-bottom:1px dashed rgba(255,255,255,.25)}
+  .name-line input::placeholder{color:var(--muted);font-weight:400}
+  .search-wrap{position:relative;margin-top:12px}
+  .search-wrap .search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);
+    font-size:17px;pointer-events:none}
+  input[type=search],input[type=text]{
+    width:100%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
+    border-radius:99px;padding:15px 18px 15px 48px;font:inherit;font-size:16.5px;outline:none;
   }
-  input[type=search]:focus,input[type=text]:focus{
+  input[type=search]:focus{
     border-color:transparent;
     background-image:linear-gradient(#0d1420,#0d1420),var(--glow);
     background-origin:border-box;background-clip:padding-box,border-box;
   }
-  select option{color:#111}
-  .chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:12px 0;padding-bottom:4px;scrollbar-width:none}
-  .chips button{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:99px;padding:9px 16px;font-size:13.5px}
+  .chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:12px -14px 0;
+    padding:0 14px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{display:none}
+  .chips button{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.07);
+    color:var(--text);border-radius:99px;padding:10px 17px;font-size:14px;min-height:42px}
   .chips button.on{background:var(--glow);border-color:transparent;color:#08110d;font-weight:800}
-  .filters{display:grid;grid-template-columns:1fr;gap:10px}
-  .song{display:flex;gap:11px;align-items:center;padding:11px;margin-top:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:16px}
-  
-  .song img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:0 0 auto}
+  .list-label{color:var(--muted);font-size:11px;letter-spacing:1.8px;font-weight:700;
+    margin:12px 2px 2px;text-transform:uppercase}
+  .song-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding-bottom:8px;scrollbar-width:none}
+  .song-list::-webkit-scrollbar{display:none}
+  .song{display:flex;gap:11px;align-items:center;padding:9px;margin-top:9px;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:16px}
+  .song img{width:56px;height:56px;object-fit:cover;border-radius:12px;flex:0 0 auto}
   .song .s-info{flex:1;min-width:0}
-  .song b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .song span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-  .badge{display:inline-block!important;border:1px solid rgba(29,233,182,.45);color:#1DE9B6;border-radius:99px;padding:1px 8px;margin-top:5px!important;font-size:11px!important}
-  .add{border:0;background:var(--glow);color:#08110d;border-radius:99px;padding:11px 15px;font-weight:800;font-size:13px;white-space:nowrap}
-  .add:disabled{background:rgba(255,255,255,.12);color:var(--muted);cursor:default}
-  .fav{border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--muted);
-    width:42px;height:42px;border-radius:50%;font-size:17px;flex:0 0 auto;line-height:1}
-  .fav.on{color:#E040FB;border-color:rgba(224,64,251,.6);box-shadow:0 0 14px rgba(224,64,251,.35)}
-  .tabs{display:flex;gap:7px;margin:0 0 12px}
-  .tabs button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);
-    border-radius:99px;padding:10px 8px;font-size:13.5px;font-weight:700}
-  .tabs button.on{background:var(--glow);border-color:transparent;color:#08110d;font-weight:800}
+  .song b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .song span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .add{border:0;background:var(--glow);color:#08110d;border-radius:50%;
+    width:48px;height:48px;flex:0 0 auto;font-weight:900;font-size:24px;line-height:1;
+    box-shadow:0 6px 18px rgba(29,233,182,.35)}
+  .add:disabled{background:rgba(29,233,182,.16);color:var(--accent);box-shadow:none;
+    font-size:19px;cursor:default}
+  .fav{border:0;background:transparent;color:var(--muted);
+    width:40px;height:48px;border-radius:50%;font-size:20px;flex:0 0 auto;line-height:1;padding:0}
+  .fav.on{color:#E040FB;text-shadow:0 0 14px rgba(224,64,251,.6)}
   .queue-note{color:var(--muted);font-size:12px;margin:0 0 10px;line-height:1.45}
   .queue-list li.mine{border-color:rgba(29,233,182,.65);box-shadow:0 0 16px rgba(29,233,182,.18)}
   .wait{color:var(--accent)!important;font-weight:700}
@@ -195,27 +213,46 @@
   .next-up em{color:var(--muted);font-style:normal;font-size:13px}
   .now-chip span{display:block;color:var(--muted);font-size:12px;margin-top:2px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;padding:7px 10px;font-size:12px}
-  .now-card{border:2px solid transparent!important;
-    background-image:linear-gradient(rgba(10,16,28,.92),rgba(10,16,28,.92)),var(--glow)!important;
-    background-origin:border-box;background-clip:padding-box,border-box;
-    box-shadow:0 0 30px rgba(29,233,182,.18),0 0 40px rgba(224,64,251,.14)}
-  .now-card b{font-size:17px}
-  .now-card span{color:var(--muted);font-size:13px;display:block;margin-top:2px}
-  .bottom-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(532px,calc(100vw - 24px));
-    display:flex;gap:12px;align-items:center;padding:11px 14px;border-radius:20px;z-index:40;
-    background:rgba(13,20,32,.88);backdrop-filter:blur(18px);border:1px solid var(--line);
-    box-shadow:0 16px 40px rgba(0,0,0,.55)}
-  .bottom-bar img{width:48px;height:48px;object-fit:cover;border-radius:11px}
-  .bottom-bar .bb-info{flex:1;min-width:0}
-  .bottom-bar small{color:var(--muted);display:block;font-size:11.5px}
-  .bottom-bar b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+  .remove{border:1px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:9px;padding:9px 11px;font-size:12px;flex:0 0 auto}
+  /* Barra de fila fixa embaixo + painel expansível ao tocar. */
+  .queue-bar{flex:0 0 auto;margin-top:10px;border:1px solid rgba(29,233,182,.4);
+    background:rgba(13,20,32,.92);backdrop-filter:blur(18px);border-radius:20px;
+    box-shadow:0 16px 40px rgba(0,0,0,.55);overflow:hidden}
+  .queue-panel{max-height:46dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:14px 14px 4px;border-bottom:1px solid var(--line)}
+  .queue-panel h2{margin:0 0 8px;font-size:12px;text-transform:uppercase;
+    letter-spacing:2px;color:var(--muted)}
+  .qb-row{display:flex;align-items:center;gap:8px;padding-right:11px}
+  .queue-bar-main{display:flex;gap:11px;align-items:center;flex:1;min-width:0;text-align:left;
+    background:transparent;border:0;color:var(--text);padding:11px 2px 11px 13px;min-height:64px}
+  .queue-bar-main img{width:44px;height:44px;object-fit:cover;border-radius:11px;flex:0 0 auto}
+  .queue-bar-main .qb-info{flex:1;min-width:0}
+  .queue-bar-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+  .queue-bar-main small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .queue-bar-main small .accent{color:var(--accent);font-weight:700}
+  .queue-chevron{color:var(--muted);font-size:17px;flex:0 0 auto;transition:transform .25s}
+  .queue-bar.open .queue-chevron{transform:rotate(180deg)}
   .bb-btn{border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
     width:46px;height:46px;border-radius:50%;font-size:16px;flex:0 0 auto}
   .bb-btn.main{background:var(--glow);color:#08110d;border-color:transparent;box-shadow:0 0 20px rgba(29,233,182,.45)}
-  .phone{padding-bottom:110px}
+  .suggest-link{display:block;margin:8px 2px 0 auto;border:0;background:transparent;
+    color:var(--muted);font-size:13px;padding:6px 2px;text-decoration:underline;
+    text-underline-offset:3px}
+  .suggest-form{margin-top:10px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(224,64,251,.45);border-radius:16px;padding:13px}
+  .suggest-form b{display:block;font-size:15px;margin-bottom:9px}
+  .suggest-form input{padding:12px 16px;font-size:15px;margin-bottom:9px}
+  .suggest-form .row{display:flex;gap:8px}
+  .suggest-send{flex:1;border:0;background:var(--glow);color:#08110d;border-radius:99px;
+    padding:12px;font-weight:800;font-size:14.5px}
+  .suggest-cancel{border:1px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:99px;padding:12px 16px;font-size:14px}
   .join-box{display:flex;gap:10px;margin-top:12px}
+  .join-box input{padding-left:18px}
   .join-box button{border:0;background:var(--glow);color:#08110d;border-radius:12px;padding:0 20px;font-weight:800}
+  .phone-join{height:auto;min-height:100dvh;justify-content:center}
 </style>
 </head>
 <body>
@@ -894,19 +931,17 @@ function updateProgress() {
 }
 
 /* ================= Celular ================= */
-let filterStyle = 'Todos', filterArtist = '', query = '';
+let filterStyle = 'Todos', query = '';
 let viewMode = 'catalogo'; // catalogo | favoritos | historico
 let searchResults = [], searchTotal = 0, searchSeq = 0, searchLoading = false;
+let queueOpen = false; // painel da fila (barra fixa embaixo) aberto?
 
 async function fetchSearch() {
   const seq = ++searchSeq;
   searchLoading = true;
   renderSongList();
   try {
-    const p = new URLSearchParams({
-      q: query, artist: filterArtist,
-      style: filterStyle, limit: '150',
-    });
+    const p = new URLSearchParams({ q: query, style: filterStyle, limit: '150' });
     const data = await api(`/api/search?${p}`);
     if (seq !== searchSeq) return; // resposta velha de uma busca anterior
     searchResults = data.songs;
@@ -920,134 +955,83 @@ async function fetchSearch() {
 
 function renderPhone() {
   const styles = catalogStyles;
+  const chipOn = (v) => (viewMode === 'catalogo' && filterStyle === v) ||
+    (v === 'favoritos' && viewMode === 'favoritos') ||
+    (v === 'historico' && viewMode === 'historico');
   app.innerHTML = `
   <main class="phone">
-    <header class="phone-head">
-      <span class="room-status">SALA #${esc(roomCode)} · <em>CONECTADO</em> <i></i>
-        <button class="link-btn" id="btn-leave" type="button" style="margin-left:10px;padding:5px 12px">Sair da sala</button></span>
-      <h1>Catálogo de Músicas</h1>
+    <header class="phone-top">
+      <span class="logo">🎤 Palco <em>Livre</em></span>
+      <span class="room-pill-btn" title="Você está conectado nesta sala"><i></i>SALA <b>#${esc(roomCode)}</b></span>
+      <button class="leave-btn" id="btn-leave" type="button" title="Sair da sala" aria-label="Sair da sala">⎋</button>
     </header>
-    <div class="card now-card" id="phone-now"></div>
-    <div class="card">
-      <h2>A seguir na fila</h2>
-      <p class="queue-note">Rodízio justo: quem cantou menos na noite vai primeiro — vários pedidos da mesma pessoa tocam um por volta. Tempo estimado pela duração das músicas (média de 3min30 quando não conhecida).</p>
-      <div id="my-turn"></div>
-      <div id="phone-queue"></div>
+    <div class="name-line">
+      <span aria-hidden="true">🎙️</span>
+      <input type="text" id="name" placeholder="Seu nome na fila (opcional)" maxlength="30"
+             aria-label="Seu nome na fila"
+             value="${esc(localStorage.getItem('palco-nome') || '')}">
     </div>
-    <div class="card">
-      <div class="name-row">
-        <label for="name">Seu nome</label>
-        <input type="text" id="name" placeholder="Para aparecer na fila (opcional)" maxlength="30"
-               value="${esc(localStorage.getItem('palco-nome') || '')}">
-      </div>
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input type="search" id="search" placeholder="Buscar música ou artista…"
+             aria-label="Buscar música ou artista" value="${esc(query)}">
     </div>
-    <div class="card">
-      <h2>${catalogTotal ? `Catálogo · ${catalogTotal.toLocaleString('pt-BR')} músicas` : 'Carregando o catálogo…'}</h2>
-      <div class="tabs" id="tabs" role="tablist">
-        <button type="button" data-view="catalogo" class="${viewMode === 'catalogo' ? 'on' : ''}">Catálogo</button>
-        <button type="button" data-view="favoritos" class="${viewMode === 'favoritos' ? 'on' : ''}">♥ Favoritos</button>
-        <button type="button" data-view="historico" class="${viewMode === 'historico' ? 'on' : ''}">Histórico</button>
-      </div>
-      <div class="filters">
-        <input type="search" id="search" placeholder="Buscar música, artista ou gênero..." aria-label="Buscar música ou artista">
-        <input type="search" id="artist" list="artist-list" placeholder="Cantor ou banda (digite para filtrar)..." autocomplete="off" aria-label="Filtrar por cantor ou banda">
-        <datalist id="artist-list"></datalist>
-      </div>
-      <div class="chips" id="chips">
-        ${styles.map((s) => `<button type="button" data-style="${esc(s)}" aria-pressed="${s === filterStyle}" class="${s === filterStyle ? 'on' : ''}">${esc(s)}</button>`).join('')}
-      </div>
-      <div id="song-list"></div>
+    <div class="chips" id="chips">
+      <button type="button" data-view="favoritos" aria-pressed="${chipOn('favoritos')}" class="${chipOn('favoritos') ? 'on' : ''}">♥ Favoritos</button>
+      <button type="button" data-view="historico" aria-pressed="${chipOn('historico')}" class="${chipOn('historico') ? 'on' : ''}">↺ Recentes</button>
+      ${styles.map((st) => `<button type="button" data-style="${esc(st)}" aria-pressed="${chipOn(st)}" class="${chipOn(st) ? 'on' : ''}">${esc(st)}</button>`).join('')}
     </div>
-    <div class="bottom-bar hidden" id="bottom-bar"></div>
+    <button type="button" class="suggest-link" id="btn-suggest-open">Não achou? Sugerir uma música</button>
+    <div id="suggest-box"></div>
+    <div class="list-label" id="list-label"></div>
+    <div class="song-list" id="song-list"></div>
+    <section class="queue-bar${queueOpen ? ' open' : ''}" id="queue-bar">
+      <div class="queue-panel${queueOpen ? '' : ' hidden'}" id="queue-panel">
+        <h2>A seguir na fila</h2>
+        <p class="queue-note">Rodízio justo: quem cantou menos na noite vai primeiro. Tempo estimado pela duração das músicas.</p>
+        <div id="my-turn"></div>
+        <div id="phone-queue"></div>
+      </div>
+      <div id="queue-bar-main"></div>
+    </section>
   </main>`;
 
-  document.getElementById('btn-leave').onclick = () => {
-    location.search = '?sala=';
-  };
-  document.getElementById('name').oninput = (e) => localStorage.setItem('palco-nome', e.target.value.trim());
+  document.getElementById('btn-leave').onclick = () => { location.search = '?sala='; };
+  document.getElementById('name').oninput = (e) =>
+    localStorage.setItem('palco-nome', e.target.value.trim());
   let buscaTimer;
-  const agendarBusca = () => {
+  document.getElementById('search').oninput = (e) => {
+    query = e.target.value;
     clearTimeout(buscaTimer);
     buscaTimer = setTimeout(() => {
       if (viewMode === 'catalogo') fetchSearch(); else renderSongList();
     }, 200);
   };
-  document.getElementById('tabs').onclick = (e) => {
-    const v = e.target.dataset.view;
-    if (!v || v === viewMode) return;
-    viewMode = v;
-    document.querySelectorAll('#tabs button').forEach((b) =>
-      b.classList.toggle('on', b.dataset.view === v));
-    if (v === 'catalogo') fetchSearch(); else renderSongList();
-  };
-  document.getElementById('search').oninput = (e) => { query = e.target.value; agendarBusca(); };
-  let artistaTimer;
-  document.getElementById('artist').oninput = (e) => {
-    filterArtist = e.target.value.trim();
-    // Sugestões de artista vêm do servidor (2+ letras, máx. 60).
-    clearTimeout(artistaTimer);
-    artistaTimer = setTimeout(async () => {
-      const dl = document.getElementById('artist-list');
-      if (norm(filterArtist).length < 2) { dl.innerHTML = ''; return; }
-      try {
-        const data = await api(`/api/artists?q=${encodeURIComponent(filterArtist)}`);
-        dl.innerHTML = data.artists.map((nome) => `<option value="${esc(nome)}"></option>`).join('');
-      } catch { /* sugestão é opcional */ }
-    }, 200);
-    agendarBusca();
-  };
+  const marcarChips = () => document.querySelectorAll('#chips button').forEach((btn) => {
+    const on = btn.dataset.view ? viewMode === btn.dataset.view
+      : btn.dataset.style ? (viewMode === 'catalogo' && filterStyle === btn.dataset.style)
+      : false;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
   document.getElementById('chips').onclick = (e) => {
-    const s = e.target.dataset.style;
-    if (!s) return;
-    filterStyle = s;
-    document.querySelectorAll('#chips button').forEach((b) => {
-      b.classList.toggle('on', b.dataset.style === s);
-      b.setAttribute('aria-pressed', String(b.dataset.style === s));
-    });
-    if (viewMode !== 'catalogo') {
-      viewMode = 'catalogo';
-      document.querySelectorAll('#tabs button').forEach((b) =>
-        b.classList.toggle('on', b.dataset.view === 'catalogo'));
-    }
-    fetchSearch();
-  };
-  document.getElementById('song-list').onclick = async (e) => {
-    const favId = e.target.dataset.fav;
-    if (favId) {
-      const song = [...searchResults, ...favoritos, ...historico]
-        .find((s) => s.videoId === favId);
-      if (song) {
-        alternarFavorita(song);
-        toast(ehFavorita(favId) ? 'Adicionada aos favoritos ♥' : 'Removida dos favoritos.');
-        renderSongList();
-      }
-      return;
-    }
-    const videoId = e.target.dataset.add;
-    if (!videoId) return;
-    e.target.disabled = true;
-    try {
-      state = await api(`/api/rooms/${roomCode}/queue`, {
-        method: 'POST',
-        body: JSON.stringify({
-          videoId,
-          name: localStorage.getItem('palco-nome') || '',
-          singerId: localStorage.getItem('palco-id') || '',
-        }),
-      });
-      lastVersion = state.version;
-      const song = [...searchResults, ...favoritos, ...historico]
-        .find((s) => s.videoId === videoId) || state.current?.song
-        || state.queue.find((i) => i.videoId === videoId)?.song;
-      if (song) registrarHistorico(song);
-      toast(state.current?.videoId === videoId
-        ? `Tocando agora: ${song?.title || 'música'}`
-        : `${song?.title || 'Música'} entrou na fila.`);
-      renderPhoneDynamic();
-    } catch (err) {
-      toast(err.message);
+    const v = e.target.dataset.view;
+    const st = e.target.dataset.style;
+    if (v) {
+      viewMode = v;
+      marcarChips();
       renderSongList();
+    } else if (st) {
+      filterStyle = st;
+      viewMode = 'catalogo';
+      marcarChips();
+      fetchSearch();
     }
+  };
+  document.getElementById('btn-suggest-open').onclick = abrirSugerirInclusao;
+  document.getElementById('song-list').onclick = (e) => {
+    if (e.target.dataset.suggestOpen) return abrirSugerirInclusao();
+    cliqueNaLista(e);
   };
   document.getElementById('phone-queue').onclick = async (e) => {
     const itemId = e.target.dataset.remove;
@@ -1058,11 +1042,97 @@ function renderPhone() {
       renderPhoneDynamic();
     } catch (err) { toast(err.message); }
   };
+  renderQueueBar();
+  renderSongList();
 }
+
+/* Sugerir inclusão (pedido do Elder, 2026-12-26): quem não acha a
+   música sugere pelo formulário; o servidor registra agregado e a
+   revisão semanal procura karaokê e adiciona o que encontrar. */
+function abrirSugerirInclusao() {
+  const box = document.getElementById('suggest-box');
+  box.innerHTML = `
+    <div class="suggest-form">
+      <b>💡 Sugerir uma música para o catálogo</b>
+      <input type="text" id="suggest-title" placeholder="Nome da música"
+             maxlength="120" value="${esc(query.trim())}" aria-label="Nome da música">
+      <input type="text" id="suggest-artist" placeholder="Artista ou banda (se souber)"
+             maxlength="80" aria-label="Artista ou banda">
+      <div class="row">
+        <button class="suggest-send" type="button" id="btn-suggest-send">Enviar sugestão</button>
+        <button class="suggest-cancel" type="button" id="btn-suggest-cancel">Cancelar</button>
+      </div>
+    </div>`;
+  document.getElementById('suggest-title').focus();
+  document.getElementById('btn-suggest-cancel').onclick = () => { box.innerHTML = ''; };
+  document.getElementById('btn-suggest-send').onclick = async (e) => {
+    const title = document.getElementById('suggest-title').value.trim();
+    const artist = document.getElementById('suggest-artist').value.trim();
+    if (!title) return toast('Escreve o nome da música para sugerir.');
+    e.target.disabled = true;
+    try {
+      await api('/api/suggest-song', {
+        method: 'POST',
+        body: JSON.stringify({
+          title, artist,
+          name: localStorage.getItem('palco-nome') || '',
+        }),
+      });
+      box.innerHTML = `<div class="suggest-form"><b>✅ Sugestão enviada!</b>
+        <span style="color:var(--muted);font-size:13.5px">“${esc(title)}”${artist ? ` — ${esc(artist)}` : ''}
+        entra na revisão semanal. Se tiver karaokê que funcione, ela aparece no catálogo.</span></div>`;
+      setTimeout(() => { if (box.isConnected) box.innerHTML = ''; }, 6000);
+    } catch (err) {
+      e.target.disabled = false;
+      toast(err.message);
+    }
+  };
+}
+
+async function cliqueNaLista(e) {
+  const favId = e.target.dataset.fav;
+  if (favId) {
+    const song = [...searchResults, ...favoritos, ...historico]
+      .find((s) => s.videoId === favId);
+    if (song) {
+      alternarFavorita(song);
+      toast(ehFavorita(favId) ? 'Adicionada aos favoritos ♥' : 'Removida dos favoritos.');
+      renderSongList();
+      if (document.getElementById('suggest-box')?.innerHTML) sugerirManterCoracao(favId);
+    }
+    return;
+  }
+  const videoId = e.target.dataset.add;
+  if (!videoId) return;
+  e.target.disabled = true;
+  try {
+    state = await api(`/api/rooms/${roomCode}/queue`, {
+      method: 'POST',
+      body: JSON.stringify({
+        videoId,
+        name: localStorage.getItem('palco-nome') || '',
+        singerId: localStorage.getItem('palco-id') || '',
+      }),
+    });
+    lastVersion = state.version;
+    const song = [...searchResults, ...favoritos, ...historico]
+      .find((s) => s.videoId === videoId) || state.current?.song
+      || state.queue.find((i) => i.videoId === videoId)?.song;
+    if (song) registrarHistorico(song);
+    toast(state.current?.videoId === videoId
+      ? `Tocando agora: ${song?.title || 'música'}`
+      : `${song?.title || 'Música'} entrou na fila.`);
+    renderPhoneDynamic();
+  } catch (err) {
+    toast(err.message);
+    renderSongList();
+  }
+}
+
 
 function renderPhoneError(message) {
   app.innerHTML = `
-  <main class="phone">
+  <main class="phone phone-join">
     <header><div class="logo">Palco <em>Livre</em></div></header>
     <div class="card">
       <h2>Entrar numa sala</h2>
@@ -1092,78 +1162,122 @@ function renderPhoneQueue() {
         ? `<p class="my-turn">Seu próximo pedido está na posição <b>${meu.position}</b> da fila · ⏳ ${fmtEspera(meu.waitSec)} até sua vez</p>`
         : '';
   }
+  renderQueueBarMain();
+}
+
+/* Barra fixa embaixo: tocando agora + resumo da fila; tocar abre o
+   painel com a fila inteira (remover itens, quem canta, espera). */
+function renderQueueBarMain() {
+  const el = document.getElementById('queue-bar-main');
+  if (!el) return;
+  const cur = state?.current;
+  const fila = state?.queue || [];
+  const meu = fila.find((i) => i.mine);
+  const resumoFila = state?.current?.mine
+    ? '🎤 É a sua vez!'
+    : meu
+      ? `Na fila: ${fila.length} · <span class="accent">sua vez em ${fmtEspera(meu.waitSec)} (posição ${meu.position})</span>`
+      : fila.length
+        ? `Na fila: ${fila.length} ${fila.length === 1 ? 'música' : 'músicas'}`
+        : 'Fila vazia — peça uma música 🎤';
+  el.innerHTML = `
+    <div class="qb-row">
+      <button class="queue-bar-main" id="queue-toggle" type="button"
+        aria-expanded="${queueOpen}" aria-label="Ver a fila">
+        ${cur ? `<img src="${thumb(cur.videoId)}" alt="">` : ''}
+        <span class="qb-info">
+          <b>${cur ? `▶ ${esc(cur.song.title)} — ${esc(cur.song.artist)}${cur.name ? ` (${esc(cur.name)})` : ''}` : 'Nada tocando ainda'}</b>
+          <small>${resumoFila}</small>
+        </span>
+        <span class="queue-chevron" aria-hidden="true">⌃</span>
+      </button>
+      ${cur ? `<button class="bb-btn main" id="bb-play" type="button"
+          aria-label="${state.playing ? 'Pausar' : 'Tocar'}">${state.playing ? '❚❚' : '▶'}</button>
+        <button class="bb-btn" id="bb-next" type="button" aria-label="Próxima música">⏭</button>` : ''}
+    </div>`;
+  document.getElementById('queue-toggle').onclick = () => {
+    queueOpen = !queueOpen;
+    document.getElementById('queue-bar').classList.toggle('open', queueOpen);
+    document.getElementById('queue-panel').classList.toggle('hidden', !queueOpen);
+    renderQueueBarMain();
+  };
+  if (cur) {
+    document.getElementById('bb-play').onclick = () => control(state.playing ? 'pause' : 'play');
+    document.getElementById('bb-next').onclick = () => control('next');
+  }
+}
+
+function renderQueueBar() {
+  renderPhoneQueue();
+  if (!state) renderQueueBarMain();
 }
 
 function renderPhoneDynamic() {
-  if (!state || !document.getElementById('phone-now')) return;
-  const cur = state.current;
-  document.getElementById('phone-now').innerHTML = cur
-    ? `<h2>Tocando agora</h2><b>${esc(cur.song.title)}</b>
-       <span>${esc(cur.song.artist)}${cur.name ? ` · pedido de ${esc(cur.name)}` : ''} · ${state.playing ? 'tocando' : 'pausado'}</span>`
-    : '<h2>Tocando agora</h2><p class="empty">Nada tocando. Escolha a primeira música do catálogo abaixo.</p>';
+  if (!state || !document.getElementById('queue-bar')) return;
   renderPhoneQueue();
-  const bar = document.getElementById('bottom-bar');
-  if (bar) {
-    bar.classList.toggle('hidden', !cur);
-    if (cur) {
-      bar.innerHTML = `<img src="${thumb(cur.videoId)}" alt="">
-        <div class="bb-info"><small>Tocando agora</small><b>${esc(cur.song.title)} · ${esc(cur.song.artist)}</b></div>
-        <button class="bb-btn main" id="bb-play" type="button">${state.playing ? '❚❚' : '▶'}</button>
-        <button class="bb-btn" id="bb-next" type="button">⏭</button>`;
-      document.getElementById('bb-play').onclick = () => control(state.playing ? 'pause' : 'play');
-      document.getElementById('bb-next').onclick = () => control('next');
-    }
-  }
   renderSongList();
 }
 
 function songCard(s, inQueue) {
   const fav = ehFavorita(s.videoId);
+  const naFila = inQueue.has(s.videoId);
   return `
     <div class="song">
       <img src="${thumb(s.videoId)}" alt="" loading="lazy">
       <div class="s-info">
         <b>${esc(s.title)}</b>
-        <span>${esc(s.artist)} · ${esc(s.style)}</span>
-        <span class="badge">${esc(s.channel)}</span>
+        <span>${esc(s.artist)}</span>
       </div>
       <button class="fav${fav ? ' on' : ''}" type="button" data-fav="${s.videoId}"
         aria-pressed="${fav}" aria-label="${fav ? 'Remover dos favoritos' : 'Favoritar'}"
         title="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${fav ? '♥' : '♡'}</button>
-      <button class="add" type="button" data-add="${s.videoId}" ${inQueue.has(s.videoId) ? 'disabled' : ''}>
-        ${inQueue.has(s.videoId) ? 'Na fila' : '+ Fila'}
-      </button>
+      <button class="add" type="button" data-add="${s.videoId}" ${naFila ? 'disabled' : ''}
+        aria-label="${naFila ? 'Já está na fila' : 'Colocar na fila'}"
+        title="${naFila ? 'Já está na fila' : 'Colocar na fila'}">${naFila ? '✓' : '+'}</button>
     </div>`;
 }
 
 function renderSongList() {
   const box = document.getElementById('song-list');
   if (!box) return;
+  const rolagem = box.scrollTop;
   const inQueue = new Set([
     ...(state?.current ? [state.current.videoId] : []),
     ...(state?.queue || []).map((i) => i.videoId),
   ]);
+  const label = document.getElementById('list-label');
   if (viewMode !== 'catalogo') {
     const fonte = viewMode === 'favoritos' ? favoritos : historico;
     const termos = norm(query.trim()).split(/\s+/).filter(Boolean);
     const list = fonte.filter((s) =>
       termos.every((t) => norm(`${s.title} ${s.artist}`).includes(t)));
+    if (label) label.textContent = viewMode === 'favoritos'
+      ? `♥ Favoritos · ${list.length}` : `↺ Recentes · ${list.length}`;
     box.innerHTML = list.length
       ? list.map((s) => songCard(s, inQueue)).join('')
       : `<p class="empty">${viewMode === 'favoritos'
-          ? 'Nenhuma favorita ainda. Toca no ♡ de uma música do catálogo para guardar aqui.'
-          : 'Nada por aqui ainda. As músicas que você pedir aparecem nesta lista para pedir de novo rapidinho.'}</p>`;
+          ? 'Nenhuma favorita ainda. Toca no ♡ de uma música para guardar aqui.'
+          : 'Nada por aqui ainda. As músicas que você pedir aparecem aqui para pedir de novo rapidinho.'}</p>`;
+    box.scrollTop = rolagem;
     return;
+  }
+  if (label) {
+    label.textContent = query.trim() || filterStyle !== 'Todos'
+      ? `${searchTotal.toLocaleString('pt-BR')} encontradas`
+      : catalogTotal ? `${catalogTotal.toLocaleString('pt-BR')} músicas` : 'Carregando…';
   }
   if (searchLoading && !searchResults.length) {
     box.innerHTML = '<p class="empty">Buscando…</p>';
     return;
   }
   box.innerHTML = (searchTotal > searchResults.length
-    ? `<p class="empty">${searchTotal.toLocaleString('pt-BR')} músicas encontradas — mostrando as primeiras ${searchResults.length}. Refina a busca ou usa os filtros para achar a sua.</p>`
+    ? `<p class="empty">Mostrando as primeiras ${searchResults.length} — refina a busca para achar a sua.</p>`
     : '') + (searchResults.length
     ? searchResults.map((s) => songCard(s, inQueue)).join('')
-    : '<p class="empty">Nenhuma música encontrada com essa busca. Tenta outro termo ou limpa os filtros.</p>');
+    : `<p class="empty">Nenhuma música encontrada com essa busca.</p>
+       <button type="button" class="suggest-link" data-suggest-open="1"
+         style="margin:4px auto 0;font-size:14.5px;color:var(--accent)">💡 Não achou? Sugerir essa música</button>`);
+  box.scrollTop = rolagem;
 }
 
 /* ================= Início ================= */

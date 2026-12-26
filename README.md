@@ -17,12 +17,20 @@ Site: https://palco-livre.onrender.com
   (toque/tecla começa já) e a próxima entra sozinha; vídeo que não pode
   tocar incorporado é pulado com aviso. Wake Lock mantém a tela acordada
   durante a festa onde o navegador suporta.
-- **Celular** (`/?sala=4821`): busca no servidor (o aparelho não baixa o
-  catálogo inteiro), parcial e tolerante a erro de digitação no título e
-  no artista ("park" acha Linkin Park; "linkim park" também), filtro por
-  estilo (inclui Jovem Guarda) e por cantor/banda. **+ Fila** coloca a música na fila da sala em tempo real, com
-  o nome de quem pediu. ♥ guarda favoritos e o histórico de pedidos fica
-  no próprio aparelho (sem conta), para pedir de novo rapidinho.
+- **Celular** (`/?sala=4821`, tela "busca primeiro"): uma busca só no
+  servidor (o aparelho não baixa o catálogo inteiro), parcial e tolerante
+  a erro de digitação no título e no artista ("park" acha Linkin Park;
+  "linkim park" também), chips roláveis de estilo (inclui Jovem Guarda,
+  Funk, ♥ Favoritos e ↺ Recentes) e lista limpa com botão **+** circular
+  que coloca a música na fila da sala em tempo real, com o nome de quem
+  pediu. A fila fica numa barra fixa embaixo (tocando agora, quantas
+  aguardam e sua espera; tocar abre o painel para ver/remover). ♥ guarda
+  favoritos e o histórico de pedidos fica no próprio aparelho (sem
+  conta). Quem não acha a música usa **"Não achou? Sugerir uma música"**:
+  a sugestão fica registrada no servidor (`POST /api/suggest-song`,
+  agregada por música+artista em `GET /api/suggestions`) e a revisão
+  semanal procura karaokê embedável e inclui o que encontrar, limpando
+  as tratadas (`POST /api/suggestions/clear`, só revisão).
 - **Rodízio justo**: a próxima música é de quem cantou menos na noite.
   Cada pedido entra na volta = quantas o cantor já cantou + quantas ele
   tem esperando; a fila ordena por (volta, ordem do pedido). Vários

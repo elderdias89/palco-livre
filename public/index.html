@@ -43,7 +43,6 @@
   }
   .player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   /* Camada transparente sobre o vídeo: captura movimento/clique do cursor
-     na TV para acordar os controles. Fica abaixo de now-chip/QR (z5),
      controles (z6) e próximo cantor (z7). Clique nela só mostra a UI. */
   .cursor-layer{position:absolute;inset:0;z-index:4;background:transparent}
   .idle,.sound-gate{
@@ -92,29 +91,15 @@
   }
   .hidden{display:none!important}
   .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6;transition:opacity .45s}
-  .now-chip,.qr-mini{transition:opacity .45s}
   /* UI escondida some 100% (pedido do Elder). O clique de acordar só
      mostra os botões, sem executar ação; o clique seguinte, com a UI
      visível, é que vale. */
-  body.hide-ui .player-foot,body.hide-ui .now-chip{opacity:0;pointer-events:none!important}
-  body.hide-ui .player-foot *,body.hide-ui .now-chip *{pointer-events:none!important}
+  body.hide-ui .player-foot{opacity:0;pointer-events:none!important}
+  body.hide-ui .player-foot *{pointer-events:none!important}
   body.hide-ui{cursor:none}
   .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
   body.playing .stage{align-items:center;justify-content:center;background:#000}
-  body.playing .player-wrap{border-radius:0;border:0;flex:none;
-    width:min(100vw,177.78vh);aspect-ratio:16/9;max-height:100vh}
-  .now-chip{position:absolute;top:14px;left:14px;z-index:5;background:rgba(255,255,255,.10);
-    backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:9px 14px;max-width:46%}
-  .now-chip small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:700}
-  .now-chip b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-  .qr-mini{position:absolute;bottom:140px;left:10px;z-index:5;display:flex;flex-direction:column;
-    align-items:center;gap:3px;width:84px;box-sizing:border-box;
-    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);
-    border-radius:10px;padding:5px;color:var(--text);text-align:center;line-height:1.2;
-    transition:bottom .45s,opacity .45s}
-  body.hide-ui .qr-mini{bottom:10px}
-  .qr-mini .qr-box{padding:3px;border-radius:6px}
-  .qr-mini small{color:rgba(255,255,255,.85);font-size:10px;letter-spacing:.5px}
+  body.playing .player-wrap{border-radius:0;border:0}
   .progress{height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
   .progress i{display:block;height:100%;width:0;background:var(--glow);border-radius:99px;box-shadow:0 0 14px rgba(29,233,182,.7)}
   .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
@@ -154,7 +139,7 @@
   .leave-btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);
     width:38px;height:38px;border-radius:50%;font-size:16px;flex:0 0 auto;line-height:1}
   .name-line{display:flex;align-items:center;gap:8px;margin:9px 2px 0;color:var(--muted);font-size:13px}
-  .name-line input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);
+  .name-line input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);padding-left:2px!important;border-radius:0;
     font:inherit;font-size:14px;font-weight:700;outline:none;padding:4px 0;
     border-bottom:1px dashed rgba(255,255,255,.25)}
   .name-line input::placeholder{color:var(--muted);font-weight:400}
@@ -211,8 +196,6 @@
   .next-up .count{font-size:clamp(44px,7vw,84px);font-weight:800;line-height:1;
     background:var(--glow);-webkit-background-clip:text;background-clip:text;color:transparent}
   .next-up em{color:var(--muted);font-style:normal;font-size:13px}
-  .now-chip span{display:block;color:var(--muted);font-size:12px;margin-top:2px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .remove{border:1px solid var(--line);background:transparent;color:var(--muted);
     border-radius:9px;padding:9px 11px;font-size:12px;flex:0 0 auto}
   /* Barra de fila fixa embaixo + painel expansível ao tocar. */
@@ -253,6 +236,114 @@
   .join-box input{padding-left:18px}
   .join-box button{border:0;background:var(--glow);color:#08110d;border-radius:12px;padding:0 20px;font-weight:800}
   .phone-join{height:auto;min-height:100dvh;justify-content:center}
+
+  /* ---------- TV durante a música: vídeo limpo + lateral ---------- */
+  .tv-layout{display:flex;height:100vh;height:100dvh;background:#000}
+  .tv-main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .tv-main .player-wrap{flex:1;min-height:0;border-radius:0;border:0;box-shadow:none}
+  body.playing .stage{align-items:stretch;justify-content:stretch}
+  .tv-sidebar{width:172px;flex:0 0 auto;background:#0b0f1c;border-left:1px solid var(--line);
+    display:none;flex-direction:column;align-items:center;padding:14px 10px;gap:8px;overflow:hidden}
+  body.playing .tv-sidebar{display:flex}
+  .tv-sidebar .qr-box{padding:6px;border-radius:10px}
+  .tv-sidebar small{color:var(--muted);font-size:11px;text-align:center;line-height:1.4;word-break:break-all}
+  .tv-sidebar small b{color:var(--accent)}
+  .reactions-area{position:relative;flex:1;width:100%;min-height:80px;overflow:hidden}
+  .float-emoji{position:absolute;bottom:-40px;pointer-events:none;will-change:transform,opacity;
+    animation:float-up linear forwards}
+  @keyframes float-up{
+    0%{transform:translate(0,0) rotate(0deg);opacity:0}
+    12%{opacity:1}
+    50%{transform:translate(var(--sway,10px),-46vh) rotate(var(--rot,8deg));opacity:.95}
+    100%{transform:translate(calc(var(--sway,10px) * -0.6),-92vh) rotate(calc(var(--rot,8deg) * -1));opacity:0}
+  }
+  .tv-ranking{width:100%;font-size:12.5px;color:var(--muted)}
+  .tv-ranking h3{margin:0 0 6px;font-size:10.5px;letter-spacing:1.6px;color:var(--muted)}
+  .tv-ranking div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;color:var(--text)}
+  .tv-ranking b{color:#fbbf24}
+  .tv-footer{display:none;justify-content:space-between;gap:16px;align-items:center;
+    background:#0b0f1c;border-top:1px solid var(--line);padding:11px 18px;font-size:16px}
+  body.playing .tv-footer{display:flex}
+  .tv-footer .who b{color:var(--accent)}
+  .tv-footer .tv-song{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vote-tv{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;gap:10px;padding:24px;
+    background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),
+      radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),rgba(8,10,18,.96)}
+  .vote-tv small{color:var(--muted);letter-spacing:3px;font-weight:800;font-size:13px}
+  .vote-tv b{font-size:clamp(30px,5vw,56px);line-height:1.1}
+  .vote-tv .stars-tv{font-size:clamp(34px,5vw,58px);color:#fbbf24;letter-spacing:6px}
+  .vote-tv span{color:var(--muted);font-size:clamp(15px,2.2vw,22px)}
+  .vote-tv .count{font-size:clamp(36px,6vw,72px);font-weight:800;line-height:1;
+    background:var(--glow);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .idle-ranking{margin-top:14px}
+  /* ---------- Celular: festa / pedir / configuração / votação ---------- */
+  .phone-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .phone-scroll::-webkit-scrollbar{display:none}
+  .now-card{margin-top:14px;border:1px solid rgba(29,233,182,.45);background:rgba(29,233,182,.10);
+    border-radius:18px;padding:14px}
+  .now-card small{display:block;color:var(--muted);font-size:10.5px;letter-spacing:2px;font-weight:800}
+  .now-card b{display:block;font-size:18px;margin-top:4px}
+  .now-card span{color:var(--muted);font-size:13.5px}
+  .creator-badge{margin-top:12px;text-align:center;font-weight:800;font-size:13.5px;color:#fde68a;
+    border:1px solid rgba(251,191,36,.55);border-radius:99px;padding:10px 14px;
+    background:linear-gradient(90deg,rgba(251,191,36,.18),rgba(224,64,251,.18))}
+  .guest-note{margin-top:12px;text-align:center;color:var(--muted);font-size:13px}
+  .host-controls{display:flex;gap:14px;justify-content:center;align-items:center;margin:16px 0 4px}
+  .host-controls button{width:58px;height:58px;border-radius:50%;border:1px solid var(--line);
+    background:rgba(255,255,255,.08);color:var(--text);font-size:20px}
+  .host-controls button.main{width:72px;height:72px;background:var(--glow);color:#08110d;
+    border-color:transparent;font-size:24px;box-shadow:0 0 26px rgba(29,233,182,.45)}
+  .host-label{text-align:center;color:var(--muted);font-size:11px;letter-spacing:1.6px;font-weight:700}
+  .reaction-row{display:flex;gap:9px;margin-top:16px}
+  .reaction-row button{flex:1;font-size:27px;padding:12px 0;border-radius:16px;
+    border:1px solid var(--line);background:rgba(255,255,255,.08)}
+  .reaction-row button:active{transform:scale(.93)}
+  .pedir-btn{flex:0 0 auto;margin-top:12px;border:0;border-radius:99px;padding:17px;
+    background:var(--glow);color:#08110d;font-size:18px;font-weight:900;width:100%;
+    box-shadow:0 10px 28px rgba(29,233,182,.35)}
+  .config-btn{margin-top:10px;width:100%;border:1px solid var(--line);background:rgba(255,255,255,.07);
+    color:var(--text);border-radius:99px;padding:14px;font-size:15.5px;font-weight:800}
+  .back-btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);
+    border-radius:99px;padding:9px 15px;font-size:14px;font-weight:700;flex:0 0 auto}
+  .cfg-title{font-size:26px;font-weight:900;margin:18px 0 4px}
+  .cfg-section{color:var(--muted);font-size:11.5px;letter-spacing:1.8px;font-weight:800;margin:20px 2px 10px}
+  .cfg-card{display:flex;gap:13px;align-items:flex-start;width:100%;text-align:left;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);
+    border-radius:18px;padding:16px;margin-top:10px}
+  .cfg-card.on{border-color:var(--accent);background:rgba(29,233,182,.10)}
+  .cfg-card .radio{flex:0 0 auto;width:24px;height:24px;border-radius:50%;margin-top:3px;
+    border:3px solid var(--muted);position:relative}
+  .cfg-card.on .radio{border-color:var(--accent)}
+  .cfg-card.on .radio::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--accent)}
+  .cfg-card b{font-size:18px}
+  .cfg-card .rec{background:var(--accent);color:#04241c;border-radius:99px;padding:2px 10px;
+    font-size:11.5px;font-weight:800;margin-left:8px;vertical-align:2px}
+  .cfg-card p{margin:5px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+  .cfg-toggle{align-items:center}
+  .cfg-toggle .txt{flex:1;min-width:0}
+  .switch{flex:0 0 auto;width:64px;height:36px;border-radius:99px;border:0;position:relative;
+    background:rgba(255,255,255,.18);transition:.2s}
+  .switch::after{content:'';position:absolute;top:4px;left:4px;width:28px;height:28px;
+    border-radius:50%;background:#fff;transition:.2s}
+  .switch.on{background:var(--accent);box-shadow:0 0 18px rgba(29,233,182,.5)}
+  .switch.on::after{left:32px}
+  .vote-modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    background:rgba(4,6,12,.82);backdrop-filter:blur(8px);padding:20px}
+  .vote-box{width:min(430px,100%);background:#0d1420;border:1px solid rgba(224,64,251,.5);
+    border-radius:24px;padding:24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .vote-box small{color:var(--muted);letter-spacing:2.5px;font-weight:800;font-size:11px}
+  .vote-box h2{margin:8px 0 4px;font-size:27px;line-height:1.2}
+  .vote-box p{color:var(--muted);margin:0 0 8px;font-size:14.5px}
+  .vote-stars{display:flex;justify-content:center;gap:2px;margin:10px 0 16px}
+  .vote-stars button{border:0;background:transparent;font-size:46px;line-height:1;padding:4px;
+    color:rgba(255,255,255,.25)}
+  .vote-stars button.on{color:#fbbf24;text-shadow:0 0 18px rgba(251,191,36,.55)}
+  .vote-send{width:100%;border:0;border-radius:99px;padding:15px;background:var(--accent2);
+    color:#fff;font-size:17px;font-weight:900}
+  .vote-send:disabled{opacity:.45}
+  .vote-count{color:var(--muted);font-size:13px;margin-top:12px}
+
 </style>
 </head>
 <body>
@@ -341,7 +432,13 @@ async function refreshState() {
     phoneErrorShown = false;
     // Sem mudança de estado, não redesenha: antes a lista do celular
     // (87 mil músicas filtradas + 150 cards) era remontada a cada segundo.
-    if (fresh.version === lastVersion && state) return;
+    // Reações não mexem na versão: a TV flutua as novas mesmo assim.
+    if (fresh.version === lastVersion && state) {
+      if (!isPhone) spawnReactions(fresh.reactions || []);
+      state.reactions = fresh.reactions;
+      state.reactionSeq = fresh.reactionSeq;
+      return;
+    }
     state = fresh;
     lastVersion = fresh.version;
   } catch (e) {
@@ -379,6 +476,7 @@ async function control(action, extra = {}) {
       method: 'POST',
       body: JSON.stringify({
         action,
+        source: isPhone ? 'phone' : 'tv',
         singerId: localStorage.getItem('palco-id') || '',
         ...extra,
       }),
@@ -458,6 +556,11 @@ function startCountdown(cur) {
   document.getElementById('next-up-name').textContent = cur.name || 'Próximo cantor';
   document.getElementById('next-up-song').textContent =
     `${cur.song.title} — ${cur.song.artist}`;
+  const res = state?.lastVoteResult;
+  document.getElementById('next-up-result').textContent =
+    res && res.average != null && Date.now() - res.at < 60000
+      ? `⭐ ${res.name} tirou ${String(res.average).replace('.', ',')} (${res.votes} ${res.votes === 1 ? 'voto' : 'votos'})`
+      : '';
   box.classList.remove('hidden');
   const fim = Date.now() + NEXT_UP_SEC * 1000;
   const tick = () => {
@@ -478,62 +581,82 @@ function finishCountdown() {
 function renderTv() {
   app.innerHTML = `
   <main class="tv">
-    <section class="stage">
+   <div class="tv-layout">
+    <section class="tv-main">
       <div class="player-wrap">
         <div id="yt-player"></div>
         <div class="cursor-layer" id="cursor-layer"></div>
-        <div class="idle" id="idle">
-          <div class="idle-head">
-            <div><div class="idle-title">🎤 PALCO LIVRE</div><span>Aguardando o próximo cantor…</span></div>
-            <div class="idle-connected" id="idle-connected"></div>
-          </div>
-          <div class="idle-main">
-            <div class="qr-hero">
-              <div class="qr-box" id="qr-hero"></div>
-              <b>ESCANEIE PARA ENTRAR</b>
-              <span>e escolher a próxima música</span>
-              <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
-              <small>Acesse pelo celular e adicione à fila</small>
-              <small class="qr-address" id="qr-address"></small>
-            </div>
-            <div class="idle-queue card">
-              <h2>PESSOAS NA SALA</h2>
-              <div id="idle-queue"></div>
-            </div>
-          </div>
-          <div class="idle-foot">
-            <span>🎤 Karaokê da galera</span>
-            <span id="idle-foot-center">Fila atual: 0 músicas · Escolha pelo celular para começar</span>
-            <span><span id="idle-foot-right">Sala #····</span> · <button class="link-btn" id="btn-new-room-idle" type="button">＋ Nova sala</button></span>
-          </div>
+        <div class="vote-tv hidden" id="vote-tv">
+          <small>VOTAÇÃO</small>
+          <b id="vote-tv-title"></b>
+          <div class="stars-tv">★★★★★</div>
+          <span id="vote-tv-info"></span>
+          <div class="count" id="vote-tv-count"></div>
+          <span>Vote no seu celular!</span>
         </div>
-        <div class="now-chip hidden" id="now-chip"><small>AGORA CANTANDO</small><b id="now-chip-title"></b><span id="now-chip-next"></span></div>
-        <div class="qr-mini hidden" id="qr-mini"><div class="qr-box" id="qr-mini-box"></div><small id="qr-mini-address"></small></div>
         <div class="next-up hidden" id="next-up">
           <small>PRÓXIMO CANTOR</small>
           <b id="next-up-name"></b>
           <span id="next-up-song"></span>
           <div class="count" id="next-up-count">5</div>
+          <em id="next-up-result"></em>
           <em>Toque ou aperte uma tecla para começar já</em>
         </div>
         <div class="player-foot hidden" id="player-foot">
-      <div>
-        <div class="progress" id="progress"><i id="progress-fill"></i></div>
-        <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
-      </div>
-      <div class="controls">
-        <button id="btn-restart" type="button" title="Reiniciar" aria-label="Reiniciar a música">↺</button>
-        <button id="btn-play" class="main" type="button" title="Tocar/Pausar" aria-label="Tocar ou pausar">▶</button>
-        <button id="btn-next" type="button" title="Próxima" aria-label="Próxima música">⏭</button>
-        <input type="range" id="volume" min="0" max="100" value="90" title="Volume" aria-label="Volume">
-        <button id="btn-full" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
-      </div>
-        </div>
-        <div class="sound-gate hidden" id="sound-gate">
-          <button id="btn-sound" type="button">🔊 Toque em qualquer lugar para ativar o som</button>
+          <div>
+            <div class="progress" id="progress"><i id="progress-fill"></i></div>
+            <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
+          </div>
+          <div class="controls">
+            <button id="btn-restart" type="button" title="Reiniciar" aria-label="Reiniciar a música">↺</button>
+            <button id="btn-play" class="main" type="button" title="Tocar/Pausar" aria-label="Tocar ou pausar">▶</button>
+            <button id="btn-next" type="button" title="Próxima" aria-label="Próxima música">⏭</button>
+            <input type="range" id="volume" min="0" max="100" value="90" title="Volume" aria-label="Volume">
+            <button id="btn-full" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
+          </div>
         </div>
       </div>
+      <footer class="tv-footer" id="tv-footer">
+        <span class="who" id="tv-footer-who"></span>
+        <span class="tv-song" id="tv-footer-song"></span>
+      </footer>
     </section>
+    <aside class="tv-sidebar" id="tv-sidebar">
+      <div class="qr-box" id="qr-side"></div>
+      <small id="qr-side-address"></small>
+      <div class="reactions-area" id="reactions-area" aria-hidden="true"></div>
+      <div class="tv-ranking hidden" id="tv-ranking"></div>
+      <div class="sound-gate hidden" id="sound-gate" style="position:static;pointer-events:auto">
+        <button id="btn-sound" type="button" style="font-size:12.5px;padding:9px 12px">🔊 Ativar o som</button>
+      </div>
+    </aside>
+   </div>
+    <div class="idle" id="idle">
+      <div class="idle-head">
+        <div><div class="idle-title">🎤 PALCO LIVRE</div><span>Aguardando o próximo cantor…</span></div>
+        <div class="idle-connected" id="idle-connected"></div>
+      </div>
+      <div class="idle-main">
+        <div class="qr-hero">
+          <div class="qr-box" id="qr-hero"></div>
+          <b>ESCANEIE PARA ENTRAR</b>
+          <span>e escolher a próxima música</span>
+          <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
+          <small>Acesse pelo celular e adicione à fila</small>
+          <small class="qr-address" id="qr-address"></small>
+        </div>
+        <div class="idle-queue card">
+          <h2>PESSOAS NA SALA</h2>
+          <div id="idle-queue"></div>
+          <div id="idle-ranking" class="idle-ranking"></div>
+        </div>
+      </div>
+      <div class="idle-foot">
+        <span>🎤 Karaokê da galera</span>
+        <span id="idle-foot-center">Fila atual: 0 músicas · Escolha pelo celular para começar</span>
+        <span><span id="idle-foot-right">Sala #····</span> · <button class="link-btn" id="btn-new-room-idle" type="button">＋ Nova sala</button></span>
+      </div>
+    </div>
   </main>`;
 
   document.getElementById('btn-play').onclick = () => {
@@ -686,9 +809,10 @@ function drawQr() {
   document.getElementById('idle-code').textContent = roomCode;
   const addr = document.getElementById('qr-address');
   if (addr) addr.textContent = joinUrl().replace('https://', '');
-  const miniAddr = document.getElementById('qr-mini-address');
-  if (miniAddr) miniAddr.textContent = `sala ${roomCode}`;
-  for (const [id, size] of [['qr-hero', 220], ['qr-mini-box', 68]]) {
+  const sideAddr = document.getElementById('qr-side-address');
+  if (sideAddr) sideAddr.innerHTML =
+    `${esc(joinUrl().replace('https://', ''))}<br>sala <b>#${esc(roomCode)}</b>`;
+  for (const [id, size] of [['qr-hero', 220], ['qr-side', 132]]) {
     const box = document.getElementById(id);
     if (!box) continue;
     if (window.qrcode) {
@@ -737,30 +861,84 @@ function queueHtml(items, withRemove) {
         <span>${esc(item.song?.artist || '')}${item.name ? ` · pedido de ${esc(item.name)}` : ''}${item.mine ? ' · seu pedido' : ''}</span>
         ${item.waitSec != null ? `<span class="wait">⏳ ${fmtEspera(item.waitSec)} até tocar</span>` : ''}
       </div>
-      ${withRemove ? `<button class="remove" data-remove="${item.itemId}" type="button">Remover</button>` : ''}
+      ${withRemove && (item.mine || state?.isController) ? `<button class="remove" data-remove="${item.itemId}" type="button">Remover</button>` : ''}
     </li>`).join('')}</ol>`;
 }
+
+
+/* Reações estilo live: emojis pequeninhos subindo pela barra lateral
+   em posições aleatórias, com balanço e desvanecimento — nunca
+   fileira alinhada, nunca sobre o vídeo. */
+let lastReactionSeq = 0;
+function spawnReactions(reactions) {
+  const area = document.getElementById('reactions-area');
+  if (!area) return;
+  for (const r of reactions) {
+    if (r.seq <= lastReactionSeq) continue;
+    lastReactionSeq = r.seq;
+    const el = document.createElement('span');
+    el.className = 'float-emoji';
+    el.textContent = r.emoji;
+    el.style.left = `${4 + Math.random() * 68}%`;
+    el.style.fontSize = `${19 + Math.random() * 17}px`;
+    el.style.setProperty('--sway', `${(Math.random() * 44 - 22).toFixed(0)}px`);
+    el.style.setProperty('--rot', `${(Math.random() * 26 - 13).toFixed(0)}deg`);
+    el.style.animationDuration = `${3.6 + Math.random() * 2.2}s`;
+    el.addEventListener('animationend', () => el.remove());
+    area.appendChild(el);
+    while (area.children.length > 60) area.firstChild.remove();
+  }
+}
+const MEDALS = ['🥇', '🥈', '🥉'];
+function rankingHtml(ranking, limit = 5) {
+  if (!ranking?.length) return '';
+  return `<h3>🏆 RANKING DA NOITE</h3>` + ranking.slice(0, limit).map((r, i) =>
+    `<div><span>${MEDALS[i] || `${i + 1}.`} ${esc(r.name)}</span><b>${String(r.average).replace('.', ',')} ★</b></div>`).join('');
+}
+let wasVoting = false;
 
 function renderTvDynamic() {
   if (!state) return;
   const cur = state.current;
-  document.getElementById('idle').classList.toggle('hidden', Boolean(cur));
-  document.body.classList.toggle('playing', Boolean(cur));
+  const votando = Boolean(state.voting);
+  const tocando = Boolean(cur) || votando;
+  document.getElementById('idle').classList.toggle('hidden', tocando);
+  document.body.classList.toggle('playing', tocando);
   document.getElementById('player-foot').classList.toggle('hidden', !cur);
-  document.getElementById('now-chip').classList.toggle('hidden', !cur);
-  document.getElementById('qr-mini').classList.toggle('hidden', !cur);
-  if (cur) document.getElementById('now-chip-title').textContent = `${cur.song.title} — ${cur.song.artist}`;
+  // Rodapé fora do vídeo: quem canta + música. Nada sobreposto.
   const prox = state.queue[0];
-  document.getElementById('now-chip-next').textContent = prox
-    ? `A seguir: ${prox.song.title} — ${prox.song.artist}${prox.name ? ` (${prox.name})` : ''}`
+  document.getElementById('tv-footer-who').innerHTML = cur
+    ? `🎙️ <b>${esc(cur.name || 'Alguém')}</b> cantando`
+    : votando ? '⭐ Votação aberta' : '';
+  document.getElementById('tv-footer-song').textContent = cur
+    ? `${cur.song.title} · ${cur.song.artist}${prox ? `  ·  a seguir: ${prox.song.title}${prox.name ? ` (${prox.name})` : ''}` : ''}`
     : '';
   document.getElementById('btn-play').textContent = state.playing ? '❚❚' : '▶';
+  // Votação na TV entre músicas.
+  const voteBox = document.getElementById('vote-tv');
+  voteBox.classList.toggle('hidden', !votando);
+  if (votando) {
+    document.getElementById('vote-tv-title').textContent =
+      `Como o ${state.voting.name} se saiu?`;
+    document.getElementById('vote-tv-info').textContent =
+      `${state.voting.song ? `${state.voting.song.title} · ${state.voting.song.artist} · ` : ''}` +
+      `${state.voting.voteCount} de ${state.voting.eligibleCount} votos`;
+    tickVoteTv();
+  }
+  // Ranking na lateral (durante) e na tela inicial (entre/fim).
+  const rankSide = document.getElementById('tv-ranking');
+  rankSide.innerHTML = rankingHtml(state.ranking, 3);
+  rankSide.classList.toggle('hidden', !state.ranking?.length);
+  const idleRank = document.getElementById('idle-ranking');
+  if (idleRank) idleRank.innerHTML = state.ranking?.length
+    ? `<div class="tv-ranking">${rankingHtml(state.ranking)}</div>` : '';
+  spawnReactions(state.reactions || []);
   const pessoas = state.members || [];
   const iq = document.getElementById('idle-queue');
   if (iq) iq.innerHTML = pessoas.length
     ? `<ol class="queue-list">${pessoas.map((m) => `
         <li><span class="avatar">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>
-        <div class="q-info"><b>${esc(m.name)}</b><span>na sala · pelo celular</span></div>
+        <div class="q-info"><b>${esc(m.name)}${m.isCreator ? ' 👑' : ''}</b><span>na sala · pelo celular</span></div>
         <span class="dot-on"></span></li>`).join('')}</ol>`
     : '<p class="empty">Ninguém entrou ainda. Escaneie o QR code para ser a primeira pessoa na sala.</p>';
   const conn = document.getElementById('idle-connected');
@@ -772,6 +950,11 @@ function renderTvDynamic() {
   const fr = document.getElementById('idle-foot-right');
   if (fr) fr.textContent = `Sala #${roomCode}`;
   syncPlayer();
+}
+function tickVoteTv() {
+  if (!state?.voting) return;
+  const el = document.getElementById('vote-tv-count');
+  if (el) el.textContent = Math.max(0, Math.ceil((state.voting.endsAt - Date.now()) / 1000));
 }
 
 function ensurePlayer(videoId) {
@@ -853,8 +1036,9 @@ function syncPlayer() {
   if (!cur) {
     appliedItemId = null;
     naturalEnd = false;
+    wasVoting = Boolean(state.voting);
     cancelCountdown();
-    gate.classList.add('hidden');
+    gate.classList.toggle('hidden', soundOn || !state.voting);
     if (playerReady) player.stopVideo();
     return;
   }
@@ -867,8 +1051,9 @@ function syncPlayer() {
     // Fim natural da anterior: anuncia o próximo cantor com contagem
     // curta antes de carregar o vídeo. Primeira música, "próxima"
     // manual e pulo por erro entram direto, sem contagem.
-    if (tinhaAnterior && naturalEnd) {
+    if ((tinhaAnterior && naturalEnd) || wasVoting) {
       naturalEnd = false;
+      wasVoting = false;
       if (playerReady) player.stopVideo();
       startCountdown(cur);
     } else {
@@ -915,6 +1100,8 @@ function reportProgress() {
 }
 
 function updateProgress() {
+  tickVoteTv();
+  if (state?.voting && Date.now() >= state.voting.endsAt) refreshState();
   reportProgress();
   if (!state?.current) {
     document.getElementById('progress-fill').style.width = '0';
@@ -935,6 +1122,9 @@ let filterStyle = 'Todos', query = '';
 let viewMode = 'catalogo'; // catalogo | favoritos | historico
 let searchResults = [], searchTotal = 0, searchSeq = 0, searchLoading = false;
 let queueOpen = false; // painel da fila (barra fixa embaixo) aberto?
+let phoneView = 'festa'; // festa | buscar | config
+let cfgDraft = null; // configurações em edição na tela própria
+let voteStars = 0; // estrelas escolhidas na votação aberta
 
 async function fetchSearch() {
   const seq = ++searchSeq;
@@ -954,6 +1144,11 @@ async function fetchSearch() {
 }
 
 function renderPhone() {
+  if (phoneView === 'config') return renderPhoneConfig();
+  if (phoneView === 'buscar') return renderPhoneBuscar();
+  return renderPhoneFesta();
+}
+function renderPhoneBuscar() {
   const styles = catalogStyles;
   const chipOn = (v) => (viewMode === 'catalogo' && filterStyle === v) ||
     (v === 'favoritos' && viewMode === 'favoritos') ||
@@ -961,9 +1156,9 @@ function renderPhone() {
   app.innerHTML = `
   <main class="phone">
     <header class="phone-top">
-      <span class="logo">🎤 Palco <em>Livre</em></span>
+      <button class="back-btn" id="btn-back-festa" type="button">← Festa</button>
+      <span class="logo">＋ Pedir <em>música</em></span>
       <span class="room-pill-btn" title="Você está conectado nesta sala"><i></i>SALA <b>#${esc(roomCode)}</b></span>
-      <button class="leave-btn" id="btn-leave" type="button" title="Sair da sala" aria-label="Sair da sala">⎋</button>
     </header>
     <div class="name-line">
       <span aria-hidden="true">🎙️</span>
@@ -996,7 +1191,9 @@ function renderPhone() {
     </section>
   </main>`;
 
-  document.getElementById('btn-leave').onclick = () => { location.search = '?sala='; };
+  document.getElementById('btn-back-festa').onclick = () => {
+    phoneView = 'festa'; renderPhone();
+  };
   document.getElementById('name').oninput = (e) =>
     localStorage.setItem('palco-nome', e.target.value.trim());
   let buscaTimer;
@@ -1130,6 +1327,285 @@ async function cliqueNaLista(e) {
 }
 
 
+
+/* Tela da festa no celular: quem canta, reações, fila e pedir música.
+   Controles e configurações só de quem criou a sala (ou está com o
+   controle na ausência dele) — o servidor impõe, não é só esconder. */
+function renderPhoneFesta() {
+  app.innerHTML = `
+  <main class="phone">
+    <header class="phone-top">
+      <span class="logo">🎤 Palco <em>Livre</em></span>
+      <span class="room-pill-btn" title="Você está conectado nesta sala"><i></i>SALA <b>#${esc(roomCode)}</b></span>
+      <button class="leave-btn" id="btn-leave" type="button" title="Sair da sala" aria-label="Sair da sala">⎋</button>
+    </header>
+    <div id="festa-dynamic" class="phone-scroll"></div>
+    <button class="pedir-btn" id="btn-pedir" type="button">＋ Pedir música</button>
+  </main>`;
+  document.getElementById('btn-leave').onclick = async () => {
+    try {
+      await api(`/api/rooms/${roomCode}/presence`, {
+        method: 'POST',
+        body: JSON.stringify({ id: localStorage.getItem('palco-id') || '', leave: true }),
+      });
+    } catch { /* sair mesmo se a rede falhar */ }
+    location.search = '?sala=';
+  };
+  document.getElementById('btn-pedir').onclick = () => {
+    phoneView = 'buscar';
+    renderPhone();
+    fetchSearch();
+  };
+  renderFestaDynamic();
+  renderVoteModal();
+}
+
+function renderFestaDynamic() {
+  const box = document.getElementById('festa-dynamic');
+  if (!box || !state) return;
+  const rolagem = box.scrollTop;
+  const cur = state.current;
+  const nome = localStorage.getItem('palco-nome') || '';
+  const souCriador = state.isCreator;
+  const comControle = state.isController;
+  const filaNota = state.settings?.queueMode === 'order'
+    ? 'Ordem colocada: canta na ordem em que pediu.'
+    : 'Fila inteligente: reveza pra todo mundo cantar.';
+  box.innerHTML = `
+    ${souCriador ? `<div class="creator-badge">👑 Você criou a sala · controle com você
+      <button class="leave-btn" id="btn-config" type="button" title="Configurações da festa"
+        aria-label="Configurações da festa" style="margin-left:10px;vertical-align:middle">⚙️</button></div>`
+      : comControle ? `<div class="creator-badge">👑 ${esc(state.creatorName || 'Quem criou')} saiu · controle com você por enquanto
+      <button class="leave-btn" id="btn-config" type="button" title="Configurações da festa"
+        aria-label="Configurações da festa" style="margin-left:10px;vertical-align:middle">⚙️</button></div>`
+      : `<p class="guest-note">👑 Controles com ${esc(state.controllerName || state.creatorName || 'quem criou a sala')}</p>`}
+    <div class="name-line">
+      <span aria-hidden="true">🎙️</span>
+      <input type="text" id="name" maxlength="30" aria-label="Seu nome na festa"
+        placeholder="${souCriador ? 'Seu nome (aparece na TV e na fila)' : 'Seu nome na fila'}"
+        value="${esc(nome)}">
+    </div>
+    ${souCriador && !nome ? '<p class="guest-note" style="text-align:left;margin:6px 2px 0">Coloca seu nome aí em cima — é ele que aparece na TV e na fila. 👆</p>' : ''}
+    <div class="now-card">
+      <small>${cur?.mine ? '🎤 É A SUA VEZ' : cur ? '🎙️ AGORA CANTANDO' : state.voting ? '⭐ VOTAÇÃO' : '🎤 PALCO LIVRE'}</small>
+      <b>${cur ? `${esc(cur.song.title)} — ${esc(cur.song.artist)}`
+        : state.voting ? `Como o ${esc(state.voting.name)} se saiu?`
+        : 'Nada tocando ainda'}</b>
+      <span>${cur ? (cur.name ? `${esc(cur.name)} cantando` : 'pedido sem nome')
+        : state.voting ? 'Vote no celular de quem assistiu'
+        : 'Peça uma música para começar a festa'}</span>
+    </div>
+    ${comControle ? `
+    <div class="host-controls">
+      <button id="host-restart" type="button" aria-label="Reiniciar a música">↺</button>
+      <button id="host-play" class="main" type="button" aria-label="${state.playing ? 'Pausar' : 'Tocar'}">${state.playing ? '❚❚' : '▶'}</button>
+      <button id="host-next" type="button" aria-label="Próxima música">⏭</button>
+    </div>
+    <div class="host-label">CONTROLES DA FESTA · SÓ VOCÊ</div>` : ''}
+    ${state.settings?.reactions !== false ? `
+    <div class="reaction-row" id="reaction-row">
+      ${['👏', '😄', '❤️', '🙉'].map((e) =>
+        `<button type="button" data-emoji="${e}" aria-label="Mandar ${e}">${e}</button>`).join('')}
+    </div>` : ''}
+    <div class="list-label">A seguir na fila</div>
+    <p class="queue-note">${filaNota}</p>
+    <div id="my-turn"></div>
+    <div id="phone-queue"></div>
+    ${state.ranking?.length ? `<div class="list-label">🏆 Ranking da noite</div>
+      <div class="tv-ranking">${rankingHtml(state.ranking)}</div>` : ''}
+  `;
+  box.scrollTop = rolagem;
+  const nameInput = document.getElementById('name');
+  nameInput.oninput = (e) => {
+    localStorage.setItem('palco-nome', e.target.value.trim());
+    // Nome do criador (e de todo mundo) aparece na TV e na fila:
+    // atualiza a presença na hora, sem esperar o ciclo de 5s.
+    clearTimeout(nameInput._t);
+    nameInput._t = setTimeout(() => {
+      api(`/api/rooms/${roomCode}/presence`, {
+        method: 'POST',
+        body: JSON.stringify({
+          id: localStorage.getItem('palco-id') || '',
+          name: localStorage.getItem('palco-nome') || '',
+        }),
+      }).then((st) => { state = st; lastVersion = st.version; }).catch(() => {});
+    }, 600);
+  };
+  const btnConfig = document.getElementById('btn-config');
+  if (btnConfig) btnConfig.onclick = () => {
+    cfgDraft = { ...(state.settings || {}) };
+    phoneView = 'config';
+    renderPhone();
+  };
+  if (comControle) {
+    document.getElementById('host-play').onclick = () => {
+      if (!state.current && !state.voting) return toast('A fila está vazia. Peça uma música.');
+      control(state.playing ? 'pause' : 'play');
+    };
+    document.getElementById('host-restart').onclick = () => {
+      if (!state.current) return toast('Nada tocando para reiniciar.');
+      control('restart');
+    };
+    document.getElementById('host-next').onclick = () => {
+      if (!state.current && !state.voting) return toast('A fila está vazia.');
+      control('next');
+    };
+  }
+  const row = document.getElementById('reaction-row');
+  if (row) row.onclick = async (e) => {
+    const emoji = e.target.dataset.emoji;
+    if (!emoji) return;
+    try {
+      await api(`/api/rooms/${roomCode}/reactions`, {
+        method: 'POST',
+        body: JSON.stringify({ id: localStorage.getItem('palco-id') || '', emoji }),
+      });
+    } catch (err) { toast(err.message); }
+  };
+  renderPhoneQueue();
+}
+
+/* Tela própria de configurações da festa (mock celular-configuracao):
+   só quem criou a sala / está com o controle. Salvar aplica no
+   servidor; voltar sem mudar descarta o rascunho. */
+function renderPhoneConfig() {
+  if (!cfgDraft) cfgDraft = { ...(state?.settings || {}) };
+  const d = cfgDraft;
+  const toggle = (key, titulo, desc) => `
+    <div class="cfg-card cfg-toggle">
+      <div class="txt"><b>${titulo}</b><p>${desc}</p></div>
+      <button type="button" class="switch${d[key] ? ' on' : ''}" data-toggle="${key}"
+        role="switch" aria-checked="${Boolean(d[key])}" aria-label="${titulo}"></button>
+    </div>`;
+  app.innerHTML = `
+  <main class="phone">
+    <header class="phone-top">
+      <span class="logo">🎤 PALCO <em>LIVRE</em></span>
+      <span class="room-pill-btn"><i></i>SALA <b>#${esc(roomCode)}</b></span>
+    </header>
+    <div class="phone-scroll">
+      <div class="cfg-title">⚙️ Configurações da festa</div>
+      <div class="creator-badge">👑 Só quem criou a sala mexe aqui</div>
+      <div class="cfg-section">🎵 FILA — QUEM CANTA DEPOIS?</div>
+      <button type="button" class="cfg-card${d.queueMode === 'smart' ? ' on' : ''}" data-queue-mode="smart">
+        <span class="radio"></span>
+        <span><b>Inteligente</b><span class="rec">recomendado</span>
+        <p>Reveza pra todo mundo cantar — ninguém monopoliza o microfone.</p></span>
+      </button>
+      <button type="button" class="cfg-card${d.queueMode === 'order' ? ' on' : ''}" data-queue-mode="order">
+        <span class="radio"></span>
+        <span><b>Ordem colocada</b>
+        <p>Canta na ordem em que pediu a música.</p></span>
+      </button>
+      ${toggle('voting', '⭐ Votação no fim da música',
+        'A festa dá estrelas pra quem cantou. Cantando sozinho, nem aparece.')}
+      ${toggle('ranking', '🏆 Ranking da noite',
+        'Mostra na TV quem está com as melhores notas.')}
+      ${toggle('reactions', '👏 Reações com emojis',
+        '👏 😄 ❤️ 🙉 subindo na TV, igual live.')}
+    </div>
+    <button class="pedir-btn" id="btn-cfg-save" type="button">✓ Salvar e voltar</button>
+    <button class="config-btn" id="btn-cfg-back" type="button" style="border:0;background:transparent;color:var(--muted)">← Voltar sem mudar</button>
+  </main>`;
+  app.querySelectorAll('[data-queue-mode]').forEach((btn) => {
+    btn.onclick = () => { cfgDraft.queueMode = btn.dataset.queueMode; renderPhoneConfig(); };
+  });
+  app.querySelectorAll('[data-toggle]').forEach((btn) => {
+    btn.onclick = () => {
+      const key = btn.dataset.toggle;
+      cfgDraft[key] = !cfgDraft[key];
+      renderPhoneConfig();
+    };
+  });
+  document.getElementById('btn-cfg-back').onclick = () => {
+    cfgDraft = null;
+    phoneView = 'festa';
+    renderPhone();
+  };
+  document.getElementById('btn-cfg-save').onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      state = await api(`/api/rooms/${roomCode}/settings`, {
+        method: 'POST',
+        body: JSON.stringify({
+          singerId: localStorage.getItem('palco-id') || '',
+          ...cfgDraft,
+        }),
+      });
+      lastVersion = state.version;
+      cfgDraft = null;
+      phoneView = 'festa';
+      renderPhone();
+      toast('Configurações salvas ✓');
+    } catch (err) {
+      e.target.disabled = false;
+      toast(err.message);
+    }
+  };
+}
+
+/* Votação no celular dos outros membros: "Como o [nome] se saiu?",
+   5 estrelas, contagem regressiva e próximo cantor. Quem cantou não
+   vota em si; sozinho na sala a votação nem abre (servidor). */
+function renderVoteModal() {
+  let modal = document.getElementById('vote-modal');
+  const v = state?.voting;
+  if (!v || !v.canVote) {
+    if (modal) modal.remove();
+    voteStars = 0;
+    return;
+  }
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'vote-modal';
+    modal.className = 'vote-modal';
+    document.body.appendChild(modal);
+  }
+  const prox = state.queue[0];
+  const jaVotei = v.myVote != null;
+  if (jaVotei) voteStars = v.myVote;
+  modal.innerHTML = `
+    <div class="vote-box">
+      <small>VOTAÇÃO</small>
+      <h2>Como o ${esc(v.name)} se saiu? 🎙️</h2>
+      <p>${v.song ? `${esc(v.song.title)} · ${esc(v.song.artist)}` : ''}</p>
+      <div class="vote-stars" id="vote-stars">
+        ${[1, 2, 3, 4, 5].map((n) =>
+          `<button type="button" data-stars="${n}" class="${n <= voteStars ? 'on' : ''}"
+            aria-label="${n} ${n === 1 ? 'estrela' : 'estrelas'}">★</button>`).join('')}
+      </div>
+      <button class="vote-send" id="btn-vote" type="button" ${voteStars ? '' : 'disabled'}>
+        ${jaVotei ? '✓ Voto registrado — tocar para mudar' : 'Votar'}</button>
+      <div class="vote-count">⏱ Fecha em <b id="vote-count">–</b>s ·
+        ${v.voteCount} de ${v.eligibleCount} votos${prox ? ` · próximo: ${esc(prox.name || prox.song.title)}` : ''}</div>
+    </div>`;
+  tickVoteModal();
+  modal.querySelectorAll('[data-stars]').forEach((btn) => {
+    btn.onclick = () => { voteStars = Number(btn.dataset.stars); renderVoteModal(); };
+  });
+  document.getElementById('btn-vote').onclick = async (e) => {
+    if (!voteStars) return;
+    e.target.disabled = true;
+    try {
+      state = await api(`/api/rooms/${roomCode}/vote`, {
+        method: 'POST',
+        body: JSON.stringify({ id: localStorage.getItem('palco-id') || '', stars: voteStars }),
+      });
+      lastVersion = state.version;
+      renderPhoneDynamic();
+    } catch (err) {
+      e.target.disabled = false;
+      toast(err.message);
+    }
+  };
+}
+function tickVoteModal() {
+  if (!state?.voting) return;
+  const el = document.getElementById('vote-count');
+  if (el) el.textContent = Math.max(0, Math.ceil((state.voting.endsAt - Date.now()) / 1000));
+  if (Date.now() >= state.voting.endsAt) refreshState();
+}
+
 function renderPhoneError(message) {
   app.innerHTML = `
   <main class="phone phone-join">
@@ -1191,9 +1667,6 @@ function renderQueueBarMain() {
         </span>
         <span class="queue-chevron" aria-hidden="true">⌃</span>
       </button>
-      ${cur ? `<button class="bb-btn main" id="bb-play" type="button"
-          aria-label="${state.playing ? 'Pausar' : 'Tocar'}">${state.playing ? '❚❚' : '▶'}</button>
-        <button class="bb-btn" id="bb-next" type="button" aria-label="Próxima música">⏭</button>` : ''}
     </div>`;
   document.getElementById('queue-toggle').onclick = () => {
     queueOpen = !queueOpen;
@@ -1201,10 +1674,6 @@ function renderQueueBarMain() {
     document.getElementById('queue-panel').classList.toggle('hidden', !queueOpen);
     renderQueueBarMain();
   };
-  if (cur) {
-    document.getElementById('bb-play').onclick = () => control(state.playing ? 'pause' : 'play');
-    document.getElementById('bb-next').onclick = () => control('next');
-  }
 }
 
 function renderQueueBar() {
@@ -1213,7 +1682,11 @@ function renderQueueBar() {
 }
 
 function renderPhoneDynamic() {
-  if (!state || !document.getElementById('queue-bar')) return;
+  if (!state) return;
+  renderVoteModal();
+  if (phoneView === 'festa') { renderFestaDynamic(); return; }
+  if (phoneView === 'config') return; // não redesenha no meio da edição
+  if (!document.getElementById('queue-bar')) return;
   renderPhoneQueue();
   renderSongList();
 }
@@ -1322,6 +1795,7 @@ function renderSongList() {
     setInterval(() => { if (!isPhone || !document.hidden) refreshState(); }, 1000);
     // Espera estimada anda mesmo sem mudança de estado.
     if (isPhone) setInterval(() => { if (!document.hidden) renderPhoneQueue(); }, 15000);
+    if (isPhone) setInterval(() => { if (!document.hidden) tickVoteModal(); }, 500);
   } catch (e) {
     app.innerHTML = `<main class="phone"><div class="card"><p class="empty">${esc(e.message)}</p></div></main>`;
   }

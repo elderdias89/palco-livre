@@ -11,8 +11,8 @@ console.log(`ok sintaxe do frontend (${scripts.length} script inline)`);
 // Controles somem 100% e clique de acordar sem ação (pedido do Elder:
 // primeiro clique acorda os botões, o seguinte executa a ação).
 const checks = [
-  [/body\.hide-ui \.player-foot,body\.hide-ui \.now-chip\{opacity:0;/, 'controles somem 100% com UI escondida'],
-  [/body\.hide-ui \.player-foot \*,body\.hide-ui \.now-chip \*\{pointer-events:none!important\}/, 'filhos sem hit test com UI escondida'],
+  [/body\.hide-ui \.player-foot\{opacity:0;/, 'controles somem 100% com UI escondida'],
+  [/body\.hide-ui \.player-foot \*\{pointer-events:none!important\}/, 'filhos sem hit test com UI escondida'],
   [/suprimirClique/, 'supressão do clique de acordar'],
   [/addEventListener\('click'[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?capture: true/, 'click suprimido em capture'],
   [/addEventListener\('pointerdown', acordarSemAcao, \{ capture: true \}\)/, 'pointerdown acorda sem ação'],
@@ -70,3 +70,39 @@ for (const [re, nome] of checksA) {
 
 if (html.includes('🎲')) throw new Error('sorteio 🎲 não pode voltar: sugerir é inclusão');
 console.log('ok sem sorteio 🎲');
+
+// Pacote Karaoque (2026-12-29): TV limpa + lateral, reações live,
+// controles/config só do criador, pedir música, votação e ranking.
+for (const proibido of ['qr-mini', 'now-chip', 'bb-play', 'instagram']) {
+  if (html.toLowerCase().includes(proibido)) {
+    throw new Error(`elemento antigo/proibido ainda presente: ${proibido}`);
+  }
+}
+console.log('ok sem mini-QR sobreposto/now-chip/controle de convidado/Instagram');
+const checksK = [
+  [/class="tv-sidebar"/, 'barra lateral direita na TV'],
+  [/id="reactions-area"/, 'área de reações na lateral'],
+  [/@keyframes float-up/, 'emojis flutuando estilo live'],
+  [/function spawnReactions/, 'TV flutua reações novas'],
+  [/id="tv-footer"/, 'rodapé fora do vídeo'],
+  [/cantando`/, 'rodapé mostra quem canta'],
+  [/＋ Pedir música/, 'botão grande pedir música'],
+  [/id="btn-config"[^>]*⚙️|⚙️<\/button>/, 'engrenagem de configuração do criador'],
+  [/Você criou a sala · controle com você/, 'selo de quem criou a sala'],
+  [/Configurações da festa/, 'tela própria de configurações'],
+  [/Só quem criou a sala mexe aqui/, 'configuração só do criador'],
+  [/Inteligente[\s\S]*?Reveza pra todo mundo cantar/, 'fila inteligente explicada'],
+  [/Ordem colocada[\s\S]*?ordem em que pediu/, 'fila ordem colocada explicada'],
+  [/Votação no fim da música/, 'toggle de votação'],
+  [/Ranking da noite/, 'toggle de ranking'],
+  [/Reações com emojis/, 'toggle de reações'],
+  [/Salvar e voltar/, 'salvar configurações'],
+  [/Voltar sem mudar/, 'voltar sem mudar'],
+  [/Como o \$\{esc\(v\.name\)\} se saiu\?/, 'votação: Como o [nome] se saiu?'],
+  [/data-emoji/, 'botões de reação no celular'],
+  [/Seu nome \(aparece na TV e na fila\)/, 'nome do criador aparece na TV e na fila'],
+];
+for (const [re, nome] of checksK) {
+  if (!re.test(html)) throw new Error(`check pacote 2026-12-29 falhou: ${nome}`);
+  console.log(`ok ${nome}`);
+}

@@ -11,7 +11,7 @@ const server = spawn('node', ['server.js'], {
   env: {
     ...process.env, PORT: String(PORT),
     ERROR_LOG_PATH: errorLogPath, ERROR_LOG_MAX: '3',
-    SUGGESTIONS_PATH: `/tmp/palco-suggestions-test-${PORT}.json`,
+    SUGGESTIONS_PATH: `/tmp/palco-suggestions-test-${PORT}.json`, PALCO_VOTE_MS: '400',
   },
   stdio: 'pipe',
 });
@@ -52,7 +52,7 @@ try {
   assert.equal(st.data.current.videoId, s1.videoId);
   assert.equal(st.data.playing, true);
   st = await post(`/api/rooms/${code}/queue`, { videoId: s2.videoId, name: 'Gui' });
-  st = await post(`/api/rooms/${code}/queue`, { videoId: s3.videoId, name: '' });
+  st = await post(`/api/rooms/${code}/queue`, { videoId: s3.videoId, name: '', singerId: 'cel-dono' });
   assert.equal(st.data.queue.length, 2);
   console.log('ok fila: 1 tocando + 2 aguardando');
 
@@ -62,26 +62,26 @@ try {
   console.log('ok duplicata recusada (409)');
 
   // pause / play / restart
-  st = await post(`/api/rooms/${code}/control`, { action: 'pause' });
+  st = await post(`/api/rooms/${code}/control`, { action: 'pause', source: 'tv' });
   assert.equal(st.data.playing, false);
-  st = await post(`/api/rooms/${code}/control`, { action: 'restart' });
+  st = await post(`/api/rooms/${code}/control`, { action: 'restart', source: 'tv' });
   assert.equal(st.data.playing, true);
   assert.equal(st.data.restartToken, 1);
   console.log('ok pause/play/restart');
 
   // ended com itemId errado não pula; com o certo avança
   const currentItem = st.data.current.itemId;
-  st = await post(`/api/rooms/${code}/control`, { action: 'ended', itemId: 'errado' });
+  st = await post(`/api/rooms/${code}/control`, { action: 'ended', itemId: 'errado', source: 'tv' });
   assert.equal(st.data.current.itemId, currentItem);
-  st = await post(`/api/rooms/${code}/control`, { action: 'ended', itemId: currentItem });
+  st = await post(`/api/rooms/${code}/control`, { action: 'ended', itemId: currentItem, source: 'tv' });
   assert.equal(st.data.current.videoId, s2.videoId);
   console.log('ok fim da música avança uma vez só');
 
   // remover da fila e próxima até esvaziar
   const queuedId = st.data.queue[0].itemId;
-  st = await req(`/api/rooms/${code}/queue/${queuedId}`, { method: 'DELETE' });
+  st = await req(`/api/rooms/${code}/queue/${queuedId}?me=cel-dono`, { method: 'DELETE' });
   assert.equal(st.data.queue.length, 0);
-  st = await post(`/api/rooms/${code}/control`, { action: 'next' });
+  st = await post(`/api/rooms/${code}/control`, { action: 'next', source: 'tv' });
   assert.equal(st.data.current, null);
   assert.equal(st.data.playing, false);
   console.log('ok remover da fila e esvaziar');
@@ -165,14 +165,14 @@ try {
   assert.deepEqual(st2.data.queue.map((i) => i.videoId),
     [b1.videoId, c1.videoId, a2.videoId, a3.videoId],
     'quem ainda não cantou passa na frente da 2ª/3ª da Ana');
-  st2 = await post(`/api/rooms/${code2}/control`, { action: 'next' });
+  st2 = await post(`/api/rooms/${code2}/control`, { action: 'next', source: 'tv' });
   assert.equal(st2.data.current.videoId, b1.videoId);
   st2 = await pedir(b2, 'cel-b', 'Beto');
   assert.deepEqual(st2.data.queue.map((i) => i.videoId),
     [c1.videoId, a2.videoId, b2.videoId, a3.videoId],
     'segunda volta intercala Ana e Beto depois da Cida');
   const a2Item = st2.data.queue.find((i) => i.videoId === a2.videoId).itemId;
-  st2 = await req(`/api/rooms/${code2}/queue/${a2Item}`, { method: 'DELETE' });
+  st2 = await req(`/api/rooms/${code2}/queue/${a2Item}?me=cel-a`, { method: 'DELETE' });
   assert.deepEqual(st2.data.queue.map((i) => i.videoId),
     [c1.videoId, a3.videoId, b2.videoId],
     'remover devolve a vaga: a próxima da Ana sobe de volta');
@@ -200,14 +200,14 @@ try {
 
   // presença entra na lista e mexe na versão uma vez só
   st = await post(`/api/rooms/${code}/presence`, { id: 'cel-1', name: 'Elder' });
-  assert.equal(st.data.members.length, 1);
+  assert.ok(st.data.members.length >= 1); // cel-dono já entrou ao pedir música
   const v1 = st.data.version;
   st = await post(`/api/rooms/${code}/presence`, { id: 'cel-1', name: 'Elder' });
   assert.equal(st.data.version, v1, 'presença repetida não muda a versão');
   console.log('ok presença + versão estável');
 
   // ação desconhecida e música fora do catálogo
-  assert.equal((await post(`/api/rooms/${code}/control`, { action: 'explodir' })).status, 400);
+  assert.equal((await post(`/api/rooms/${code}/control`, { action: 'explodir', source: 'tv' })).status, 400);
   assert.equal((await post(`/api/rooms/${code}/queue`, { videoId: 'nao-existe', name: '' })).status, 400);
   console.log('ok validações de entrada');
 
@@ -253,6 +253,99 @@ try {
   log = await req('/api/error-log');
   assert.equal(log.data.total, 0, 'log zerado após limpeza');
   console.log('ok log de erros: agrega + teto + limpeza protegida');
+
+
+  // ===== pacote 2026-12-29: papéis, config, reações, votação =====
+  const room3 = await post('/api/rooms', {});
+  const code3 = room3.data.code;
+  // primeiro celular que entra vira criador (com nome)
+  let st3 = await post(`/api/rooms/${code3}/presence`, { id: 'dono', name: 'Elder' });
+  assert.equal(st3.data.isCreator, true);
+  assert.equal(st3.data.isController, true);
+  assert.equal(st3.data.creatorName, 'Elder');
+  st3 = await post(`/api/rooms/${code3}/presence`, { id: 'gui', name: 'Gui' });
+  assert.equal(st3.data.isCreator, false);
+  assert.equal(st3.data.isController, false);
+  assert.equal(st3.data.members.find((m) => m.name === 'Elder').isCreator, true);
+  const [k1, k2, k3, k4] = catalog.data.songs.slice(20, 24);
+  st3 = await post(`/api/rooms/${code3}/queue`, { videoId: k1.videoId, singerId: 'dono', name: 'Elder' });
+  assert.equal(st3.data.current.name, 'Elder', 'nome do criador na fila/TV');
+  await post(`/api/rooms/${code3}/queue`, { videoId: k2.videoId, singerId: 'gui', name: 'Gui' });
+  // convidado não controla nem configura (servidor impõe)
+  assert.equal((await post(`/api/rooms/${code3}/control`,
+    { action: 'pause', singerId: 'gui' })).status, 403, 'convidado sem controle');
+  assert.equal((await post(`/api/rooms/${code3}/settings`,
+    { singerId: 'gui', queueMode: 'order' })).status, 403, 'convidado sem configuração');
+  st3 = await post(`/api/rooms/${code3}/control`, { action: 'pause', singerId: 'dono' });
+  assert.equal(st3.data.playing, false, 'criador pausa pelo celular');
+  st3 = await post(`/api/rooms/${code3}/control`, { action: 'play', singerId: 'dono' });
+  assert.equal(st3.data.playing, true);
+  // configurações do criador: fila ordem x inteligente
+  await post(`/api/rooms/${code3}/queue`, { videoId: k3.videoId, singerId: 'dono', name: 'Elder' });
+  st3 = await req(`/api/rooms/${code3}/state?me=dono`);
+  assert.deepEqual(st3.data.queue.map((i) => i.videoId), [k2.videoId, k3.videoId],
+    'inteligente: Gui (não cantou) antes da 2ª do Elder');
+  st3 = await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', queueMode: 'order' });
+  assert.equal(st3.data.settings.queueMode, 'order');
+  st3 = await post(`/api/rooms/${code3}/queue`, { videoId: k4.videoId, singerId: 'dono', name: 'Elder' });
+  assert.deepEqual(st3.data.queue.map((i) => i.videoId), [k2.videoId, k3.videoId, k4.videoId],
+    'ordem colocada: ordem de chegada');
+  await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', queueMode: 'smart' });
+  console.log('ok papéis: criador controla/configura, convidado não; fila inteligente x ordem');
+
+  // reações: whitelist + anti-spam + desligar nas configurações
+  const rea = await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '👏' });
+  assert.equal(rea.status, 201);
+  assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '💩' })).status, 400);
+  assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '❤️' })).status, 429,
+    'anti-spam de reações');
+  st3 = await req(`/api/rooms/${code3}/state`);
+  assert.ok(st3.data.reactions.some((r) => r.emoji === '👏'), 'reação no estado p/ TV');
+  await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', reactions: false });
+  assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'dono', emoji: '😄' })).status, 403,
+    'reações desligadas recusam');
+  await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', reactions: true });
+  console.log('ok reações com whitelist, anti-spam e liga/desliga');
+
+  // votação: fim natural abre, cantor não vota em si, ranking agrega
+  const itemK1 = st3.data.current.itemId;
+  st3 = await post(`/api/rooms/${code3}/control`,
+    { action: 'ended', itemId: itemK1, source: 'tv' });
+  assert.ok(st3.data.voting, 'votação abre no fim da música');
+  assert.equal(st3.data.voting.name, 'Elder');
+  assert.equal(st3.data.current, null, 'próxima espera a votação');
+  assert.equal((await post(`/api/rooms/${code3}/vote`, { id: 'dono', stars: 5 })).status, 403,
+    'cantor não vota em si');
+  st3 = await post(`/api/rooms/${code3}/vote`, { id: 'gui', stars: 5 });
+  assert.equal(st3.data.voting, null, 'todos votaram: fecha e avança');
+  assert.equal(st3.data.current.videoId, k2.videoId, 'próxima música entra após votar');
+  assert.equal(st3.data.lastVoteResult.average, 5);
+  assert.deepEqual(st3.data.ranking, [{ name: 'Elder', average: 5, votes: 1 }]);
+  console.log('ok votação + ranking da noite');
+
+  // passagem de controle: criador sai, outro assume; criador volta, reassume
+  st3 = await post(`/api/rooms/${code3}/presence`, { id: 'dono', leave: true });
+  st3 = await req(`/api/rooms/${code3}/state?me=gui`);
+  assert.equal(st3.data.isController, true, 'controle passa para quem ficou');
+  st3 = await post(`/api/rooms/${code3}/presence`, { id: 'dono', name: 'Elder' });
+  assert.equal(st3.data.isController, true, 'criador que volta reassume o controle');
+  st3 = await req(`/api/rooms/${code3}/state?me=gui`);
+  assert.equal(st3.data.isController, false);
+  console.log('ok passagem e retorno do controle');
+
+  // cantor sozinho: sem votação nem ranking; votação desligada idem
+  const room4 = await post('/api/rooms', {});
+  const code4 = room4.data.code;
+  await post(`/api/rooms/${code4}/presence`, { id: 'solo', name: 'Solo' });
+  const [w1, w2] = catalog.data.songs.slice(30, 32);
+  let st4 = await post(`/api/rooms/${code4}/queue`, { videoId: w1.videoId, singerId: 'solo', name: 'Solo' });
+  await post(`/api/rooms/${code4}/queue`, { videoId: w2.videoId, singerId: 'solo', name: 'Solo' });
+  st4 = await post(`/api/rooms/${code4}/control`,
+    { action: 'ended', itemId: st4.data.current.itemId, source: 'tv' });
+  assert.equal(st4.data.voting, null, 'sozinho não abre votação');
+  assert.equal(st4.data.current.videoId, w2.videoId, 'sozinho avança direto');
+  assert.deepEqual(st4.data.ranking, [], 'sozinho sem ranking');
+  console.log('ok cantor sozinho sem votação/ranking');
 
   console.log('\nSmoke test passou.');
 } finally {

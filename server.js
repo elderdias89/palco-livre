@@ -19,7 +19,17 @@
  *   POST /api/rooms/:code/presence {id, name}    -> presença do celular
  *   POST /api/rooms/:code/progress {itemId, remainingSec, durationSec}
  *                                                -> TV informa o andamento
- *   POST /api/rooms/:code/control {action}       -> play | pause | restart | next | ended
+ *   POST /api/rooms/:code/control {action, singerId, source}
+ *                                                -> play | pause | restart | next | ended
+ *   POST /api/rooms/:code/settings {singerId, queueMode, voting}
+ *   POST /api/rooms/:code/reactions {id, emoji}  -> reação 👏😄❤️🙉
+ *   POST /api/rooms/:code/vote {id, stars}       -> voto 1..5 no fim da música
+ *
+ * Papéis (2026-12-29): controles/configurações só de quem criou a sala
+ * (primeiro celular que entra; a TV cria a sala sem celular). Se o
+ * criador desconectar, o controle passa para outro membro presente;
+ * quando ele volta (mesmo id de aparelho), o controle volta para ele.
+ * A TV mantém os controles como reserva (source:'tv').
  *   POST /api/report-error {videoId, code, source} -> TV/guarda oEmbed
  *                                                reporta vídeo que não tocou
  *   GET  /api/error-log                          -> erros agregados por vídeo
@@ -466,6 +476,15 @@ function createRoom() {
     currentRemainingSec: null, // informado pela TV (player) via /progress
     progressAt: 0,
     members: new Map(), // id -> { name, lastSeen } presença dos celulares
+    creatorId: null, // primeiro celular que entrou na sala
+    controllerId: null, // quem está com o controle agora
+    settings: { queueMode: 'smart', voting: true, ranking: true, reactions: true },
+    reactions: [], // {seq, emoji, at} recentes, p/ TV flutuar na lateral
+    reactionSeq: 0,
+    reactionHits: new Map(), // id -> [timestamps] anti-spam
+    voting: null, // votação aberta no fim da música
+    lastVoteResult: null,
+    scores: new Map(), // singerKey -> {name,total,count} ranking da noite
     playing: false,
     restartToken: 0,
     version: 0,
@@ -496,6 +515,10 @@ function singerKeyOf(body, itemId) {
 // (volta, chegada). Recalcular a cada mudança faz remoção devolver a
 // vaga: os pedidos seguintes da mesma pessoa sobem de volta.
 function reorderQueue(room) {
+  if (room.settings.queueMode === 'order') {
+    room.queue.sort((a, b) => a.seq - b.seq);
+    return;
+  }
   const esperando = new Map();
   const comVolta = [...room.queue]
     .sort((a, b) => a.seq - b.seq)
@@ -520,7 +543,97 @@ function startItem(room, item) {
   }
 }
 
+
+const PRESENCE_MS = 20000;
+const VOTE_MS = Math.max(200, Number(process.env.PALCO_VOTE_MS) || 10000);
+const REACTION_EMOJIS = ['👏', '😄', '❤️', '🙉'];
+function presentMembers(room) {
+  const now = Date.now();
+  return [...room.members.entries()]
+    .filter(([, m]) => now - m.lastSeen < PRESENCE_MS)
+    .map(([id, m]) => ({ id, name: m.name, lastSeen: m.lastSeen }));
+}
+// Quem está com o controle: o criador, se presente; senão o substituto
+// atual, se ainda presente; senão outro membro presente (passagem).
+// Criador que volta reassume na hora.
+function resolveController(room) {
+  const present = presentMembers(room);
+  const ids = new Set(present.map((m) => m.id));
+  let next = null;
+  if (room.creatorId && ids.has(room.creatorId)) next = room.creatorId;
+  else if (room.controllerId && ids.has(room.controllerId)) next = room.controllerId;
+  else if (present.length) {
+    next = present[Math.floor(Math.random() * present.length)].id;
+  }
+  if (next !== room.controllerId) {
+    room.controllerId = next;
+    room.version += 1;
+  }
+  return next;
+}
+function rankingOf(room) {
+  if (!room.settings.ranking) return [];
+  return [...room.scores.values()]
+    .map((e) => ({ name: e.name, average: Math.round((e.total / e.count) * 10) / 10, votes: e.count }))
+    .sort((a, b) => b.average - a.average || b.votes - a.votes);
+}
+// Fecha a votação (prazo ou todos votaram): agrega no ranking e
+// avança para a próxima música.
+function closeVoting(room) {
+  const v = room.voting;
+  if (!v) return;
+  room.voting = null;
+  const stars = [...v.votes.values()];
+  const average = stars.length
+    ? Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10
+    : null;
+  if (stars.length) {
+    const entry = room.scores.get(v.singerKey) || { name: v.name, total: 0, count: 0 };
+    entry.name = v.name || entry.name;
+    entry.total += stars.reduce((a, b) => a + b, 0);
+    entry.count += stars.length;
+    room.scores.set(v.singerKey, entry);
+  }
+  room.lastVoteResult = {
+    name: v.name, song: v.song, average, votes: stars.length, at: Date.now(),
+  };
+  startItem(room, room.queue.shift() || null);
+  reorderQueue(room);
+  touch(room);
+}
+function maybeCloseVoting(room) {
+  if (room.voting && Date.now() >= room.voting.endsAt) closeVoting(room);
+}
+// Abre a votação do fim da música, se ligada e houver plateia.
+// Cantor sozinho na sala: nem votação nem ranking.
+function openVoting(room, finished) {
+  if (!room.settings.voting || !finished) return false;
+  const singerId = finished.singerKey.startsWith('id:')
+    ? finished.singerKey.slice(3) : null;
+  const present = presentMembers(room);
+  const eligible = present.filter((m) => m.id !== singerId);
+  if (present.length < 2 || !eligible.length) return false;
+  room.voting = {
+    itemId: finished.itemId,
+    singerKey: finished.singerKey,
+    singerId,
+    name: finished.name || 'quem cantou',
+    song: songsById.has(finished.videoId)
+      ? publicSong(songsById.get(finished.videoId)) : null,
+    endsAt: Date.now() + VOTE_MS,
+    eligible: eligible.map((m) => m.id),
+    votes: new Map(),
+  };
+  room.current = null;
+  room.playing = false;
+  room.currentRemainingSec = null;
+  touch(room);
+  return true;
+}
+
 function publicState(room, meId = '') {
+  maybeCloseVoting(room);
+  resolveController(room);
   const enrich = (item) => (item ? {
     itemId: item.itemId,
     videoId: item.videoId,
@@ -543,20 +656,44 @@ function publicState(room, meId = '') {
     espera += durationByVideoId.get(item.videoId) || AVG_SONG_SEC;
     return entry;
   });
+  const present = presentMembers(room);
+  const nameOf = (id) => room.members.get(id)?.name || null;
+  const v = room.voting;
   return {
     code: room.code,
     current: enrich(room.current),
     queue,
     playing: room.playing,
-    members: [...room.members.values()]
-      .filter((m) => Date.now() - m.lastSeen < 20000)
-      .map((m) => ({ name: m.name })),
+    members: present.map((m) => ({
+      name: m.name,
+      isCreator: m.id === room.creatorId,
+      isController: m.id === room.controllerId,
+    })),
+    settings: { ...room.settings },
+    isCreator: Boolean(meId) && meId === room.creatorId,
+    isController: Boolean(meId) && meId === room.controllerId,
+    creatorName: room.creatorId ? nameOf(room.creatorId) : null,
+    controllerName: room.controllerId ? nameOf(room.controllerId) : null,
+    reactions: room.reactions.filter((r) => Date.now() - r.at < 15000),
+    reactionSeq: room.reactionSeq,
+    voting: v ? {
+      name: v.name,
+      song: v.song,
+      endsAt: v.endsAt,
+      voteCount: v.votes.size,
+      eligibleCount: v.eligible.length,
+      canVote: Boolean(meId) && meId !== v.singerId,
+      myVote: meId && v.votes.has(meId) ? v.votes.get(meId) : null,
+    } : null,
+    lastVoteResult: room.lastVoteResult,
+    ranking: rankingOf(room),
     restartToken: room.restartToken,
     version: room.version,
   };
 }
 
 function advance(room) {
+  if (room.voting) { closeVoting(room); return; }
   startItem(room, room.queue.shift() || null);
   reorderQueue(room);
   touch(room);
@@ -797,7 +934,10 @@ async function handleApi(req, res, url) {
       return sendJson(res, 429, { error: 'Muitas salas criadas agora. Espera um minutinho e tenta de novo.' });
     }
     const room = createRoom();
-    return sendJson(res, 201, publicState(room));
+    const body = await readBody(req).catch(() => ({}));
+    const cid = String(body?.creatorId || '').trim().slice(0, 64);
+    if (cid) { room.creatorId = cid; room.controllerId = cid; }
+    return sendJson(res, 201, publicState(room, cid));
   }
 
   if (parts[1] === 'rooms' && parts[2]) {
@@ -836,12 +976,20 @@ async function handleApi(req, res, url) {
       for (const [mid, m] of room.members) {
         if (now - m.lastSeen >= 20000) { room.members.delete(mid); room.version += 1; }
       }
+      if (body.leave === true) {
+        if (room.members.delete(id)) room.version += 1;
+        room.updatedAt = now;
+        return sendJson(res, 200, publicState(room, id));
+      }
       const existing = room.members.get(id);
       if (!existing && room.members.size >= MAX_MEMBERS) {
         return sendJson(res, 429, { error: 'Sala cheia.' });
       }
       if (!existing || existing.name !== name) room.version += 1;
       room.members.set(id, { name, lastSeen: now });
+      // Primeiro celular que entra cria a festa: vira o criador e
+      // fica com o controle e as configurações.
+      if (!room.creatorId) { room.creatorId = id; room.controllerId = id; room.version += 1; }
       room.updatedAt = now;
       return sendJson(res, 200, publicState(room, id));
     }
@@ -879,7 +1027,14 @@ async function handleApi(req, res, url) {
         singerKey: singerKeyOf(body, itemId),
         seq: ++room.seq,
       };
-      if (!room.current) {
+      const sid = String(body.singerId || '').trim().slice(0, 64);
+      if (sid && !room.creatorId) {
+        room.creatorId = sid; room.controllerId = sid;
+        if (!room.members.has(sid)) {
+          room.members.set(sid, { name: name || 'Convidado', lastSeen: Date.now() });
+        }
+      }
+      if (!room.current && !room.voting) {
         startItem(room, item);
       } else {
         room.queue.push(item);
@@ -890,6 +1045,12 @@ async function handleApi(req, res, url) {
     }
 
     if (req.method === 'DELETE' && parts[3] === 'queue' && parts[4]) {
+      const me = url.searchParams.get('me') || '';
+      resolveController(room);
+      const alvo = room.queue.find((i) => i.itemId === parts[4]);
+      if (alvo && me !== room.controllerId && alvo.singerKey !== `id:${me}`) {
+        return sendJson(res, 403, { error: 'Só quem pediu ou quem criou a sala remove da fila.' });
+      }
       const before = room.queue.length;
       room.queue = room.queue.filter((i) => i.itemId !== parts[4]);
       if (room.queue.length === before) {
@@ -900,8 +1061,88 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, publicState(room, url.searchParams.get('me') || ''));
     }
 
+
+    if (req.method === 'POST' && parts[3] === 'settings') {
+      const body = await readBody(req);
+      resolveController(room);
+      if (!body.singerId || body.singerId !== room.controllerId) {
+        return sendJson(res, 403, { error: 'As configurações são de quem criou a sala.' });
+      }
+      if (body.queueMode !== undefined) {
+        if (!['smart', 'order'].includes(body.queueMode)) {
+          return sendJson(res, 400, { error: 'Modo de fila desconhecido.' });
+        }
+        room.settings.queueMode = body.queueMode;
+        reorderQueue(room);
+      }
+      for (const key of ['voting', 'ranking', 'reactions']) {
+        if (body[key] !== undefined) room.settings[key] = body[key] === true;
+      }
+      if (!room.settings.voting && room.voting) closeVoting(room);
+      touch(room);
+      return sendJson(res, 200, publicState(room, body.singerId));
+    }
+
+    if (req.method === 'POST' && parts[3] === 'reactions') {
+      const body = await readBody(req);
+      if (!room.settings.reactions) {
+        return sendJson(res, 403, { error: 'As reações estão desligadas nesta sala.' });
+      }
+      const emoji = String(body.emoji || '');
+      if (!REACTION_EMOJIS.includes(emoji)) {
+        return sendJson(res, 400, { error: 'Emoji de reação desconhecido.' });
+      }
+      const id = String(body.id || '').slice(0, 64) || 'anon';
+      const now = Date.now();
+      const hits = (room.reactionHits.get(id) || []).filter((t) => now - t < 10000);
+      if (hits.length >= 20 || (hits.length && now - hits[hits.length - 1] < 200)) {
+        return sendJson(res, 429, { error: 'Calma com os emojis 😄' });
+      }
+      hits.push(now);
+      room.reactionHits.set(id, hits);
+      room.reactionSeq += 1;
+      room.reactions.push({ seq: room.reactionSeq, emoji, at: now });
+      room.reactions = room.reactions.filter((r) => now - r.at < 15000).slice(-80);
+      room.updatedAt = now;
+      // Sem bump de versão: reação não redesenha a tela de ninguém;
+      // a TV lê reactionSeq a cada poll e flutua as novas na lateral.
+      return sendJson(res, 201, { ok: true, seq: room.reactionSeq });
+    }
+
+    if (req.method === 'POST' && parts[3] === 'vote') {
+      const body = await readBody(req);
+      maybeCloseVoting(room);
+      if (!room.voting) {
+        return sendJson(res, 409, { error: 'A votação já fechou.' });
+      }
+      const id = String(body.id || '').slice(0, 64);
+      const stars = Number(body.stars);
+      if (!id || !Number.isInteger(stars) || stars < 1 || stars > 5) {
+        return sendJson(res, 400, { error: 'Voto de 1 a 5 estrelas.' });
+      }
+      if (id === room.voting.singerId) {
+        return sendJson(res, 403, { error: 'Quem cantou não vota em si.' });
+      }
+      room.voting.votes.set(id, stars);
+      room.version += 1;
+      room.updatedAt = Date.now();
+      // Todos os elegíveis votaram: fecha e a festa anda.
+      if (room.voting.eligible.every((eid) => room.voting.votes.has(eid))) {
+        closeVoting(room);
+      }
+      return sendJson(res, 200, publicState(room, id));
+    }
+
     if (req.method === 'POST' && parts[3] === 'control') {
       const body = await readBody(req);
+      resolveController(room);
+      const daTv = body.source === 'tv';
+      const comControle = Boolean(body.singerId) && body.singerId === room.controllerId;
+      if (!daTv && !comControle) {
+        return sendJson(res, 403, {
+          error: 'Os controles são de quem criou a sala.',
+        });
+      }
       switch (body.action) {
         case 'play':
           if (room.current) room.playing = true;
@@ -927,7 +1168,12 @@ async function handleApi(req, res, url) {
         case 'ended':
           // Só avança se o fim é da música que a TV diz que terminou
           // (evita pular duas vezes se dois aparelhos avisarem).
-          if (room.current && body.itemId === room.current.itemId) advance(room);
+          // Fim natural abre a votação (se ligada e com plateia);
+          // sem votação, avança direto como antes.
+          if (room.current && body.itemId === room.current.itemId) {
+            const finished = room.current;
+            if (!openVoting(room, finished)) advance(room);
+          }
           return sendJson(res, 200, publicState(room, body.singerId || ''));
         default:
           return sendJson(res, 400, { error: 'Ação desconhecida.' });

@@ -94,3 +94,20 @@ bump da versão em `public/index.html` (`/api/catalog?v=N`).
 
 `render.yaml` pronto para o Render (plano free): repositório no GitHub +
 serviço web apontando para ele, deploy automático a cada push na `main`.
+
+
+## Festa (2026-12-29)
+
+- **TV tocando**: vídeo inteiro à esquerda, sem nada sobreposto; barra
+  lateral direita com QR de entrada e reações 👏😄❤️🙉 flutuando estilo
+  live; rodapé fora do vídeo com quem canta e a música. Controles da TV
+  são reserva e somem 100% após ~3s (primeiro clique só acorda/libera som).
+- **Quem criou a sala** (primeiro celular que entra; coloca o nome, que
+  aparece na TV e na fila) tem os controles (pausar/avançar/reiniciar) e
+  a tela de configurações ⚙️: fila inteligente (rodízio) ou ordem
+  colocada, votação, ranking e reações ligados/desligados. Se o criador
+  desconectar, o controle passa para outro membro; quando ele volta,
+  volta para ele. Convidado vê fila, reações e o botão ＋ Pedir música.
+- **Votação**: no fim da música, os outros membros dão estrelas
+  ("Como o [nome] se saiu?"); ranking da noite na TV. Cantando sozinho,
+  nem votação nem ranking aparecem.

@@ -98,6 +98,17 @@ try {
   const sugestoes = await req('/api/artists?q=a');
   assert.deepEqual(sugestoes.data.artists, [], 'sugestão só com 2+ letras');
   console.log('ok meta + busca no servidor + sugestões');
+  // otimizações: busca repetida idêntica (cache), gzip e ETag/304
+  const buscaRep = await req('/api/search?style=Rock&limit=5');
+  assert.deepEqual(buscaRep.data, busca.data, 'busca repetida devolve o mesmo resultado');
+  const pagina = await fetch(`${base}/`, { headers: { 'accept-encoding': 'gzip' } });
+  assert.equal(pagina.headers.get('content-encoding'), 'gzip', 'página inicial comprimida');
+  const etag = pagina.headers.get('etag');
+  assert.ok(etag, 'página inicial tem ETag');
+  await pagina.arrayBuffer();
+  const revalidada = await fetch(`${base}/`, { headers: { 'if-none-match': etag } });
+  assert.equal(revalidada.status, 304, 'revalidação devolve 304 sem corpo');
+  console.log('ok cache de busca + gzip + ETag/304');
   // sugerir inclusão: registra agregado, lê de volta, limpa só revisão
   const sug1 = await post('/api/suggest-song', { title: 'Música Teste Sugestão', artist: 'Banda Teste', name: 'Elder' });
   assert.equal(sug1.status, 201);

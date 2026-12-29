@@ -1334,15 +1334,18 @@ let phoneView = 'festa'; // festa | buscar | config
 let cfgDraft = null; // configurações em edição na tela própria
 let voteStars = 0; // estrelas escolhidas na votação aberta
 
-async function fetchSearch() {
+async function fetchSearch(mais = false) {
   const seq = ++searchSeq;
   searchLoading = true;
   renderSongList();
   try {
-    const p = new URLSearchParams({ q: query, style: filterStyle, limit: '150' });
+    // 60 por vez (era 150): resposta menor e mais rápida; "Mostrar mais"
+    // busca a próxima página sem perder o acesso ao resto.
+    const p = new URLSearchParams({ q: query, style: filterStyle, limit: '60',
+      offset: String(mais ? searchResults.length : 0) });
     const data = await api(`/api/search?${p}`);
     if (seq !== searchSeq) return; // resposta velha de uma busca anterior
-    searchResults = data.songs;
+    searchResults = mais ? [...searchResults, ...data.songs] : data.songs;
     searchTotal = data.total;
   } catch (e) {
     if (seq === searchSeq) toast(e.message);
@@ -1410,7 +1413,7 @@ function renderPhoneBuscar() {
     clearTimeout(buscaTimer);
     buscaTimer = setTimeout(() => {
       if (viewMode === 'catalogo') fetchSearch(); else renderSongList();
-    }, 200);
+    }, 350); // debounce: menos buscas por digitação, sem parecer lento
   };
   const marcarChips = () => document.querySelectorAll('#chips button').forEach((btn) => {
     const on = btn.dataset.view ? viewMode === btn.dataset.view
@@ -1436,6 +1439,7 @@ function renderPhoneBuscar() {
   document.getElementById('btn-suggest-open').onclick = abrirSugerirInclusao;
   document.getElementById('song-list').onclick = (e) => {
     if (e.target.dataset.suggestOpen) return abrirSugerirInclusao();
+    if (e.target.dataset.mais) return fetchSearch(true);
     cliqueNaLista(e);
   };
   document.getElementById('phone-queue').onclick = async (e) => {
@@ -1960,10 +1964,13 @@ function renderSongList() {
     box.innerHTML = '<p class="empty">Buscando…</p>';
     return;
   }
-  box.innerHTML = (searchTotal > searchResults.length
-    ? `<p class="empty">Mostrando as primeiras ${searchResults.length} — refina a busca para achar a sua.</p>`
-    : '') + (searchResults.length
-    ? searchResults.map((s) => songCard(s, inQueue)).join('')
+  box.innerHTML = (searchResults.length
+    ? searchResults.map((s) => songCard(s, inQueue)).join('') +
+      (searchTotal > searchResults.length
+        ? `<button type="button" class="suggest-link" data-mais="1"
+             style="margin:8px auto 4px;font-size:15px;color:var(--accent)">
+             Mostrar mais (${searchResults.length} de ${searchTotal.toLocaleString('pt-BR')})</button>`
+        : '')
     : `<p class="empty">Nenhuma música encontrada com essa busca.</p>
        <button type="button" class="suggest-link" data-suggest-open="1"
          style="margin:4px auto 0;font-size:14.5px;color:var(--accent)">💡 Não achou? Sugerir essa música</button>`);
@@ -2006,10 +2013,25 @@ function renderSongList() {
         body: JSON.stringify({ id: pid, name: localStorage.getItem('palco-nome') || '' }),
       }).catch(() => {});
       presenca();
-      setInterval(() => { if (!document.hidden) presenca(); }, 5000);
+      setInterval(() => { if (!document.hidden) presenca(); }, 8000);
     }
     await refreshState();
-    setInterval(() => { if (!isPhone || !document.hidden) refreshState(); }, 1000);
+    // Polling adaptativo: TV a cada 1s; celular a cada 2s no ritmo
+    // normal e 700ms quando importa (votação aberta ou música
+    // acabando) — menos carga no servidor sem atrasar a festa.
+    const agendarRefresh = () => {
+      let espera = 1000;
+      if (isPhone) {
+        const restante = state?.queue?.[0]?.waitSec;
+        espera = state?.voting || (state?.current && restante != null && restante < 15)
+          ? 700 : 2000;
+      }
+      setTimeout(async () => {
+        if (!isPhone || !document.hidden) await refreshState();
+        agendarRefresh();
+      }, espera);
+    };
+    agendarRefresh();
     if (!isPhone) setInterval(pollReactions, 250);
     // Espera estimada anda mesmo sem mudança de estado.
     if (isPhone) setInterval(() => { if (!document.hidden) renderPhoneQueue(); }, 15000);

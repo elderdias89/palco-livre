@@ -120,6 +120,25 @@ catalog.songs.forEach((s, idx) => {
     tokenIndex.get(w).push([idx, mascara]);
   }
 });
+// Lista plana p/ varredura rápida, com as letras ordenadas de cada
+// token: o filtro de multiconjunto abaixo descarta quase todos os
+// tokens antes da distância de edição (o gargalo medido em 2026-12-29).
+const tokenList = [...tokenIndex.entries()].map(([token, entradas]) => ({
+  token, entradas, ordenado: [...token].sort().join(''),
+}));
+// Cache LRU pequeno (buscas repetidas entre celulares/salas são o caso
+// comum numa festa). Catálogo é fixo por processo: sem invalidação.
+function lruGet(cache, key) {
+  const v = cache.get(key);
+  if (v !== undefined) { cache.delete(key); cache.set(key, v); }
+  return v;
+}
+function lruSet(cache, key, value, max) {
+  cache.set(key, value);
+  while (cache.size > max) cache.delete(cache.keys().next().value);
+}
+const termoCache = new Map();
+const searchCache = new Map(); // busca -> {body, gzip} prontos // "termo|mascara" -> Map songIdx -> pontos
 // Distância de Damerau-Levenshtein (troca de letras vizinhas conta 1:
 // "megadteh" ~ "megadeth"), com teto: acima do teto devolve teto+1.
 function distanciaEdicao(a, b, teto) {
@@ -146,22 +165,42 @@ function distanciaEdicao(a, b, teto) {
 }
 // Qualidade do casamento termo x token: 0 exato, 1 prefixo (parcial),
 // 2 pedaço no meio, 3/4 erro de digitação (distância 1/2). null = não casa.
-function qualidadeToken(termo, token) {
+function qualidadeToken(termo, token, ordenadoTermo, ordenadoToken) {
   if (token === termo) return 0;
   if (token.startsWith(termo)) return 1;
   if (termo.length >= 2 && token.includes(termo)) return 2;
   if (termo.length < 3 || token.length < 3) return null;
   const teto = termo.length <= 5 ? 1 : 2;
+  if (Math.abs(termo.length - token.length) > teto) return null;
   if (termo.length === 3 && token[0] !== termo[0]) return null;
+  // Filtro barato e seguro: cada edição conserta no máximo 1 letra
+  // sobrando de cada lado (substituição), 1 de um lado (inserir/apagar)
+  // ou 0 (transposição). Se sobram mais que o teto de algum lado, a
+  // distância passa do teto — sem rodar a matriz de edição.
+  if (ordenadoTermo && ordenadoToken) {
+    let i = 0, j = 0, sobraTermo = 0, sobraToken = 0;
+    while (i < ordenadoTermo.length && j < ordenadoToken.length) {
+      if (ordenadoTermo[i] === ordenadoToken[j]) { i++; j++; }
+      else if (ordenadoTermo[i] < ordenadoToken[j]) { sobraTermo++; i++; }
+      else { sobraToken++; j++; }
+      if (sobraTermo > teto || sobraToken > teto) return null;
+    }
+    if (sobraTermo + (ordenadoTermo.length - i) > teto ||
+        sobraToken + (ordenadoToken.length - j) > teto) return null;
+  }
   const d = distanciaEdicao(termo, token, teto);
   return d <= teto ? 2 + d : null;
 }
 // Um termo -> Map songIdx -> pontos (menor = melhor; artista ganha
 // do título no mesmo nível). mascara: 1 só título, 2 só artista, 3 ambos.
 function casarTermo(termo, mascara) {
+  const cacheKey = `${termo}|${mascara}`;
+  const emCache = lruGet(termoCache, cacheKey);
+  if (emCache) return emCache; // quem chama copia antes de mutar
   const achados = new Map();
-  for (const [token, entradas] of tokenIndex) {
-    const q = qualidadeToken(termo, token);
+  const ordenadoTermo = [...termo].sort().join('');
+  for (const { token, entradas, ordenado } of tokenList) {
+    const q = qualidadeToken(termo, token, ordenadoTermo, ordenado);
     if (q === null) continue;
     for (const [idx, m] of entradas) {
       if (!(m & mascara)) continue;
@@ -171,6 +210,8 @@ function casarTermo(termo, mascara) {
       if (!achados.has(idx) || pontos < achados.get(idx)) achados.set(idx, pontos);
     }
   }
+  // Termo genérico ("de", "a") casa dezenas de milhares: não guardar.
+  if (achados.size <= 8000) lruSet(termoCache, cacheKey, achados, 1500);
   return achados;
 }
 // Vários termos: a música precisa casar todos; pontos somam.
@@ -178,7 +219,7 @@ function casarTermos(termos, mascara) {
   let acc = null;
   for (const termo of termos) {
     const achados = casarTermo(termo, mascara);
-    if (acc === null) { acc = achados; continue; }
+    if (acc === null) { acc = new Map(achados); continue; } // cópia: o original pode estar em cache
     for (const [idx, pontos] of acc) {
       if (achados.has(idx)) acc.set(idx, pontos + achados.get(idx));
       else acc.delete(idx);
@@ -203,6 +244,15 @@ function countBy(key) {
   return [...m.entries()].map(([nome, n]) => ({ nome, n }))
     .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
+// Índices por estilo/origem (ordem do catálogo): abrir o celular pede
+// a busca vazia; sem isto ela montava e ordenava as ~88 mil músicas.
+const idxPorEstilo = new Map(), idxPorOrigem = new Map(), idxPorEstiloOrigem = new Map();
+catalog.songs.forEach((s, idx) => {
+  const push = (map, key) => { if (!map.has(key)) map.set(key, []); map.get(key).push(idx); };
+  if (s.style) push(idxPorEstilo, s.style);
+  if (s.origin) push(idxPorOrigem, s.origin);
+  push(idxPorEstiloOrigem, `${s.style || ''}\0${s.origin || ''}`);
+});
 const catalogMeta = {
   total: catalog.songs.length,
   styles: countBy('style'),
@@ -403,10 +453,21 @@ function searchCatalog({ q, artist, origin, style, limit, offset }) {
     }
   }
   const frase = termos.join(' ');
+  if (pontos === null) {
+    // Sem texto: ordem do catálogo, página direto do índice.
+    const lista = style && style !== 'Todos' && origin
+      ? idxPorEstiloOrigem.get(`${style}\0${origin}`) || []
+      : style && style !== 'Todos' ? idxPorEstilo.get(style) || []
+      : origin ? idxPorOrigem.get(origin) || []
+      : null;
+    const total = lista ? lista.length : catalog.songs.length;
+    const pagina = lista
+      ? lista.slice(offset, offset + limit)
+      : catalog.songs.slice(offset, offset + limit).map((_, i) => offset + i);
+    return { total, songs: pagina.map((idx) => publicSong(catalog.songs[idx])) };
+  }
   const hits = [];
-  const candidatos = pontos === null
-    ? catalog.songs.map((s, idx) => [idx, 0])
-    : [...pontos.entries()];
+  const candidatos = [...pontos.entries()];
   for (const [idx, p] of candidatos) {
     const s = catalog.songs[idx];
     if (style && style !== 'Todos' && s.style !== style) continue;
@@ -427,11 +488,36 @@ function searchCatalog({ q, artist, origin, style, limit, offset }) {
     }
     hits.push({ s, rank, idx });
   }
-  hits.sort((a, b) => a.rank - b.rank || a.idx - b.idx);
-  return {
-    total: hits.length,
-    songs: hits.slice(offset, offset + limit).map((h) => publicSong(h.s)),
-  };
+  const cmp = (a, b) => a.rank - b.rank || a.idx - b.idx;
+  const k = offset + limit;
+  let pagina;
+  if (hits.length > k * 4 && k <= 1000) {
+    // Só a página interessa: heap dos k melhores em vez de ordenar tudo
+    // (termo genérico pode casar dezenas de milhares).
+    const heap = [];
+    for (const h of hits) {
+      if (heap.length < k) {
+        heap.push(h);
+        let i = heap.length - 1;
+        while (i > 0) { const pai = (i - 1) >> 1; if (cmp(heap[i], heap[pai]) <= 0) break; [heap[i], heap[pai]] = [heap[pai], heap[i]]; i = pai; }
+      } else if (cmp(h, heap[0]) < 0) {
+        heap[0] = h;
+        let i = 0;
+        for (;;) {
+          const e = 2 * i + 1, d = e + 1;
+          let maior = i;
+          if (e < heap.length && cmp(heap[e], heap[maior]) > 0) maior = e;
+          if (d < heap.length && cmp(heap[d], heap[maior]) > 0) maior = d;
+          if (maior === i) break;
+          [heap[i], heap[maior]] = [heap[maior], heap[i]]; i = maior;
+        }
+      }
+    }
+    pagina = heap.sort(cmp).slice(offset);
+  } else {
+    pagina = hits.sort(cmp).slice(offset, offset + limit);
+  }
+  return { total: hits.length, songs: pagina.map((h) => publicSong(h.s)) };
 }
 
 const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
@@ -729,6 +815,7 @@ function sendJson(res, status, obj) {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
+    Vary: 'Accept-Encoding',
     ...SECURITY_HEADERS,
   });
   res.end(gzip ? zlib.gzipSync(body) : body);
@@ -771,6 +858,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+const staticCache = new Map(); // filePath -> {mtimeMs,size,content,gzip,etag}
 function serveStatic(req, res, urlPath) {
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const filePath = path.join(PUBLIC_DIR, rel);
@@ -778,25 +866,44 @@ function serveStatic(req, res, urlPath) {
     res.writeHead(403);
     return res.end('Forbidden');
   }
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
-      // SPA fallback: qualquer rota desconhecida abre o app.
-      return fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (e2, html) => {
-        if (e2) {
-          res.writeHead(404);
-          return res.end('Not found');
+  const entregar = (fp) => {
+    fs.stat(fp, (err, st) => {
+      if (err || !st.isFile()) {
+        // SPA fallback: qualquer rota desconhecida abre o app.
+        if (fp !== path.join(PUBLIC_DIR, 'index.html')) {
+          return entregar(path.join(PUBLIC_DIR, 'index.html'));
         }
-        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache', ...SECURITY_HEADERS });
-        res.end(html);
-      });
-    }
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
-      ...SECURITY_HEADERS,
+        res.writeHead(404);
+        return res.end('Not found');
+      }
+      let entry = staticCache.get(fp);
+      if (!entry || entry.mtimeMs !== st.mtimeMs || entry.size !== st.size) {
+        const content = fs.readFileSync(fp);
+        entry = {
+          mtimeMs: st.mtimeMs, size: st.size, content,
+          gzip: content.length > 1024 ? zlib.gzipSync(content) : null,
+          etag: `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`,
+        };
+        staticCache.set(fp, entry);
+      }
+      const headers = {
+        'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream',
+        'Cache-Control': 'no-cache', // revalida sempre, mas 304 não baixa o corpo
+        ETag: entry.etag,
+        Vary: 'Accept-Encoding',
+        ...SECURITY_HEADERS,
+      };
+      if (req.headers['if-none-match'] === entry.etag) {
+        res.writeHead(304, headers);
+        return res.end();
+      }
+      const gzip = entry.gzip && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      if (gzip) headers['Content-Encoding'] = 'gzip';
+      res.writeHead(200, headers);
+      res.end(gzip ? entry.gzip : entry.content);
     });
-    res.end(content);
-  });
+  };
+  entregar(filePath);
 }
 
 async function handleApi(req, res, url) {
@@ -820,14 +927,33 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && url.pathname === '/api/search') {
     const limit = Math.min(300, Math.max(1, Number(url.searchParams.get('limit')) || 150));
     const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
-    return sendJson(res, 200, searchCatalog({
+    const params = {
       q: url.searchParams.get('q') || '',
       artist: url.searchParams.get('artist') || '',
       origin: url.searchParams.get('origin') || '',
       style: url.searchParams.get('style') || '',
       limit,
       offset,
-    }));
+    };
+    // Mesma busca de vários celulares/salas: resposta pronta (corpo e
+    // gzip) em cache LRU. Catálogo fixo por processo, sem invalidação.
+    const cacheKey = [norm(params.q), norm(params.artist), params.origin,
+      params.style, limit, offset].join('|');
+    let cached = lruGet(searchCache, cacheKey);
+    if (!cached) {
+      const body = Buffer.from(JSON.stringify(searchCatalog(params)));
+      cached = { body, gzip: body.length > 1024 ? zlib.gzipSync(body) : null };
+      lruSet(searchCache, cacheKey, cached, 300);
+    }
+    const gzip = cached.gzip && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
+      Vary: 'Accept-Encoding',
+      ...SECURITY_HEADERS,
+    });
+    return res.end(gzip ? cached.gzip : cached.body);
   }
 
   if (req.method === 'GET' && url.pathname === '/api/artists') {

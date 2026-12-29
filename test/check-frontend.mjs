@@ -197,3 +197,18 @@ if (/calma com os emojis/i.test(html)) {
   throw new Error('mensagem de trava de emojis ainda presente no frontend');
 }
 console.log('ok sem mensagem de trava de emojis');
+
+// Otimizações de capacidade (2026-12-29): busca menor com "Mostrar
+// mais", debounce maior e polling adaptativo do celular (TV 1s e
+// reações 250ms intactos).
+for (const [re, nome] of [
+  [/limit: '60'/, 'busca do celular pede 60 por vez'],
+  [/data-mais="1"/, 'botão Mostrar mais na lista'],
+  [/fetchSearch\(true\)/, 'Mostrar mais busca a próxima página (offset)'],
+  [/\}, 350\); \/\/ debounce/, 'debounce de digitação 350ms'],
+  [/function agendarRefresh|const agendarRefresh/, 'polling adaptativo do celular'],
+  [/state\?\.voting \|\| \(state\?\.current && restante != null && restante < 15\)\s*\n?\s*\? 700 : 2000/, 'celular rápido na votação/fim da música, 2s no resto'],
+]) {
+  if (!re.test(html)) throw new Error(`check otimização falhou: ${nome}`);
+  console.log(`ok ${nome}`);
+}

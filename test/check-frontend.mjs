@@ -147,6 +147,13 @@ for (const [re, nome] of [
   [/setInterval\(pollReactions, 250\)/, 'TV busca reações a cada 250ms'],
   [/sort\(\(a, b\) => a\.seq - b\.seq\)/, 'TV consome reações em ordem de seq'],
   [/aria-label="Mandar reação: \$\{REACTION_LABELS\[e\]\}">\$\{reactionIcon\(e\)\}/, 'botões do celular com ícone próprio'],
+  // Feição legível pequeninha na TV (fotos do Elder, sala 4031): olhos/boca
+  // escuros e grossos na carinha e no macaquinho, nunca rosto liso.
+  [/stroke="#2A1600" stroke-width="5\.6"/, 'carinha com olhos escuros e grossos'],
+  [/fill="#4A1503" stroke="#2A1600"/, 'carinha com boca escura contrastante'],
+  [/cx="23\.5" cy="30" r="4\.6" fill="#140A02"/, 'macaquinho com olhos grandes e escuros'],
+  [/stroke="#2E1A0C" stroke-width="4" stroke-linecap="round"\/>\n    <g fill="#FFB877"/, 'macaquinho com boca grossa e mãos contrastantes'],
+  [/25 \+ Math\.random\(\) \* 17/, 'reações flutuam em tamanho legível na TV'],
 ]) {
   if (!re.test(html)) throw new Error(`check reações próprias falhou: ${nome}`);
   console.log(`ok ${nome}`);

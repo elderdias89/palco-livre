@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Palco Livre — karaokê da galera</title>
+<title>Palco Livre</title>
 <style>
   :root{
     --bg:#080A12; --panel:rgba(255,255,255,.08); --panel2:rgba(255,255,255,.12);
@@ -84,10 +84,14 @@
     border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:2px}
   .room-pill span{color:var(--accent)}
   .sound-hint{color:var(--muted);font-size:12px;text-align:center;line-height:1.4}
-  .btn-start{margin-top:14px;border:0;border-radius:99px;padding:18px 44px;
-    font-size:clamp(20px,2.6vw,28px);font-weight:900;color:#08110d;background:var(--glow);
-    box-shadow:0 14px 38px rgba(29,233,182,.45);cursor:pointer}
-  .sound-ok{color:var(--accent);font-size:14px;font-weight:700;margin-top:12px}
+  /* Primeira tela da TV, separada do QR (pedido do Elder): só o botão
+     bem grande no meio, sem mais nada em volta. O clique libera o som
+     e só então aparece a tela do QR Code aguardando cantor. */
+  .start-screen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;
+    justify-content:center;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12}
+  .btn-start{border:0;border-radius:99px;padding:clamp(24px,4vh,40px) clamp(52px,7vw,96px);
+    font-size:clamp(34px,5vw,64px);font-weight:900;color:#08110d;background:var(--glow);
+    box-shadow:0 18px 54px rgba(29,233,182,.5);cursor:pointer}
   .hidden{display:none!important}
   .card{background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
   .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
@@ -467,13 +471,82 @@ async function control(action, extra = {}) {
 
 /* ================= TV ================= */
 let player = null, playerReady = false, playerState = -1;
-let appliedItemId = null, appliedRestart = 0, soundOn = false, errorGuard = null;
+let appliedItemId = null, appliedRestart = 0, errorGuard = null;
+// Som já liberado numa visita anterior desta TV: vai direto ao QR /
+// estado atual, sem a tela "Vamos começar" de novo.
+let soundOn = (() => { try { return localStorage.getItem('palco-som-liberado') === '1'; } catch { return false; } })();
 // Sem controle de volume na TV: usa o volume salvo de antes (se houver)
 // ou 90. Ajuste fino é no aparelho/TV.
 function volumeTv() {
   const salvo = localStorage.getItem('palco-volume');
   const v = Number(salvo);
   return salvo !== null && v >= 0 && v <= 100 ? v : 90;
+}
+/* Música ambiente de fundo (aprovada pelo Elder): instrumental leve
+   SINTETIZADO aqui mesmo (WebAudio) — nenhum arquivo baixado ou
+   rehospedado, sem letra. Toca bem baixinho só enquanto não há
+   karaokê tocando (aguardando, depois do Vamos começar); para na
+   hora quando uma música começa e durante votação/contagem.
+   Interruptor "Música ambiente" nas configurações do criador. */
+let ambientCtx = null, ambientGain = null, ambientTimer = null, ambientStep = 0;
+// Progressão suave Am–F–C–G (frequências em Hz), notas longas.
+const AMBIENT_CHORDS = [
+  [220.00, 261.63, 329.63], [174.61, 220.00, 261.63],
+  [196.00, 261.63, 329.63], [196.00, 246.94, 293.66],
+];
+function ambientShouldPlay() {
+  return soundOn && state && state.settings?.ambient !== false &&
+    !state.current && !state.voting && !countdownItemId;
+}
+function ambientNote(freq, at, dur, peak) {
+  const osc = ambientCtx.createOscillator();
+  const g = ambientCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(peak, at + 1.2);
+  g.gain.linearRampToValueAtTime(0, at + dur);
+  osc.connect(g).connect(ambientGain);
+  osc.start(at);
+  osc.stop(at + dur + 0.1);
+}
+function ambientChord() {
+  if (!ambientCtx) return;
+  const chord = AMBIENT_CHORDS[ambientStep % AMBIENT_CHORDS.length];
+  ambientStep += 1;
+  const at = ambientCtx.currentTime + 0.05;
+  for (const f of chord) ambientNote(f, at, 4.6, 0.5);
+  ambientNote(chord[2] * 2, at + 1.1, 2.6, 0.16); // brilho discreto
+}
+function startAmbient() {
+  if (ambientTimer) return;
+  try {
+    if (!ambientCtx) {
+      ambientCtx = new (window.AudioContext || window.webkitAudioContext)();
+      ambientGain = ambientCtx.createGain();
+      ambientGain.gain.value = 0;
+      ambientGain.connect(ambientCtx.destination);
+    }
+    ambientCtx.resume?.();
+    // Volume bem baixo, entrando em fade.
+    ambientGain.gain.cancelScheduledValues(ambientCtx.currentTime);
+    ambientGain.gain.setTargetAtTime(0.035, ambientCtx.currentTime, 0.8);
+    ambientChord();
+    ambientTimer = setInterval(ambientChord, 4000);
+  } catch { /* sem WebAudio: segue sem ambiente */ }
+}
+function stopAmbient() {
+  if (!ambientTimer) return;
+  clearInterval(ambientTimer);
+  ambientTimer = null;
+  if (ambientCtx && ambientGain) {
+    ambientGain.gain.cancelScheduledValues(ambientCtx.currentTime);
+    ambientGain.gain.setTargetAtTime(0, ambientCtx.currentTime, 0.15);
+  }
+}
+function updateAmbient() {
+  if (ambientShouldPlay()) startAmbient();
+  else stopAmbient();
 }
 // Anúncio de próximo cantor entre músicas (fim natural -> próxima).
 const NEXT_UP_SEC = 5;
@@ -503,7 +576,9 @@ function tentarSomAutomatico() {
     if (soundOn) { player.unMute(); return; }
     if (!player.isMuted() && player.getPlayerState() === 1) {
       soundOn = true;
+      try { localStorage.setItem('palco-som-liberado', '1'); } catch {}
       document.getElementById('sound-hint')?.classList.add('hidden');
+      document.getElementById('start-screen')?.classList.add('hidden');
     } else {
       player.mute();
       if (state?.playing) player.playVideo();
@@ -519,6 +594,7 @@ function agendarTentativasSom() {
 }
 
 function loadCurrent(cur) {
+  stopAmbient(); // karaokê começando: ambiente para na hora
   ensurePlayer(cur.videoId);
   if (playerReady) {
     // Trocar de música nunca remuta quem já ativou o som: reaplica
@@ -536,6 +612,7 @@ function loadCurrent(cur) {
 }
 
 function startCountdown(cur) {
+  stopAmbient(); // não compete com votação/próximo cantor
   cancelCountdown();
   countdownItemId = cur.itemId;
   const box = document.getElementById('next-up');
@@ -602,6 +679,9 @@ function renderTv() {
       <div class="sound-hint hidden" id="sound-hint">🔊 Toque na tela<br>para ativar o som</div>
     </aside>
    </div>
+    <div class="start-screen${soundOn ? ' hidden' : ''}" id="start-screen">
+      <button class="btn-start" id="btn-start" type="button">▶ Vamos começar</button>
+    </div>
     <div class="idle" id="idle">
       <div class="idle-head">
         <div><div class="idle-title">🎤 PALCO LIVRE</div><span>Aguardando o próximo cantor…</span></div>
@@ -615,8 +695,6 @@ function renderTv() {
           <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
           <small>Acesse pelo celular e adicione à fila</small>
           <small class="qr-address" id="qr-address"></small>
-          <button class="btn-start" id="btn-start" type="button">▶ Vamos começar</button>
-          <div class="sound-ok hidden" id="sound-ok">🔊 Som ativado</div>
         </div>
         <div class="idle-queue card">
           <h2>PESSOAS NA SALA</h2>
@@ -625,7 +703,6 @@ function renderTv() {
         </div>
       </div>
       <div class="idle-foot">
-        <span>🎤 Karaokê da galera</span>
         <span id="idle-foot-center">Fila atual: 0 músicas · Escolha pelo celular para começar</span>
         <span><span id="idle-foot-right">Sala #····</span> · <button class="link-btn" id="btn-new-room-idle" type="button">＋ Nova sala</button></span>
       </div>
@@ -639,11 +716,12 @@ function renderTv() {
     // depois da primeira ativação, soundOn continuava true e o som
     // nunca voltava. Toda interação reaplica unMute + volume.
     soundOn = true;
+    try { localStorage.setItem('palco-som-liberado', '1'); } catch {}
     document.getElementById('sound-hint')?.classList.add('hidden');
-    // Botão "Vamos começar" some depois do clique que libera o som;
-    // se o som já estava liberado, ele nem volta a aparecer.
-    document.getElementById('btn-start')?.classList.add('hidden');
-    document.getElementById('sound-ok')?.classList.remove('hidden');
+    // A tela "Vamos começar" (separada, só o botão) sai de cena e
+    // aparece a tela do QR Code aguardando cantor.
+    document.getElementById('start-screen')?.classList.add('hidden');
+    updateAmbient();
     if (playerReady) {
       player.unMute();
       player.setVolume(volumeTv());
@@ -824,8 +902,7 @@ function renderTvDynamic() {
   const idleRank = document.getElementById('idle-ranking');
   if (idleRank) idleRank.innerHTML = state.ranking?.length
     ? `<div class="tv-ranking">${rankingHtml(state.ranking)}</div>` : '';
-  document.getElementById('btn-start')?.classList.toggle('hidden', soundOn);
-  document.getElementById('sound-ok')?.classList.toggle('hidden', !soundOn);
+  document.getElementById('start-screen')?.classList.toggle('hidden', soundOn);
   spawnReactions(state.reactions || []);
   const pessoas = state.members || [];
   const iq = document.getElementById('idle-queue');
@@ -843,6 +920,7 @@ function renderTvDynamic() {
   if (fc) fc.textContent = `Fila atual: ${state.queue.length} ${state.queue.length === 1 ? 'música' : 'músicas'} · Escolha pelo celular para começar`;
   const fr = document.getElementById('idle-foot-right');
   if (fr) fr.textContent = `Sala #${roomCode}`;
+  updateAmbient();
   syncPlayer();
 }
 function tickVoteTv() {
@@ -1386,6 +1464,8 @@ function renderPhoneConfig() {
         'Mostra na TV quem está com as melhores notas.')}
       ${toggle('reactions', '👏 Reações com emojis',
         '👏 😄 ❤️ 🙉 subindo na TV, igual live.')}
+      ${toggle('ambient', '🎵 Música ambiente',
+        'Instrumental baixinho na TV enquanto ninguém está cantando. Para quando a música começa.')}
     </div>
     <button class="pedir-btn" id="btn-cfg-save" type="button">✓ Salvar e voltar</button>
     <button class="config-btn" id="btn-cfg-back" type="button" style="border:0;background:transparent;color:var(--muted)">← Voltar sem mudar</button>

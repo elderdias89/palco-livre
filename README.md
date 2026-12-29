@@ -12,8 +12,13 @@ Site: https://palco-livre.onrender.com
 - **TV** (`/`): cria uma sala de 4 números, mostra o QR code grande e quem
   está na sala. Tocando, o vídeo fica inteiro à esquerda, sem nenhum
   botão de reprodução na tela (controle é só no celular de quem criou a
-  sala; na tela inicial, o botão grande **▶ Vamos começar** é o clique
-  que libera o som para a festa inteira e depois some, ficando o QR;
+  sala; a primeira tela da TV é só o botão bem grande **▶ Vamos
+  começar** no meio, sem mais nada em volta — esse clique libera o som
+  para a festa inteira e só então aparece a tela do QR code (se o som
+  já estava liberado nesta TV, vai direto ao QR). Enquanto ninguém
+  canta, toca uma **música ambiente** instrumental sintetizada no
+  próprio navegador (WebAudio, sem arquivo), bem baixinho, parando na
+  hora quando uma música começa;
   durante a música, clique/toque na TV só libera o som). Quando a música
   termina, a TV anuncia o próximo cantor com contagem regressiva de 5s
   (toque/tecla começa já) e a próxima entra sozinha; vídeo que não pode
@@ -109,7 +114,7 @@ serviço web apontando para ele, deploy automático a cada push na `main`.
 - **Quem criou a sala** (primeiro celular que entra; coloca o nome, que
   aparece na TV e na fila) tem os controles (pausar/avançar/reiniciar) e
   a tela de configurações ⚙️: fila inteligente (rodízio) ou ordem
-  colocada, votação, ranking e reações ligados/desligados. Se o criador
+  colocada, votação, ranking, reações e música ambiente ligados/desligados. Se o criador
   desconectar, o controle passa para outro membro; quando ele volta,
   volta para ele. Convidado vê fila, reações e o botão ＋ Pedir música.
 - **Votação**: no fim da música, os outros membros dão estrelas

@@ -305,6 +305,11 @@ try {
   assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'dono', emoji: '😄' })).status, 403,
     'reações desligadas recusam');
   await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', reactions: true });
+  assert.equal(st3.data.settings.ambient, true, 'música ambiente ligada por padrão');
+  st3 = await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', ambient: false });
+  assert.equal(st3.data.settings.ambient, false, 'criador desliga música ambiente');
+  st3 = await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', ambient: true });
+  assert.equal(st3.data.settings.ambient, true, 'criador religa música ambiente');
   console.log('ok reações com whitelist, anti-spam e liga/desliga');
 
   // votação: fim natural abre, cantor não vota em si, ranking agrega

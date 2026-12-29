@@ -478,7 +478,7 @@ function createRoom() {
     members: new Map(), // id -> { name, lastSeen } presença dos celulares
     creatorId: null, // primeiro celular que entrou na sala
     controllerId: null, // quem está com o controle agora
-    settings: { queueMode: 'smart', voting: true, ranking: true, reactions: true },
+    settings: { queueMode: 'smart', voting: true, ranking: true, reactions: true, ambient: true },
     reactions: [], // {seq, emoji, at} recentes, p/ TV flutuar na lateral
     reactionSeq: 0,
     reactionHits: new Map(), // id -> [timestamps] anti-spam
@@ -1075,7 +1075,7 @@ async function handleApi(req, res, url) {
         room.settings.queueMode = body.queueMode;
         reorderQueue(room);
       }
-      for (const key of ['voting', 'ranking', 'reactions']) {
+      for (const key of ['voting', 'ranking', 'reactions', 'ambient']) {
         if (body[key] !== undefined) room.settings[key] = body[key] === true;
       }
       if (!room.settings.voting && room.voting) closeVoting(room);

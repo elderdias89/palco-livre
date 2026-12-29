@@ -27,9 +27,18 @@ const checks = [
   [/if \(soundOn\) \{ player\.unMute\(\); return; \}/, 'tentativa automática não remuta após interação'],
   [/const ativarSom = \(\) => \{\n(?!.*if \(soundOn\) return;)/, 'ativarSom sem early-return que trava mudo'],
   [/id="host-restart"/, 'controles seguem no celular do criador'],
-  [/id="btn-start"[^>]*>▶ Vamos começar</, 'botão grande Vamos começar na tela inicial da TV'],
+  [/id="btn-start"[^>]*>▶ Vamos começar</, 'botão grande Vamos começar'],
   [/getElementById\('btn-start'\)\.onclick = ativarSom/, 'clique em Vamos começar libera o som'],
-  [/btn-start'\)\?\.classList\.toggle\('hidden', soundOn\)/, 'botão some e não volta com som liberado'],
+  [/class="start-screen\$\{soundOn \? ' hidden' : ''\}" id="start-screen"/, 'tela Vamos começar separada, primeira da TV'],
+  [/start-screen'\)\?\.classList\.toggle\('hidden', soundOn\)/, 'tela inicial some com som liberado (direto ao QR)'],
+  [/\.start-screen\{position:fixed;inset:0;z-index:30;display:flex;align-items:center;/, 'só o botão no meio, sem QR junto'],
+  [/palco-som-liberado/, 'som liberado lembrado nesta TV'],
+  [/function updateAmbient\(\)/, 'música ambiente sintetizada (WebAudio, sem arquivo)'],
+  [/state\.settings\?\.ambient !== false/, 'ambiente respeita configuração do criador'],
+  [/!state\.current && !state\.voting && !countdownItemId/, 'ambiente só sem karaokê/votação/contagem'],
+  [/stopAmbient\(\); \/\/ karaokê começando/, 'ambiente para quando a música começa'],
+  [/setTargetAtTime\(0\.035/, 'ambiente em volume bem baixo com fade'],
+  [/Música ambiente/, 'toggle Música ambiente nas configurações'],
   // Log de erros: onError do player reporta código + vídeo ao servidor.
   [/onError: \(e\) => \{[\s\S]*?fetch\('\/api\/report-error'/, 'onError reporta erro ao servidor'],
   [/code: e\?\.data/, 'relato leva o código do player (101/150 etc.)'],
@@ -114,3 +123,8 @@ for (const [re, nome] of checksK) {
   if (!re.test(html)) throw new Error(`check pacote 2026-12-29 falhou: ${nome}`);
   console.log(`ok ${nome}`);
 }
+
+if (html.toLowerCase().includes('karaokê da galera')) {
+  throw new Error('texto "karaokê da galera" removido a pedido do Elder (achou brega)');
+}
+console.log('ok sem "karaokê da galera" na TV');

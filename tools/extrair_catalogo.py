@@ -503,7 +503,7 @@ def eh_natal(title, artist):
 # aniversário, como as natalinas). "Parabéns" solto (ex.: "Parabéns
 # amor") não é necessariamente de aniversário e fica. ---
 _ANIVERSARIO_RE = re.compile(
-    r"\baniversario\b|\bhappy birthday\b|\bcumpleanos\b|"
+    r"\baniversario\b|\b(?:un)?happy birthday\b|\bcumpleanos\b|"
     r"\bparabens (?:pra|para) (?:voce|vc)\b|\bparabens da xuxa\b")
 
 

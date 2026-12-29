@@ -498,6 +498,20 @@ def eh_natal(title, artist):
     return bool(_NATAL_RE.search(texto))
 
 
+# --- Filtro aniversário (pedido do Elder em 2026-12-29: eles não
+# comemoram aniversário; sem "Parabéns pra Você" nem músicas de
+# aniversário, como as natalinas). "Parabéns" solto (ex.: "Parabéns
+# amor") não é necessariamente de aniversário e fica. ---
+_ANIVERSARIO_RE = re.compile(
+    r"\baniversario\b|\bhappy birthday\b|\bcumpleanos\b|"
+    r"\bparabens (?:pra|para) (?:voce|vc)\b|\bparabens da xuxa\b")
+
+
+def eh_aniversario(title, artist):
+    texto = _norm(title) + " " + _norm(artist)
+    return bool(_ANIVERSARIO_RE.search(texto))
+
+
 # --- Filtro funk (regra NOVA do Elder em 2026-12-25, substitui a
 # proibição total de 2026-12-11: "Pode colocar funks que não forem
 # imorais"). Funk leve, romântico, dançante e de festa limpa ENTRA
@@ -579,10 +593,11 @@ CANAIS_BANIDOS = ["amilton", "pianonest", "karafun", "sing king"]
 
 
 def eh_excluido(title, artist, origin=None, channel=None):
-    """Gospel/JW, Natal, funk imoral, versões com voz e canais banidos."""
+    """Gospel/JW, Natal, aniversário, funk imoral, voz e canais banidos."""
     if channel and any(b in _norm(channel) for b in CANAIS_BANIDOS):
         return True
     return (eh_gospel(title, artist) or eh_natal(title, artist)
+            or eh_aniversario(title, artist)
             or eh_funk_imoral(title, artist, origin) or eh_voz(title, artist))
 
 

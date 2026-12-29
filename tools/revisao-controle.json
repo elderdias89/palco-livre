@@ -1,6 +1,6 @@
 {
- "ultimo_video_id": "UJW5pfUL8F0",
- "posicao": 6007,
+ "ultimo_video_id": "0gQRzgIzrhE",
+ "posicao": 9016,
  "historico": [
   {
    "data": "2026-12-16",
@@ -256,6 +256,195 @@
     "total_final_publicado": 87540,
     "nota": "natalinas em espanhol/ingles e com vozes que escapavam; excecoes Three Dog Night/Bon Jovi/Kevin Rudolph ficam"
    }
+  },
+  {
+   "data": "2026-12-29",
+   "total_antes": 87543,
+   "filtros": {
+    "funk_imoral": 0,
+    "gospel": 0,
+    "natal": 0,
+    "voz": 0
+   },
+   "removidas_filtro": 42,
+   "links": {
+    "verificados": 3000,
+    "quebrados": 20,
+    "inconclusivos": 0,
+    "rate_limit_429": false,
+    "inicio": 6016
+   },
+   "removidas_quebradas": 11,
+   "substituidas": 9,
+   "novas": 143,
+   "log_erros_confirmados": 0,
+   "log_erros_inconclusivos": [],
+   "log_erros_tratados_para_limpar": [],
+   "novidades": {
+    "canais_lidos": 100,
+    "candidatas": 153,
+    "embed_bloqueado_ou_inconclusivo": 10,
+    "por_canal": {
+     "Karaoke em HD": 22,
+     "Karaokê Club": 20,
+     "Palco Karaoke": 19,
+     "Let's Sing Karaoke": 8,
+     "CARLONNET": 7,
+     "KARAOKE DO MATTOS": 7,
+     "Power Mix Karaokê Oficial": 7,
+     "DIÓGENES SILVA": 5,
+     "Cante Karaokê": 4,
+     "Voxplay Karaokê Oficial": 4,
+     "Super Karaoke Oficial": 4,
+     "Singer! Karaokê": 4,
+     "Palco Livre Karaokê": 3,
+     "CC Karaoke X": 2,
+     "Funbox Karaoke": 2,
+     "LG Karaokê Produções": 2,
+     "DOM Produções e Eventos": 2,
+     "JJ Karaokê": 2,
+     "KARAOKE BREGAS DE RECIFE": 2,
+     "Muramatsu Karaoke": 2,
+     "Zoom Karaoke Official": 1,
+     "Karaoke All Stars": 1,
+     "Karaokê Viny Teclas": 1,
+     "O Som Que Detona Produções": 1,
+     "Karaokê Show": 1,
+     "KaraoCante BR": 1,
+     "Yellow Voice Karaoke": 1,
+     "SingUp Karaokê": 1,
+     "Rgkaraokes": 1,
+     "HitsOkê": 1,
+     "Karaokê Premium FL": 1,
+     "KARAOKEVOICE STAR": 1,
+     "Sing Portugal – Karaoke": 1,
+     "Viguiba Karaokê": 1,
+     "Espacial Karaoke": 1
+    }
+   },
+   "total_depois": 87633,
+   "quebrados_detalhe": [
+    {
+     "artist": "Ashley Cooke",
+     "title": "Baby Blues",
+     "videoId": "1rq0F8hZzto",
+     "status": 401
+    },
+    {
+     "artist": "Ashley Cooke",
+     "title": "Your Place",
+     "videoId": "-E1La3GpgZE",
+     "status": 401
+    },
+    {
+     "artist": "ATEEZ",
+     "title": "In Your Fantasy",
+     "videoId": "FD-YMJCp27k",
+     "status": 401
+    },
+    {
+     "artist": "Aveloz",
+     "title": "Mordida de Amor",
+     "videoId": "aXGnbfHlrZc",
+     "status": 401
+    },
+    {
+     "artist": "Aviões do Forró",
+     "title": "Um Homem Ausente",
+     "videoId": "h8S1lk4bcRI",
+     "status": 401
+    },
+    {
+     "artist": "Aviões Vol.3",
+     "title": "BLA BLA BLA",
+     "videoId": "t-L2HUGD0s8",
+     "status": 401
+    },
+    {
+     "artist": "Avril Lavigne ft. Machine Gun Kelly",
+     "title": "Bois Lie",
+     "videoId": "RnEgsUGhX3w",
+     "status": 401
+    },
+    {
+     "artist": "Avril Lavigne ft. Simple Plan",
+     "title": "Young & Dumb",
+     "videoId": "vb3mdxMwces",
+     "status": 401
+    },
+    {
+     "artist": "Bailey Zimmerman",
+     "title": "Religiously",
+     "videoId": "KDwE7HLpuKk",
+     "status": 401
+    },
+    {
+     "artist": "Banda Brucelose",
+     "title": "Doce Pecado",
+     "videoId": "jQOyzuSc0Oo",
+     "status": 401
+    },
+    {
+     "artist": "Banda CALYPSO",
+     "title": "DUDU",
+     "videoId": "I8pmkmniWHs",
+     "status": 401
+    },
+    {
+     "artist": "Banda CALYPSO",
+     "title": "PRÍNCIPE ENCANTADO",
+     "videoId": "HcYM71dFIzU",
+     "status": 401
+    },
+    {
+     "artist": "Banda CALYPSO - CAVALO MANCO",
+     "title": "Dançando Calypso",
+     "videoId": "_VAjwtdOr4k",
+     "status": 401
+    },
+    {
+     "artist": "Banda Líbanos",
+     "title": "Além do Horizonte",
+     "videoId": "elfmmfvrcfA",
+     "status": 401
+    },
+    {
+     "artist": "Banda Líbanos",
+     "title": "Sai Solidão",
+     "videoId": "xbmnLAY79_0",
+     "status": 401
+    },
+    {
+     "artist": "Banda Líbanos",
+     "title": "Tarde Demais",
+     "videoId": "G1kkTsJ_NRM",
+     "status": 401
+    },
+    {
+     "artist": "Banda Magníficos",
+     "title": "Boneco de Neve",
+     "videoId": "uIQppui0dX4",
+     "status": 401
+    },
+    {
+     "artist": "Banda Magníficos",
+     "title": "Muito Pra Te Dar",
+     "videoId": "mkZlvb__uuM",
+     "status": 401
+    },
+    {
+     "artist": "Banda Magníficos \"essa chama forte meu amor\" ️",
+     "title": "Sonhar",
+     "videoId": "fSUSU5SMWmg",
+     "status": 401
+    },
+    {
+     "artist": "Banda Styllus - Toque",
+     "title": "Toque DJ, Ô lê lê Ô la la, Dança da Galinha, Dança da Vassoura",
+     "videoId": "TsDGev6J5-M",
+     "status": 401
+    }
+   ]
   }
  ]
 }

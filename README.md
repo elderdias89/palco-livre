@@ -67,8 +67,10 @@ substitui/remove os vídeos confirmados e limpa os tratados
 Só vídeos de karaokê (sem versão cantada nem voz guia), com incorporação
 liberada. Fora: gospel e músicas religiosas/JW, funk imoral (letra
 explicitamente sexual/vulgar, apologia a crime/drogas, palavrão pesado;
-funk limpo entra — regra do Elder em 2026-12-25), natalinas, canais de
-piano em excesso e canais com embed bloqueado (KaraFun, Sing King).
+funk limpo entra — regra do Elder em 2026-12-25), natalinas, músicas
+de aniversário (Elder, 2026-12-29: eles não comemoram aniversário),
+canais de piano em excesso e canais com embed bloqueado (KaraFun,
+Sing King). Estilos incluem Infantil e Axé (revisão de 2026-12-29).
 
 ## Rodar local
 

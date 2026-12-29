@@ -278,8 +278,9 @@
   .host-controls button.main{width:72px;height:72px;background:var(--glow);color:#08110d;
     border-color:transparent;font-size:24px;box-shadow:0 0 26px rgba(29,233,182,.45)}
   .host-label{text-align:center;color:var(--muted);font-size:11px;letter-spacing:1.6px;font-weight:700}
-  .reaction-row{display:flex;gap:9px;margin-top:16px}
-  .reaction-row button{flex:1;padding:9px 0;border-radius:16px;
+  .reaction-row{display:flex;gap:9px;margin-top:16px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .reaction-row::-webkit-scrollbar{display:none}
+  .reaction-row button{flex:0 0 64px;padding:9px 0;border-radius:16px;scroll-snap-align:start;
     border:1px solid var(--line);background:rgba(255,255,255,.08)}
   .reaction-icon{display:block;width:1em;height:1em;filter:drop-shadow(0 2px 3px rgba(0,0,0,.75))}
   .reaction-row .reaction-icon{width:42px;height:42px;margin:0 auto}
@@ -384,7 +385,7 @@ const fmtTime = (s) => {
 // poucos KB) e os resultados da busca — não mais o catálogo inteiro.
 async function loadMeta() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  const meta = await api('/api/meta?v=19');
+  const meta = await api('/api/meta?v=20');
   catalogTotal = meta.total;
   catalogStyles = ['Todos', ...meta.styles.map((s) => s.nome)];
 }
@@ -833,61 +834,100 @@ function queueHtml(items, withRemove) {
    é "muito padrão/feinho"): ícones SVG desenhados
    aqui no código, estilo sticker moderno com brilho, coerentes com
    o tema neon — sem emoji de sistema e sem imagem externa.
-   Significados: palminhas (aplauso), carinha sorrindo, coraçãozinho
-   e macaquinho tapando o ouvido (não gostei do que estou ouvindo).
+   Conjunto de 12 aprovado pelo Elder (2026-12-29): palminhas, carinha,
+   coração, macaquinho, fogo, estrela, nota, microfone, confete, 100,
+   óculos escuros e top (polegar pra cima; guitarra ficou fora).
    O valor enviado ao servidor continua o emoji (protocolo interno). */
+const REACTION_EMOJIS = ["👏", "😄", "❤️", "🙉", "🔥", "⭐", "🎵", "🎤", "🎉", "💯", "😎", "👍"];
 const REACTION_LABELS = {
-  '👏': 'Palminhas (aplauso)',
-  '😄': 'Carinha sorrindo',
-  '❤️': 'Coraçãozinho',
-  '🙉': 'Macaquinho tapando o ouvido',
+  "👏": "Palminhas (aplauso)",
+  "😄": "Carinha sorrindo",
+  "❤️": "Coraçãozinho",
+  "🙉": "Macaquinho tapando o ouvido",
+  "🔥": "Fogo (pegando fogo!)",
+  "⭐": "Estrela (mandou bem)",
+  "🎵": "Nota musical (animação)",
+  "🎤": "Microfone dourado (elogio forte)",
+  "🎉": "Confete (festa!)",
+  "💯": "100 (perfeito!)",
+  "😎": "Óculos escuros (estilo)",
+  "👍": "Top (mandou bem demais!)",
+};
+const REACTION_DEFS = `<defs>
+<linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE873"/><stop offset="1" stop-color="#F59E0B"/></linearGradient>
+<linearGradient id="gFire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF4757"/><stop offset=".55" stop-color="#FF8A3D"/><stop offset="1" stop-color="#FFC93D"/></linearGradient>
+</defs>`;
+const REACTION_ICONS = {
+  "👏": `<path d="M10 22c5-7 13-10 20-8M90 22c-5-7-13-10-20-8" fill="none" stroke="#1DE9B6" stroke-width="6" stroke-linecap="round"/>
+  <g transform="rotate(-16 36 58)"><path d="M26 46V25a6 6 0 0 1 12 0v-5a6 6 0 0 1 12 0v5a6 6 0 0 1 12 0v26c0 17-10 28-21 28S24 69 24 56v-6a6 6 0 0 1 2-4Z" fill="#FFC48F" stroke="#8A4B22" stroke-width="4" stroke-linejoin="round"/></g>
+  <g transform="rotate(16 66 62)"><path d="M56 50V29a6 6 0 0 1 12 0v-5a6 6 0 0 1 12 0v5a6 6 0 0 1 12 0v26c0 17-10 28-21 28S54 73 54 60v-6a6 6 0 0 1 2-4Z" fill="#FFAB73" stroke="#8A4B22" stroke-width="4" stroke-linejoin="round"/></g>
+  <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(50 10) scale(1.1)" fill="#E040FB"/>`,
+  "😄": `<circle cx="50" cy="50" r="42" fill="#FFD93D" stroke="#7A4A00" stroke-width="5"/>
+  <ellipse cx="33" cy="26" rx="13" ry="7" fill="#FFF3B0" opacity=".7" transform="rotate(-24 33 26)"/>
+  <path d="M22 44c4.5-7.5 13-7.5 17.5 0M60.5 44c4.5-7.5 13-7.5 17.5 0" fill="none" stroke="#2A1600" stroke-width="8" stroke-linecap="round"/>
+  <path d="M27 58c5.5 12.5 13 18 23 18s17.5-5.5 23-18c-7 3.4-15 5-23 5s-16-1.6-23-5Z" fill="#4A1503" stroke="#2A1600" stroke-width="4.5" stroke-linejoin="round"/>
+  <circle cx="20" cy="58" r="7" fill="#FF8A3D"/><circle cx="80" cy="58" r="7" fill="#FF8A3D"/>`,
+  "❤️": `<path d="M50 84 C20 62 15 46 15 34 C15 22 24 15 34 15 C43 15 49 20 50 27 C51 20 57 15 66 15 C76 15 85 22 85 34 C85 46 80 62 50 84 Z" fill="#FF4D7E" stroke="#A4133C" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="33" cy="31" rx="11" ry="7" fill="#FFD6E0" opacity=".9" transform="rotate(-28 33 31)"/>
+  <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(80 66) scale(.9)" fill="#1DE9B6"/>`,
+  "🙉": `<circle cx="17" cy="45" r="15" fill="#7A4A24" stroke="#2E1A0C" stroke-width="5"/>
+  <circle cx="83" cy="45" r="15" fill="#7A4A24" stroke="#2E1A0C" stroke-width="5"/>
+  <circle cx="17" cy="45" r="7" fill="#3A2110"/><circle cx="83" cy="45" r="7" fill="#3A2110"/>
+  <circle cx="50" cy="48" r="38" fill="#9A6535" stroke="#2E1A0C" stroke-width="5.5"/>
+  <ellipse cx="50" cy="56" rx="26" ry="24" fill="#F7D9A8" stroke="#5C3A1E" stroke-width="4"/>
+  <ellipse cx="50" cy="67" rx="16" ry="11" fill="#FBEBC8"/>
+  <circle cx="37" cy="47" r="7" fill="#140A02"/><circle cx="63" cy="47" r="7" fill="#140A02"/>
+  <circle cx="39.5" cy="44.5" r="2.4" fill="#fff"/><circle cx="65.5" cy="44.5" r="2.4" fill="#fff"/>
+  <ellipse cx="50" cy="61" rx="6.5" ry="4.2" fill="#8A4B22" stroke="#2E1A0C" stroke-width="2.6"/>
+  <path d="M40 73c3.4 3 6.6 4.4 10 4.4s6.6-1.4 10-4.4" fill="none" stroke="#2E1A0C" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#FFB877" stroke="#2E1A0C" stroke-width="5" stroke-linejoin="round">
+   <path d="M8 62c-3-10 2-20 9-21 6-1 9 6 8 15l-2 14c-1 7-13 4-15-8Z"/>
+   <path d="M92 62c3-10-2-20-9-21-6-1-9 6-8 15l2 14c1 7 13 4 15-8Z"/></g>`,
+  "🔥": `<path d="M50 4c4 16 26 26 26 50a26 26 0 1 1-52 0c0-10 5-17 10-24 1 7 4 11 8 14-2-14 2-28 8-40Z" fill="url(#gFire)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M50 44c3 9 13 14 13 26a13 13 0 1 1-26 0c0-12 10-17 13-26Z" fill="#FFE873"/>`,
+  "⭐": `<g stroke="#1DE9B6" stroke-width="6" stroke-linecap="round"><path d="M50 2v12M14 14l8 9M86 14l-8 9M4 50h12M96 50H84M16 86l8-8M84 86l-8-8"/></g>
+  <path d="M50 16l9.5 20.5 22.5 2.6-16.6 15.3 4.4 22.1-19.8-11-19.8 11 4.4-22.1L18 39.1l22.5-2.6Z" fill="url(#gGold)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="42" cy="50" r="3.6" fill="#14101F"/><circle cx="58" cy="50" r="3.6" fill="#14101F"/>
+  <path d="M41 59q9 8 18 0" stroke="#14101F" stroke-width="4.5" fill="none" stroke-linecap="round"/>`,
+  "🎵": `<g transform="rotate(-10 50 52)">
+   <path d="M40 78V26l34-8v46" fill="none" stroke="#E040FB" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+   <path d="M40 26l34-8v13l-34 8Z" fill="#1DE9B6"/>
+   <ellipse cx="31" cy="79" rx="13" ry="10" fill="#E040FB" transform="rotate(-18 31 79)"/>
+   <ellipse cx="65" cy="65" rx="13" ry="10" fill="#1DE9B6" transform="rotate(-18 65 65)"/></g>
+  <path d="M14 30q-6 10 0 20M86 44q6 10 0 20" stroke="#FFC93D" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  "🎤": `<g transform="rotate(-14 50 50)">
+   <rect x="34" y="6" width="32" height="44" rx="16" fill="url(#gGold)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M38 20h24M38 30h24M38 40h24" stroke="rgba(20,16,31,.5)" stroke-width="3.4" stroke-linecap="round"/>
+   <rect x="34" y="44" width="32" height="9" fill="#1DE9B6"/>
+   <path d="M43 53h14l3 34a5 5 0 0 1-5 6H45a5 5 0 0 1-5-6Z" fill="#E040FB" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>
+   <circle cx="50" cy="74" r="3.6" fill="#1DE9B6"/></g>
+  <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(84 16)" fill="#1DE9B6"/>
+  <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(14 36) scale(.7)" fill="#fff"/>`,
+  "🎉": `<rect x="18" y="12" width="11" height="6" rx="3" fill="#1DE9B6" transform="rotate(28 23 15)"/>
+  <rect x="44" y="6" width="11" height="6" rx="3" fill="#E040FB" transform="rotate(-24 49 9)"/>
+  <rect x="72" y="14" width="11" height="6" rx="3" fill="#FFC93D" transform="rotate(40 77 17)"/>
+  <rect x="30" y="30" width="11" height="6" rx="3" fill="#FFC93D" transform="rotate(-38 35 33)"/>
+  <rect x="62" y="32" width="11" height="6" rx="3" fill="#1DE9B6" transform="rotate(18 67 35)"/>
+  <circle cx="24" cy="44" r="4.5" fill="#E040FB"/><circle cx="82" cy="42" r="4.5" fill="#E040FB"/><circle cx="50" cy="24" r="4.5" fill="#fff"/>
+  <path d="M14 58q10-8 20 0q10 8 20 0" stroke="#1DE9B6" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <polygon points="34,94 62,62 76,76 50,98" fill="url(#gGold)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`,
+  "💯": `<text x="50" y="66" text-anchor="middle" font-family="'Noto Sans',sans-serif" font-size="46" font-weight="900" font-style="italic" fill="#E040FB" stroke="#fff" stroke-width="2.5">100</text>
+  <path d="M16 78q34 14 68-2" fill="none" stroke="#E040FB" stroke-width="7" stroke-linecap="round"/>
+  <path d="M72 68l14 6-12 8" fill="none" stroke="#E040FB" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(88 18) scale(.8)" fill="#FFC93D"/>`,
+  "😎": `<circle cx="50" cy="50" r="42" fill="#FFD93D" stroke="#7A4A00" stroke-width="5"/>
+  <path d="M10 40h80l-4 20a12 12 0 0 1-12 10H62a10 10 0 0 1-9-6l-3-7-3 7a10 10 0 0 1-9 6H26a12 12 0 0 1-12-10Z" fill="#14101F"/>
+  <path d="M20 46l14 16M62 46l14 16" stroke="#1DE9B6" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+  <path d="M36 80q14 9 28 0" fill="none" stroke="#2A1600" stroke-width="6" stroke-linecap="round"/>`,
+  "👍": `<path d="M36 92V52c9-2 14-11 17-22 1.8-6.5 4.5-14 10.5-14 6.5 0 9 6.5 8 14.5L69 42h16a9 9 0 0 1 9 9.6l-3.4 31A11 11 0 0 1 79.7 92Z" fill="url(#gGold)" stroke="#7A4A00" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M55 58h34M54 70h33" stroke="#B45309" stroke-width="4.5" stroke-linecap="round"/>
+  <rect x="10" y="54" width="26" height="40" rx="8" fill="#1DE9B6" stroke="#fff" stroke-width="4"/>
+  <circle cx="23" cy="74" r="5" fill="#E040FB"/>
+  <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(88 14) scale(1.05)" fill="#E040FB"/>
+  <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(14 26) scale(.7)" fill="#1DE9B6"/>`,
 };
 function reactionIcon(emoji) {
-  const wrap = (inner) =>
-    `<svg class="reaction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${inner}</svg>`;
-  if (emoji === '👏') return wrap(`
-    <path d="M8 14c3-4 8-6 12-5M56 14c-3-4-8-6-12-5" fill="none" stroke="#1DE9B6" stroke-width="3.4" stroke-linecap="round"/>
-    <g transform="rotate(-16 24 38)">
-      <path d="M17 30V17a3.6 3.6 0 0 1 7 0V14a3.6 3.6 0 0 1 7 0v3a3.6 3.6 0 0 1 7 0v16c0 10-6 17-13 17S15 44 15 36v-4a3.6 3.6 0 0 1 2-2Z" fill="#FFC48F" stroke="#8A4B22" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M20 34c2 4 5 6 9 6" fill="none" stroke="#E08A4C" stroke-width="2.2" stroke-linecap="round"/>
-    </g>
-    <g transform="rotate(16 42 40)">
-      <path d="M35 32V19a3.6 3.6 0 0 1 7 0v-3a3.6 3.6 0 0 1 7 0v3a3.6 3.6 0 0 1 7 0v16c0 10-6 17-13 17S33 46 33 38v-4a3.6 3.6 0 0 1 2-2Z" fill="#FFAB73" stroke="#8A4B22" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M38 36c2 4 5 6 9 6" fill="none" stroke="#C96F36" stroke-width="2.2" stroke-linecap="round"/>
-    </g>
-    <path d="M32 4l1.6 4.2L38 10l-4.4 1.8L32 16l-1.6-4.2L26 10l4.4-1.8Z" fill="#E040FB"/>`);
-  if (emoji === '😄') return wrap(`
-    <circle cx="32" cy="32" r="26" fill="#FFD93D" stroke="#7A4A00" stroke-width="4"/>
-    <ellipse cx="21" cy="16" rx="8" ry="4.6" fill="#FFF3B0" opacity=".7" transform="rotate(-24 21 16)"/>
-    <path d="M14.5 28c2.8-4.6 8.2-4.6 11 0M38.5 28c2.8-4.6 8.2-4.6 11 0" fill="none" stroke="#2A1600" stroke-width="5.6" stroke-linecap="round"/>
-    <path d="M17 37c3.5 8 8.4 11.6 15 11.6S43.5 45 47 37c-4.6 2.2-9.6 3.3-15 3.3S21.6 39.2 17 37Z" fill="#4A1503" stroke="#2A1600" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M24.5 45.5c2.4 2.2 5 3.3 7.5 3.3s5.1-1.1 7.5-3.3c-2.4.9-5 1.4-7.5 1.4s-5.1-.5-7.5-1.4Z" fill="#FF5C7A"/>
-    <circle cx="13.5" cy="37" r="4.4" fill="#FF8A3D" opacity=".9"/>
-    <circle cx="50.5" cy="37" r="4.4" fill="#FF8A3D" opacity=".9"/>`);
-  if (emoji === '❤️') return wrap(`
-    <path d="M32 56S7 40.5 7 23.6C7 14.8 13.4 8 21.6 8c4.7 0 8.5 2.4 10.4 6 1.9-3.6 5.7-6 10.4-6C50.6 8 57 14.8 57 23.6 57 40.5 32 56 32 56Z" fill="#FF4D7E" stroke="#A4133C" stroke-width="2.6" stroke-linejoin="round"/>
-    <ellipse cx="20" cy="19" rx="7.5" ry="4.6" fill="#FFD6E0" opacity=".9" transform="rotate(-28 20 19)"/>
-    <path d="M50 38l1.2 3.2L54.5 42l-3.3 1.2L50 46.5l-1.2-3.3L45.5 42l3.3-.8Z" fill="#1DE9B6"/>`);
-  if (emoji === '🙉') return wrap(`
-    <circle cx="12" cy="29" r="9.5" fill="#7A4A24" stroke="#2E1A0C" stroke-width="3.6"/>
-    <circle cx="52" cy="29" r="9.5" fill="#7A4A24" stroke="#2E1A0C" stroke-width="3.6"/>
-    <circle cx="12" cy="29" r="4.4" fill="#3A2110"/>
-    <circle cx="52" cy="29" r="4.4" fill="#3A2110"/>
-    <circle cx="32" cy="31" r="24" fill="#9A6535" stroke="#2E1A0C" stroke-width="4"/>
-    <ellipse cx="32" cy="36" rx="16.5" ry="15" fill="#F7D9A8" stroke="#5C3A1E" stroke-width="2.6"/>
-    <ellipse cx="32" cy="43" rx="10.5" ry="7.4" fill="#FBEBC8"/>
-    <circle cx="23.5" cy="30" r="4.6" fill="#140A02"/>
-    <circle cx="40.5" cy="30" r="4.6" fill="#140A02"/>
-    <circle cx="25" cy="28.4" r="1.5" fill="#fff"/>
-    <circle cx="42" cy="28.4" r="1.5" fill="#fff"/>
-    <ellipse cx="32" cy="39.5" rx="4.2" ry="2.8" fill="#8A4B22" stroke="#2E1A0C" stroke-width="1.8"/>
-    <path d="M25.5 46.5c2.2 2 4.3 2.9 6.5 2.9s4.3-.9 6.5-2.9" fill="none" stroke="#2E1A0C" stroke-width="4" stroke-linecap="round"/>
-    <g fill="#FFB877" stroke="#2E1A0C" stroke-width="3.4" stroke-linejoin="round">
-      <path d="M3 23c4.4-3.4 11-1.2 12.2 4.4l1.1 11c.5 5.6-3.3 9-7.8 9S.8 43 1.3 37.4L3 23Z"/>
-      <path d="M61 23c-4.4-3.4-11-1.2-12.2 4.4l-1.1 11c-.5 5.6 3.3 9 7.8 9s7.7-4.4 7.2-10L61 23Z"/>
-    </g>
-    <path d="M5 30l7 2.4M5.6 36l6.4 1.6M59 30l-7 2.4M58.4 36l-6.4 1.6" stroke="#7A3E14" stroke-width="3" stroke-linecap="round"/>`);
-  return wrap('');
+  return `<svg class="reaction-icon" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${REACTION_DEFS}${REACTION_ICONS[emoji] || ''}</svg>`;
 }
 
 let lastReactionSeq = 0;
@@ -1432,7 +1472,7 @@ function renderFestaDynamic() {
     <div class="host-label">CONTROLES DA FESTA · SÓ VOCÊ</div>` : ''}
     ${state.settings?.reactions !== false ? `
     <div class="reaction-row" id="reaction-row">
-      ${['👏', '😄', '❤️', '🙉'].map((e) =>
+      ${REACTION_EMOJIS.map((e) =>
         `<button type="button" data-emoji="${e}" aria-label="Mandar reação: ${REACTION_LABELS[e]}">${reactionIcon(e)}</button>`).join('')}
     </div>` : ''}
     <div class="list-label">A seguir na fila</div>

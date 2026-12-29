@@ -41,6 +41,27 @@ GENEROS_EXTRA = {
     "Diana Krall": "Jazz", "Diana Ross": "R&B",
     # Funk limpo permitido (Elder, 2026-12-25); Projota é rap.
     "MC Leozinho": "Funk", "Projota": "Hip Hop",
+    # Revisão 2026-12-29 (Elder): infantis, axé e funk limpo de festa.
+    "Cantiga infantil": "Infantil", "Galinha Pintadinha": "Infantil",
+    "Xuxa": "Infantil", "Trem da Alegria": "Infantil",
+    "Palavra Cantada": "Infantil", "Bob Zoom": "Infantil",
+    "Animadinhos": "Infantil", "Mundo Bita": "Infantil",
+    "Ivete Sangalo": "Axé", "Claudia Leitte": "Axé",
+    "Daniela Mercury": "Axé", "Chiclete com Banana": "Axé",
+    "Asa de Águia": "Axé", "É o Tchan": "Axé",
+    "Harmonia do Samba": "Axé", "Parangolé": "Axé", "Psirico": "Axé",
+    "Timbalada": "Axé", "Olodum": "Axé", "Banda Eva": "Axé",
+    "Cheiro de Amor": "Axé", "Ara Ketu": "Axé", "Netinho": "Axé",
+    "Gilmelândia": "Axé", "Margareth Menezes": "Axé",
+    "Luiz Caldas": "Axé", "Durval Lelys": "Axé", "Bell Marques": "Axé",
+    "Saulo Fernandes": "Axé", "Tomate": "Axé",
+    "Jammil e Uma Noites": "Axé", "Babado Novo": "Axé",
+    "Claudinho e Buchecha": "Funk", "Latino": "Funk",
+    "Bonde do Tigrão": "Funk", "MC Marcinho": "Funk",
+    "Furacão 2000": "Funk", "DJ Marlboro": "Funk", "MC Sapão": "Funk",
+    "MC Guimê": "Funk", "Lexa": "Funk", "MC Fioti": "Funk",
+    "MC Kekel": "Funk", "MC Ryan SP": "Funk", "MC IG": "Funk",
+    "MC Cabelinho": "Funk", "MC Poze do Rodo": "Funk",
     "Diana Ross & The Supremes": "R&B",
 }
 

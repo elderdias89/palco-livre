@@ -42,10 +42,11 @@
     box-shadow:0 0 0 1px rgba(29,233,182,.12),0 18px 60px rgba(17,42,62,.9),0 0 90px rgba(224,64,251,.16);
   }
   .player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  /* Camada transparente sobre o vídeo: captura movimento/clique do cursor
-     controles (z6) e próximo cantor (z7). Clique nela só mostra a UI. */
+  /* Camada transparente sobre o vídeo: clique/toque nela só libera o
+     som (autoplay) — sem botões de reprodução na TV (pedido do Elder,
+     2026-12-29); controle é só no celular de quem criou a sala. */
   .cursor-layer{position:absolute;inset:0;z-index:4;background:transparent}
-  .idle,.sound-gate{
+  .idle{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:24px;gap:10px;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12;
   }
@@ -82,34 +83,12 @@
   .room-pill{background:rgba(17,42,62,.9);border:1px solid rgba(29,233,182,.5);color:#fff;
     border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:2px}
   .room-pill span{color:var(--accent)}
-  .sound-gate{
-    inset:auto 0 14px 0;background:none;padding:0;pointer-events:none;z-index:8;
-  }
-  .sound-gate button{
-    pointer-events:auto;border:0;border-radius:99px;padding:11px 22px;font-size:15px;font-weight:800;color:#fff;
-    background:var(--glow);color:#08110d;box-shadow:0 10px 28px rgba(29,233,182,.35);
-  }
+  .sound-hint{color:var(--muted);font-size:12px;text-align:center;line-height:1.4}
+  .btn-start{margin-top:14px;border:0;border-radius:99px;padding:18px 44px;
+    font-size:clamp(20px,2.6vw,28px);font-weight:900;color:#08110d;background:var(--glow);
+    box-shadow:0 14px 38px rgba(29,233,182,.45);cursor:pointer}
+  .sound-ok{color:var(--accent);font-size:14px;font-weight:700;margin-top:12px}
   .hidden{display:none!important}
-  .player-foot{position:absolute;left:18px;right:18px;bottom:16px;z-index:6;transition:opacity .45s}
-  /* UI escondida some 100% (pedido do Elder). O clique de acordar só
-     mostra os botões, sem executar ação; o clique seguinte, com a UI
-     visível, é que vale. */
-  body.hide-ui .player-foot{opacity:0;pointer-events:none!important}
-  body.hide-ui .player-foot *{pointer-events:none!important}
-  body.hide-ui{cursor:none}
-  .player-foot .times{margin:5px 4px 8px;text-shadow:0 1px 6px #000}
-  body.playing .stage{align-items:center;justify-content:center;background:#000}
-  body.playing .player-wrap{border-radius:0;border:0}
-  .progress{height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
-  .progress i{display:block;height:100%;width:0;background:var(--glow);border-radius:99px;box-shadow:0 0 14px rgba(29,233,182,.7)}
-  .times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
-  .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:12px 16px}
-  .controls button{
-    flex:0 0 auto;min-width:0;width:54px;height:54px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--text);
-    border-radius:50%;padding:0;font-size:19px;font-weight:700;
-  }
-  .controls button.main{background:var(--glow);border-color:transparent;color:#08110d;width:66px;height:66px;font-size:22px;box-shadow:0 0 26px rgba(29,233,182,.45)}
-  .controls input[type=range]{flex:0 0 130px;accent-color:#1DE9B6}
   .card{background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
   .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
   .qr-box{background:#fff;border-radius:12px;padding:10px;display:inline-block;line-height:0}
@@ -489,6 +468,13 @@ async function control(action, extra = {}) {
 /* ================= TV ================= */
 let player = null, playerReady = false, playerState = -1;
 let appliedItemId = null, appliedRestart = 0, soundOn = false, errorGuard = null;
+// Sem controle de volume na TV: usa o volume salvo de antes (se houver)
+// ou 90. Ajuste fino é no aparelho/TV.
+function volumeTv() {
+  const salvo = localStorage.getItem('palco-volume');
+  const v = Number(salvo);
+  return salvo !== null && v >= 0 && v <= 100 ? v : 90;
+}
 // Anúncio de próximo cantor entre músicas (fim natural -> próxima).
 const NEXT_UP_SEC = 5;
 let naturalEnd = false, countdownTimer = null, countdownItemId = null;
@@ -508,7 +494,7 @@ function cancelCountdown() {
 // remuta por cima de um gesto que já liberou o som.
 function tentarSomAutomatico() {
   if (!playerReady) return;
-  const vol = Number(document.getElementById('volume')?.value ?? 90);
+  const vol = volumeTv();
   player.unMute();
   player.setVolume(vol);
   if (soundOn) return;
@@ -517,11 +503,11 @@ function tentarSomAutomatico() {
     if (soundOn) { player.unMute(); return; }
     if (!player.isMuted() && player.getPlayerState() === 1) {
       soundOn = true;
-      document.getElementById('sound-gate')?.classList.add('hidden');
+      document.getElementById('sound-hint')?.classList.add('hidden');
     } else {
       player.mute();
       if (state?.playing) player.playVideo();
-      if (state?.current) document.getElementById('sound-gate')?.classList.remove('hidden');
+      if (state?.current) document.getElementById('sound-hint')?.classList.remove('hidden');
     }
   }, 500);
 }
@@ -540,7 +526,7 @@ function loadCurrent(cur) {
     // pela tentativa de autoplay ou por uma corrida de timers).
     if (soundOn) {
       player.unMute();
-      player.setVolume(Number(document.getElementById('volume').value));
+      player.setVolume(volumeTv());
     } else player.mute();
     player.loadVideoById(cur.videoId);
     if (state.playing) setTimeout(() => player.playVideo(), 400);
@@ -602,19 +588,6 @@ function renderTv() {
           <em id="next-up-result"></em>
           <em>Toque ou aperte uma tecla para começar já</em>
         </div>
-        <div class="player-foot hidden" id="player-foot">
-          <div>
-            <div class="progress" id="progress"><i id="progress-fill"></i></div>
-            <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
-          </div>
-          <div class="controls">
-            <button id="btn-restart" type="button" title="Reiniciar" aria-label="Reiniciar a música">↺</button>
-            <button id="btn-play" class="main" type="button" title="Tocar/Pausar" aria-label="Tocar ou pausar">▶</button>
-            <button id="btn-next" type="button" title="Próxima" aria-label="Próxima música">⏭</button>
-            <input type="range" id="volume" min="0" max="100" value="90" title="Volume" aria-label="Volume">
-            <button id="btn-full" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
-          </div>
-        </div>
       </div>
       <footer class="tv-footer" id="tv-footer">
         <span class="who" id="tv-footer-who"></span>
@@ -626,9 +599,7 @@ function renderTv() {
       <small id="qr-side-address"></small>
       <div class="reactions-area" id="reactions-area" aria-hidden="true"></div>
       <div class="tv-ranking hidden" id="tv-ranking"></div>
-      <div class="sound-gate hidden" id="sound-gate" style="position:static;pointer-events:auto">
-        <button id="btn-sound" type="button" style="font-size:12.5px;padding:9px 12px">🔊 Ativar o som</button>
-      </div>
+      <div class="sound-hint hidden" id="sound-hint">🔊 Toque na tela<br>para ativar o som</div>
     </aside>
    </div>
     <div class="idle" id="idle">
@@ -644,6 +615,8 @@ function renderTv() {
           <div class="room-pill">SALA: #<span id="idle-code">····</span></div>
           <small>Acesse pelo celular e adicione à fila</small>
           <small class="qr-address" id="qr-address"></small>
+          <button class="btn-start" id="btn-start" type="button">▶ Vamos começar</button>
+          <div class="sound-ok hidden" id="sound-ok">🔊 Som ativado</div>
         </div>
         <div class="idle-queue card">
           <h2>PESSOAS NA SALA</h2>
@@ -659,42 +632,6 @@ function renderTv() {
     </div>
   </main>`;
 
-  document.getElementById('btn-play').onclick = () => {
-    if (!state?.current) return toast('A fila está vazia. Peça uma música pelo celular.');
-    control(state.playing ? 'pause' : 'play');
-  };
-  document.getElementById('btn-restart').onclick = () => {
-    if (!state?.current) return toast('Nada tocando para reiniciar.');
-    control('restart');
-  };
-  document.getElementById('btn-next').onclick = () => {
-    if (!state?.current) return toast('A fila está vazia.');
-    control('next');
-  };
-  document.getElementById('btn-full').onclick = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(() => {});
-  };
-  const volSalvo = Number(localStorage.getItem('palco-volume'));
-  if (volSalvo >= 0 && volSalvo <= 100 && localStorage.getItem('palco-volume') !== null) {
-    document.getElementById('volume').value = volSalvo;
-  }
-  document.getElementById('volume').oninput = (e) => {
-    localStorage.setItem('palco-volume', e.target.value);
-    // Mexer no volume também é interação: desmuta junto.
-    soundOn = true;
-    document.getElementById('sound-gate').classList.add('hidden');
-    if (playerReady) {
-      player.unMute();
-      player.setVolume(Number(e.target.value));
-    }
-  };
-  document.getElementById('progress').onclick = (e) => {
-    if (!playerReady || !state?.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = (e.clientX - rect.left) / rect.width;
-    player.seekTo(player.getDuration() * ratio, true);
-  };
   // O navegador só libera áudio com som depois de uma interação na página.
   // Qualquer clique/toque/tecla na TV ativa — sem botão obrigatório.
   const ativarSom = () => {
@@ -702,72 +639,29 @@ function renderTv() {
     // depois da primeira ativação, soundOn continuava true e o som
     // nunca voltava. Toda interação reaplica unMute + volume.
     soundOn = true;
-    document.getElementById('sound-gate').classList.add('hidden');
+    document.getElementById('sound-hint')?.classList.add('hidden');
+    // Botão "Vamos começar" some depois do clique que libera o som;
+    // se o som já estava liberado, ele nem volta a aparecer.
+    document.getElementById('btn-start')?.classList.add('hidden');
+    document.getElementById('sound-ok')?.classList.remove('hidden');
     if (playerReady) {
       player.unMute();
-      player.setVolume(Number(document.getElementById('volume').value));
+      player.setVolume(volumeTv());
       if (state?.playing) player.playVideo();
     }
   };
-  document.getElementById('btn-sound').onclick = ativarSom;
+  document.getElementById('btn-start').onclick = ativarSom;
   document.addEventListener('pointerdown', ativarSom);
   document.addEventListener('keydown', ativarSom);
   // Contagem do próximo cantor: qualquer toque/tecla começa já.
   const pularContagem = () => { if (countdownItemId) finishCountdown(); };
   document.getElementById('next-up').addEventListener('pointerdown', pularContagem);
   window.addEventListener('keydown', pularContagem, { capture: true });
-  // Controles somem 100% após 3s sem mexer o mouse (pedido do Elder);
-  // voltam ao mexer o cursor, clicar,
-  // tocar ou teclar. Há uma camada transparente sobre o vídeo
-  // capturando movimento/clique. O clique de acordar NUNCA executa
-  // ação: se a UI estava escondida no pointerdown, o click seguinte é
-  // suprimido em capture antes de chegar a qualquer botão (antes o
-  // pointerdown acordava a UI e o click caía no botão já ativo,
-  // pausando a música). O mini-QR não entra no fade.
-  let hideTimer, suprimirClique = false, suprimirTimer;
-  const mostrarUi = () => {
-    document.body.classList.remove('hide-ui');
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => {
-      if (state?.current) document.body.classList.add('hide-ui');
-    }, 3000);
-  };
-  const acordarSemAcao = () => {
-    // O clique/tecla de acordar não executa ação de botão, mas É a
-    // interação que libera o som: ativa aqui, explicitamente, sem
-    // depender de o evento borbulhar até o document.
-    ativarSom();
-    if (document.body.classList.contains('hide-ui')) {
-      suprimirClique = true;
-      clearTimeout(suprimirTimer);
-      suprimirTimer = setTimeout(() => { suprimirClique = false; }, 800);
-    }
-    mostrarUi();
-  };
-  window.addEventListener('click', (e) => {
-    if (!suprimirClique) return;
-    suprimirClique = false;
-    clearTimeout(suprimirTimer);
-    ativarSom();
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-  }, { capture: true });
+  // Sem botões na TV: clique/toque/tecla só libera o som (ativarSom
+  // acima) e a camada transparente impede o clique de cair no player
+  // do YouTube (pausar/título). Nada aparece sobre o vídeo.
   const camada = document.getElementById('cursor-layer');
-  for (const tipo of ['mousemove', 'pointermove', 'mouseover', 'mouseenter']) {
-    camada.addEventListener(tipo, mostrarUi, { passive: true });
-  }
-  camada.addEventListener('pointerdown', (e) => { e.stopPropagation(); ativarSom(); mostrarUi(); });
-  camada.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); mostrarUi(); });
-  window.addEventListener('pointermove', mostrarUi, { capture: true, passive: true });
-  window.addEventListener('mousemove', mostrarUi, { capture: true, passive: true });
-  window.addEventListener('mouseover', mostrarUi, { capture: true, passive: true });
-  window.addEventListener('wheel', mostrarUi, { capture: true, passive: true });
-  window.addEventListener('pointerdown', acordarSemAcao, { capture: true });
-  window.addEventListener('touchstart', acordarSemAcao, { capture: true, passive: true });
-  window.addEventListener('keydown', acordarSemAcao, { capture: true });
-  window.addEventListener('focusin', mostrarUi, { capture: true });
-  mostrarUi();
+  camada.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
   const novaSala = async () => {
     try {
       state = await api('/api/rooms', { method: 'POST', body: '{}' });
@@ -904,7 +798,6 @@ function renderTvDynamic() {
   const tocando = Boolean(cur) || votando;
   document.getElementById('idle').classList.toggle('hidden', tocando);
   document.body.classList.toggle('playing', tocando);
-  document.getElementById('player-foot').classList.toggle('hidden', !cur);
   // Rodapé fora do vídeo: quem canta + música. Nada sobreposto.
   const prox = state.queue[0];
   document.getElementById('tv-footer-who').innerHTML = cur
@@ -913,7 +806,6 @@ function renderTvDynamic() {
   document.getElementById('tv-footer-song').textContent = cur
     ? `${cur.song.title} · ${cur.song.artist}${prox ? `  ·  a seguir: ${prox.song.title}${prox.name ? ` (${prox.name})` : ''}` : ''}`
     : '';
-  document.getElementById('btn-play').textContent = state.playing ? '❚❚' : '▶';
   // Votação na TV entre músicas.
   const voteBox = document.getElementById('vote-tv');
   voteBox.classList.toggle('hidden', !votando);
@@ -932,6 +824,8 @@ function renderTvDynamic() {
   const idleRank = document.getElementById('idle-ranking');
   if (idleRank) idleRank.innerHTML = state.ranking?.length
     ? `<div class="tv-ranking">${rankingHtml(state.ranking)}</div>` : '';
+  document.getElementById('btn-start')?.classList.toggle('hidden', soundOn);
+  document.getElementById('sound-ok')?.classList.toggle('hidden', !soundOn);
   spawnReactions(state.reactions || []);
   const pessoas = state.members || [];
   const iq = document.getElementById('idle-queue');
@@ -978,7 +872,7 @@ function ensurePlayer(videoId) {
           if (cur && e.target.getVideoData?.().video_id !== cur.videoId) {
             e.target.loadVideoById(cur.videoId);
           }
-          e.target.setVolume(Number(document.getElementById('volume').value));
+          e.target.setVolume(volumeTv());
           // Começa mudo para o autoplay não ser bloqueado; o som entra
           // no primeiro toque/clique/tecla (ou se o navegador permitir).
           if (!soundOn) e.target.mute();
@@ -1032,7 +926,7 @@ function ensurePlayer(videoId) {
 function syncPlayer() {
   if (!state) return;
   const cur = state.current;
-  const gate = document.getElementById('sound-gate');
+  const gate = document.getElementById('sound-hint');
   if (!cur) {
     appliedItemId = null;
     naturalEnd = false;
@@ -1103,18 +997,7 @@ function updateProgress() {
   tickVoteTv();
   if (state?.voting && Date.now() >= state.voting.endsAt) refreshState();
   reportProgress();
-  if (!state?.current) {
-    document.getElementById('progress-fill').style.width = '0';
-    document.getElementById('t-now').textContent = '0:00';
-    document.getElementById('t-total').textContent = '0:00';
-    return;
-  }
-  if (!playerReady) return;
-  const dur = player.getDuration() || 0;
-  const now = player.getCurrentTime() || 0;
-  document.getElementById('progress-fill').style.width = dur ? `${(now / dur) * 100}%` : '0';
-  document.getElementById('t-now').textContent = fmtTime(now);
-  document.getElementById('t-total').textContent = fmtTime(dur);
+  // Sem barra de progresso na TV (sem controles na tela).
 }
 
 /* ================= Celular ================= */

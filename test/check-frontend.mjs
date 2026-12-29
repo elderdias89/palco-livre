@@ -8,20 +8,28 @@ if (!scripts.length) throw new Error('nenhum script inline encontrado');
 for (const code of scripts) new Function(code); // só compila, não executa
 console.log(`ok sintaxe do frontend (${scripts.length} script inline)`);
 
-// Controles somem 100% e clique de acordar sem ação (pedido do Elder:
-// primeiro clique acorda os botões, o seguinte executa a ação).
+// TV sem botões de reprodução (pedido do Elder, 2026-12-29): nada de
+// play/pause/reiniciar/próxima/volume/tela cheia/progresso na tela da
+// TV — controle é só no celular de quem criou a sala. Clique/toque na
+// TV só libera o som, sem mostrar botões.
+for (const proibido of ['id="btn-play"', 'id="btn-restart"', 'id="btn-next"',
+  'id="btn-full"', 'id="btn-sound"', 'player-foot', 'hide-ui', 'sound-gate',
+  'id="volume"', 'progress-fill', 'mostrarUi', 'acordarSemAcao']) {
+  if (html.includes(proibido)) throw new Error(`controle da TV ainda presente: ${proibido}`);
+}
+console.log('ok TV sem botões de reprodução/volume/tela cheia');
 const checks = [
-  [/body\.hide-ui \.player-foot\{opacity:0;/, 'controles somem 100% com UI escondida'],
-  [/body\.hide-ui \.player-foot \*\{pointer-events:none!important\}/, 'filhos sem hit test com UI escondida'],
-  [/suprimirClique/, 'supressão do clique de acordar'],
-  [/addEventListener\('click'[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?capture: true/, 'click suprimido em capture'],
-  [/addEventListener\('pointerdown', acordarSemAcao, \{ capture: true \}\)/, 'pointerdown acorda sem ação'],
-  // Som: clique de acordar ativa o som; nada remuta por cima do gesto.
-  [/const acordarSemAcao = \(\) => \{[\s\S]*?ativarSom\(\);/, 'clique de acordar ativa o som'],
+  [/id="sound-hint"[^>]*>🔊 Toque na tela/, 'aviso discreto de toque p/ som, sem botão'],
+  [/addEventListener\('pointerdown', ativarSom\)/, 'clique/toque na TV libera o som'],
+  [/addEventListener\('keydown', ativarSom\)/, 'tecla na TV libera o som'],
+  [/function volumeTv\(\)/, 'volume da TV sem controle na tela'],
   [/function agendarTentativasSom\(\)/, 'som tenta ativar sozinho com tentativas repetidas'],
   [/if \(soundOn\) \{ player\.unMute\(\); return; \}/, 'tentativa automática não remuta após interação'],
   [/const ativarSom = \(\) => \{\n(?!.*if \(soundOn\) return;)/, 'ativarSom sem early-return que trava mudo'],
-  [/\.sound-gate\{[^}]*z-index:8/, 'sound-gate acima da camada transparente'],
+  [/id="host-restart"/, 'controles seguem no celular do criador'],
+  [/id="btn-start"[^>]*>▶ Vamos começar</, 'botão grande Vamos começar na tela inicial da TV'],
+  [/getElementById\('btn-start'\)\.onclick = ativarSom/, 'clique em Vamos começar libera o som'],
+  [/btn-start'\)\?\.classList\.toggle\('hidden', soundOn\)/, 'botão some e não volta com som liberado'],
   // Log de erros: onError do player reporta código + vídeo ao servidor.
   [/onError: \(e\) => \{[\s\S]*?fetch\('\/api\/report-error'/, 'onError reporta erro ao servidor'],
   [/code: e\?\.data/, 'relato leva o código do player (101/150 etc.)'],

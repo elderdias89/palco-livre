@@ -10,9 +10,11 @@ Site: https://palco-livre.onrender.com
 ## Como funciona
 
 - **TV** (`/`): cria uma sala de 4 números, mostra o QR code grande e quem
-  está na sala. Tocando, o vídeo ocupa a tela em 16:9, o mini-QR fica sempre
-  visível e os controles (reiniciar, play/pause, próxima, volume, tela
-  cheia) somem após ~3s e voltam ao mexer o cursor. Quando a música
+  está na sala. Tocando, o vídeo fica inteiro à esquerda, sem nenhum
+  botão de reprodução na tela (controle é só no celular de quem criou a
+  sala; na tela inicial, o botão grande **▶ Vamos começar** é o clique
+  que libera o som para a festa inteira e depois some, ficando o QR;
+  durante a música, clique/toque na TV só libera o som). Quando a música
   termina, a TV anuncia o próximo cantor com contagem regressiva de 5s
   (toque/tecla começa já) e a próxima entra sozinha; vídeo que não pode
   tocar incorporado é pulado com aviso. Wake Lock mantém a tela acordada
@@ -100,8 +102,10 @@ serviço web apontando para ele, deploy automático a cada push na `main`.
 
 - **TV tocando**: vídeo inteiro à esquerda, sem nada sobreposto; barra
   lateral direita com QR de entrada e reações 👏😄❤️🙉 flutuando estilo
-  live; rodapé fora do vídeo com quem canta e a música. Controles da TV
-  são reserva e somem 100% após ~3s (primeiro clique só acorda/libera som).
+  live; rodapé fora do vídeo com quem canta e a música. Sem botões de
+  play/pause na TV (correção do Elder após testar, 2026-12-29): clique/
+  toque/tecla só libera o som, com aviso discreto na lateral enquanto
+  estiver mudo.
 - **Quem criou a sala** (primeiro celular que entra; coloca o nome, que
   aparece na TV e na fila) tem os controles (pausar/avançar/reiniciar) e
   a tela de configurações ⚙️: fila inteligente (rodízio) ou ordem

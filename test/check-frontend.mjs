@@ -212,3 +212,26 @@ for (const [re, nome] of [
   if (!re.test(html)) throw new Error(`check otimização falhou: ${nome}`);
   console.log(`ok ${nome}`);
 }
+
+// Recuperação de sala + nova versão (Elder, 2026-12-29): deploy não
+// derruba a festa; página nova atualiza em momento seguro.
+for (const [re, nome] of [
+  [/palco-sala-recuperacao-v1/, 'retrato da sala guardado no aparelho'],
+  [/if \(data\?\.recovery\) saveRecovery\(data\.recovery\)/, 'estado salva retrato local'],
+  [/\/restore`/, 'aparelho recria sala sumida com mesmo código'],
+  [/Sala #\$\{roomCode\} recuperada/, 'aviso de sala recuperada'],
+  [/clearRecovery\(roomCode\); \/\/ saiu de propósito/, 'sair da sala não ressuscita retrato'],
+  [/const snap = loadRecovery\(\);/, 'TV reaberta volta p/ festa recente'],
+  [/startSeconds: retomar/, 'música retoma do ponto aproximado'],
+  [/updateRecoveryPosition\(player\.getCurrentTime/, 'TV mantém posição no retrato'],
+  [/__PALCO_PAGE_VERSION__/, 'versão da página injetada pelo servidor'],
+  [/function notePageVersion/, 'detecta nova versão pelo estado'],
+  [/phoneView !== 'config'/, 'celular não atualiza no meio das configurações'],
+  [/!state\?\.current && !state\?\.voting && !countdownItemId/, 'TV só atualiza entre músicas'],
+  [/Nova versão — toque para atualizar/, 'aviso discreto de nova versão'],
+  [/atualiza entre as músicas/, 'TV avisa sem interromper a música'],
+  [/setInterval\(maybeAutoReload, 3000\)/, 'checa momento seguro de atualizar'],
+]) {
+  if (!re.test(html)) throw new Error(`check recuperação/versão falhou: ${nome}`);
+  console.log(`ok ${nome}`);
+}

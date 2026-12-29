@@ -13,6 +13,9 @@
  *   GET  /api/suggestions                        -> sugestões agregadas (revisão)
  *   POST /api/suggestions/clear {keys}           -> limpa tratadas (revisão)
  *   POST /api/rooms                              -> cria sala { code }
+ *   POST /api/rooms/:code/restore {snapshot, token, me}
+ *                                                -> recria sala que sumiu num
+ *                                                   reinício, mesmo código
  *   GET  /api/rooms/:code/state                  -> estado (tocando, fila, play/pause)
  *   POST /api/rooms/:code/queue {videoId, name, singerId} -> pede música
  *   DELETE /api/rooms/:code/queue/:itemId        -> remove da fila
@@ -551,15 +554,20 @@ function newCode() {
   return code;
 }
 
-function createRoom() {
-  const code = newCode();
+function createRoom(code = newCode(), recoveryToken = null) {
   const room = {
     code,
+    // Token da encarnação da sala: vai no retrato de recuperação que
+    // TV/celulares guardam localmente. Se o servidor reiniciar e o
+    // código for reaproveitado por outra festa, um retrato antigo não
+    // sobrescreve nem entra na sala nova (token não bate -> 409).
+    recoveryToken: recoveryToken || crypto.randomBytes(24).toString('base64url'),
     current: null, // { itemId, videoId, name, singerKey, seq }
     queue: [], // idem, já na ordem real de reprodução (rodízio justo)
     sungCounts: new Map(), // singerKey -> quantas já cantou na noite
     seq: 0, // ordem de chegada dos pedidos (desempate dentro da volta)
     currentRemainingSec: null, // informado pela TV (player) via /progress
+    currentDurationSec: null, // idem; p/ retomar a música do ponto certo
     progressAt: 0,
     members: new Map(), // id -> { name, lastSeen } presença dos celulares
     creatorId: null, // primeiro celular que entrou na sala
@@ -586,6 +594,7 @@ function createRoom() {
 function touch(room) {
   room.version += 1;
   room.updatedAt = Date.now();
+  scheduleRoomsSave();
 }
 
 // Identidade do cantor para o rodízio: id do aparelho quando vem,
@@ -625,6 +634,9 @@ function startItem(room, item) {
   room.playing = Boolean(item);
   room.currentRemainingSec = item
     ? (durationByVideoId.get(item.videoId) || AVG_SONG_SEC)
+    : null;
+  room.currentDurationSec = item
+    ? (durationByVideoId.get(item.videoId) || null)
     : null;
   room.progressAt = Date.now();
   if (item) {
@@ -732,7 +744,7 @@ function openVoting(room, finished) {
   return true;
 }
 
-function publicState(room, meId = '') {
+function publicState(room, meId = '', opts = {}) {
   maybeCloseVoting(room);
   resolveController(room);
   const enrich = (item) => (item ? {
@@ -742,6 +754,13 @@ function publicState(room, meId = '') {
     mine: Boolean(meId) && item.singerKey === `id:${meId}`,
     song: songsById.has(item.videoId) ? publicSong(songsById.get(item.videoId)) : null,
   } : null);
+  const current = enrich(room.current);
+  if (current) {
+    // Ponto aproximado da música: a TV usa para retomar de onde
+    // estava se a página recarregar / a sala for restaurada.
+    current.positionSec = currentPositionSec(room);
+    current.durationSec = room.currentDurationSec;
+  }
   // Tempo estimado até cada pedido: restante da atual (informado pela
   // TV, descontando o tempo desde o informe) + duração das anteriores
   // na fila (real quando a TV já tocou aquela música, senão a média).
@@ -762,7 +781,7 @@ function publicState(room, meId = '') {
   const v = room.voting;
   return {
     code: room.code,
-    current: enrich(room.current),
+    current,
     queue,
     playing: room.playing,
     members: present.map((m) => ({
@@ -791,6 +810,12 @@ function publicState(room, meId = '') {
     ranking: rankingOf(room),
     restartToken: room.restartToken,
     version: room.version,
+    pageVersion: pageVersion(),
+    // Retrato de recuperação: TV/celulares guardam no aparelho e, se
+    // o servidor reiniciar (deploy), recriam a sala com o mesmo
+    // código. Só vai quando algo mudou (opts.includeRecovery), para
+    // o polling não carregar peso à toa.
+    ...(opts.includeRecovery === false ? {} : { recovery: snapshotOf(room) }),
   };
 }
 
@@ -799,6 +824,322 @@ function advance(room) {
   startItem(room, room.queue.shift() || null);
   reorderQueue(room);
   touch(room);
+}
+
+/*
+ * Recuperação de sala após reinício (pedido do Elder, 2026-12-29):
+ * subir atualização não pode derrubar a festa. O disco do Render free
+ * é efêmero e não há serviço externo novo, então quem guarda a sala
+ * são os próprios aparelhos: TV e celulares salvam um retrato
+ * (snapshot) no localStorage a cada mudança de estado. Se o servidor
+ * reiniciar e a sala sumir, o primeiro aparelho que voltar recria a
+ * sala com o MESMO código via POST /api/rooms/:code/restore; os
+ * demais só entram (restauração idempotente, token confere).
+ * Retrato vale 12h (mesmo TTL da sala): festa encerrada há muito
+ * tempo não ressuscita. Como bônus, o servidor também grava os
+ * retratos em disco (rooms-state.json) — ajuda em reinício do
+ * processo na mesma máquina, mas deploy troca o disco, então a
+ * recuperação de verdade é a dos aparelhos.
+ * Segurança honesta: o código da sala já é a chave da festa (quem
+ * tem o código entra); o token distingue a encarnação da sala e
+ * impede retrato velho de sobrescrever/entrar numa sala nova com o
+ * mesmo código. Tudo que vem no retrato é sanitizado e validado
+ * contra o catálogo, com tetos de tamanho.
+ */
+const RECOVERY_TTL_MS = 12 * 60 * 60 * 1000;
+function currentPositionSec(room) {
+  if (!room.current || !room.currentDurationSec ||
+      room.currentRemainingSec == null) return null;
+  let remaining = room.currentRemainingSec;
+  if (room.playing && room.progressAt) {
+    remaining = Math.max(0, remaining - (Date.now() - room.progressAt) / 1000);
+  }
+  return Math.max(0, Math.round((room.currentDurationSec - remaining) * 10) / 10);
+}
+function snapshotItem(item) {
+  return item ? {
+    itemId: item.itemId, videoId: item.videoId, name: item.name,
+    singerKey: item.singerKey, seq: item.seq,
+  } : null;
+}
+function snapshotOf(room) {
+  const now = Date.now();
+  return {
+    v: 1,
+    code: room.code,
+    token: room.recoveryToken,
+    savedAt: now,
+    version: room.version,
+    seq: room.seq,
+    restartToken: room.restartToken,
+    playing: room.playing,
+    current: room.current ? {
+      ...snapshotItem(room.current),
+      positionSec: currentPositionSec(room),
+      durationSec: room.currentDurationSec,
+      remainingSec: room.currentRemainingSec,
+    } : null,
+    queue: room.queue.map(snapshotItem),
+    sungCounts: [...room.sungCounts.entries()],
+    creatorId: room.creatorId,
+    controllerId: room.controllerId,
+    members: [...room.members.entries()]
+      .map(([id, m]) => ({ id, name: m.name })),
+    settings: { ...room.settings },
+    scores: [...room.scores.entries()],
+    lastVoteResult: room.lastVoteResult,
+    voting: room.voting ? {
+      itemId: room.voting.itemId,
+      singerKey: room.voting.singerKey,
+      singerId: room.voting.singerId,
+      name: room.voting.name,
+      videoId: room.voting.song?.videoId || null,
+      eligible: [...room.voting.eligible],
+      votes: [...room.voting.votes.entries()],
+      remainingMs: Math.max(0, room.voting.endsAt - now),
+      expiredMs: Math.max(0, now - room.voting.endsAt),
+    } : null,
+  };
+}
+
+const cleanId = (v, max = 64) => {
+  const s = String(v ?? '').trim().slice(0, max);
+  return s || null;
+};
+function sanitizeItem(raw, seenItems, seenVideos) {
+  if (!raw || typeof raw !== 'object') return null;
+  const itemId = cleanId(raw.itemId);
+  const videoId = cleanId(raw.videoId, 20);
+  if (!itemId || !videoId || !songsById.has(videoId)) return null;
+  if (seenItems.has(itemId) || seenVideos.has(videoId)) return null;
+  seenItems.add(itemId);
+  seenVideos.add(videoId);
+  return {
+    itemId,
+    videoId,
+    name: String(raw.name || '').trim().slice(0, 30),
+    singerKey: cleanId(raw.singerKey, 80) || `anon:${itemId}`,
+    seq: Math.max(0, Math.min(1e9, Math.floor(Number(raw.seq) || 0))),
+  };
+}
+// Recria a sala a partir do retrato. Devolve {room} ou {error, status}.
+// Idempotente: se a sala já existe com o mesmo token, devolve a
+// existente sem tocar em nada (vários aparelhos voltando ao mesmo
+// tempo: o primeiro restaura, os demais só entram).
+function restoreRoom(code, snap, token, me = {}) {
+  if (!/^\d{4}$/.test(code)) return { error: 'Código de sala inválido.', status: 400 };
+  if (!snap || typeof snap !== 'object' || snap.v !== 1 || snap.code !== code) {
+    return { error: 'Retrato de recuperação inválido.', status: 400 };
+  }
+  const tok = cleanId(token, 128);
+  if (!tok || tok.length < 16 || snap.token !== tok) {
+    return { error: 'Token de recuperação não confere.', status: 403 };
+  }
+  const savedAt = Number(snap.savedAt);
+  const age = Date.now() - savedAt;
+  if (!isFinite(savedAt) || age > RECOVERY_TTL_MS || age < -5 * 60 * 1000) {
+    return { error: 'Essa festa já encerrou há muito tempo.', status: 410 };
+  }
+  const existing = rooms.get(code);
+  if (existing) {
+    if (existing.recoveryToken !== tok) {
+      return { error: 'Esse código já é de outra festa agora.', status: 409 };
+    }
+    // Quem voltou consta presente (criador que volta reassume).
+    const meId = cleanId(me.id);
+    if (meId) {
+      const m = existing.members.get(meId);
+      if (m) { m.lastSeen = Date.now(); m.gone = false; }
+      else if (existing.members.size < MAX_MEMBERS) {
+        existing.members.set(meId, {
+          name: String(me.name || '').trim().slice(0, 30) || 'Convidado',
+          lastSeen: Date.now(), gone: false,
+        });
+      }
+    }
+    return { room: existing, restored: false };
+  }
+  if (rooms.size >= MAX_ROOMS) {
+    return { error: 'Muitas salas agora. Espera um minutinho.', status: 429 };
+  }
+  const room = createRoom(code, tok);
+  // Configurações (whitelist)
+  const s = snap.settings && typeof snap.settings === 'object' ? snap.settings : {};
+  room.settings = {
+    queueMode: s.queueMode === 'order' ? 'order' : 'smart',
+    voting: s.voting !== false,
+    ranking: s.ranking !== false,
+    reactions: s.reactions !== false,
+    ambient: s.ambient !== false,
+  };
+  room.creatorId = cleanId(snap.creatorId);
+  room.controllerId = cleanId(snap.controllerId) || room.creatorId;
+  room.seq = Math.max(0, Math.min(1e9, Math.floor(Number(snap.seq) || 0)));
+  room.restartToken = Math.max(0, Math.floor(Number(snap.restartToken) || 0));
+  room.version = Math.max(0, Math.floor(Number(snap.version) || 0)) + 1;
+  // Membros: nomes/ids preservados, mas presença só de quem voltou —
+  // ninguém finge estar na sala sem o aparelho reconectar.
+  const meId = cleanId(me.id);
+  for (const m of (Array.isArray(snap.members) ? snap.members : []).slice(0, MAX_MEMBERS)) {
+    const id = cleanId(m?.id);
+    if (!id || room.members.has(id)) continue;
+    room.members.set(id, {
+      name: String(m.name || '').trim().slice(0, 30) || 'Convidado',
+      lastSeen: id === meId ? Date.now() : 0,
+      gone: id !== meId,
+    });
+  }
+  if (meId && !room.members.has(meId)) {
+    room.members.set(meId, {
+      name: String(me.name || '').trim().slice(0, 30) || 'Convidado',
+      lastSeen: Date.now(),
+      gone: false,
+    });
+  }
+  if (!room.creatorId && meId) { room.creatorId = meId; room.controllerId = meId; }
+  // Rodízio e ranking da noite
+  for (const e of (Array.isArray(snap.sungCounts) ? snap.sungCounts : []).slice(0, 500)) {
+    const key = cleanId(Array.isArray(e) ? e[0] : null, 80);
+    const n = Math.floor(Number(Array.isArray(e) ? e[1] : 0));
+    if (key && n > 0) room.sungCounts.set(key, Math.min(n, 10000));
+  }
+  for (const e of (Array.isArray(snap.scores) ? snap.scores : []).slice(0, MAX_MEMBERS)) {
+    const key = cleanId(Array.isArray(e) ? e[0] : null, 80);
+    const val = Array.isArray(e) ? e[1] : null;
+    const count = Math.floor(Number(val?.count));
+    const total = Number(val?.total);
+    if (!key || !(count >= 1) || !isFinite(total)) continue;
+    room.scores.set(key, {
+      name: String(val.name || '').trim().slice(0, 30) || 'Cantor',
+      count: Math.min(count, 10000),
+      total: Math.max(count, Math.min(total, count * 5)),
+    });
+  }
+  const lv = snap.lastVoteResult;
+  room.lastVoteResult = lv && typeof lv === 'object' ? {
+    name: String(lv.name || '').trim().slice(0, 30),
+    song: lv.song?.videoId && songsById.has(lv.song.videoId)
+      ? publicSong(songsById.get(lv.song.videoId)) : null,
+    average: isFinite(Number(lv.average)) ? Number(lv.average) : null,
+    votes: Math.max(0, Math.floor(Number(lv.votes) || 0)),
+    at: Math.min(Date.now(), Math.max(0, Number(lv.at) || 0)),
+  } : null;
+  // Fila e música atual, validadas contra o catálogo
+  const seenItems = new Set(), seenVideos = new Set();
+  room.queue = (Array.isArray(snap.queue) ? snap.queue : [])
+    .slice(0, MAX_QUEUE)
+    .map((raw) => sanitizeItem(raw, seenItems, seenVideos))
+    .filter(Boolean);
+  const currentRaw = snap.current && typeof snap.current === 'object' ? snap.current : null;
+  const current = currentRaw ? sanitizeItem(currentRaw, seenItems, seenVideos) : null;
+  room.seq = Math.max(room.seq,
+    ...room.queue.map((i) => i.seq), current ? current.seq : 0);
+  reorderQueue(room);
+  const elapsedSec = snap.playing ? Math.max(0, age / 1000) : 0;
+  if (snap.voting && typeof snap.voting === 'object' && room.settings.voting) {
+    // Votação aberta quando o servidor caiu: relógio pausa durante a
+    // queda (remainingMs) ou, se já tinha vencido, fecha agregando
+    // os votos já dados e avança.
+    const v = snap.voting;
+    const eligible = (Array.isArray(v.eligible) ? v.eligible : [])
+      .map((id) => cleanId(id)).filter(Boolean).slice(0, MAX_MEMBERS);
+    const votes = new Map();
+    for (const e of (Array.isArray(v.votes) ? v.votes : []).slice(0, MAX_MEMBERS)) {
+      const id = cleanId(Array.isArray(e) ? e[0] : null);
+      const stars = Math.floor(Number(Array.isArray(e) ? e[1] : 0));
+      if (id && stars >= 1 && stars <= 5) votes.set(id, stars);
+    }
+    room.voting = {
+      itemId: cleanId(v.itemId) || 'restaurada',
+      singerKey: cleanId(v.singerKey, 80) || 'anon:restaurada',
+      singerId: cleanId(v.singerId),
+      name: String(v.name || '').trim().slice(0, 30) || 'quem cantou',
+      song: v.videoId && songsById.has(v.videoId)
+        ? publicSong(songsById.get(v.videoId)) : null,
+      endsAt: Date.now() + Math.min(VOTE_MS, Math.max(0, Number(v.remainingMs) || 0)),
+      eligible,
+      votes,
+    };
+    if (current) room.queue.unshift(current); // não perde a música
+    reorderQueue(room);
+    if (!(Number(v.remainingMs) > 0)) closeVoting(room);
+  } else if (current) {
+    const duration = Number(currentRaw.durationSec);
+    const position = Number(currentRaw.positionSec);
+    const hasPos = isFinite(position) && position >= 0;
+    const posNow = hasPos ? position + elapsedSec : null;
+    if (isFinite(duration) && duration > 0 && posNow != null && posNow > duration + 5) {
+      // A música terminou na TV enquanto o servidor estava fora:
+      // abre a votação dela (se houver plateia no retrato) ou avança.
+      const singerId = current.singerKey.startsWith('id:')
+        ? current.singerKey.slice(3) : null;
+      const eligible = [...room.members.keys()].filter((id) => id !== singerId);
+      if (room.settings.voting && room.members.size >= 2 && eligible.length) {
+        room.voting = {
+          itemId: current.itemId,
+          singerKey: current.singerKey,
+          singerId,
+          name: current.name || 'quem cantou',
+          song: publicSong(songsById.get(current.videoId)),
+          endsAt: Date.now() + VOTE_MS,
+          eligible,
+          votes: new Map(),
+        };
+        room.current = null;
+        room.playing = false;
+      } else {
+        startItem(room, room.queue.shift() || null);
+        reorderQueue(room);
+      }
+    } else {
+      // Retoma do ponto aproximado (posição do retrato + tempo da
+      // queda, se estava tocando). Sem posição conhecida, recomeça.
+      room.current = current;
+      room.playing = snap.playing === true;
+      room.currentDurationSec = isFinite(duration) && duration > 0 && duration <= 3600
+        ? duration : (durationByVideoId.get(current.videoId) || null);
+      room.currentRemainingSec = room.currentDurationSec && posNow != null
+        ? Math.max(2, room.currentDurationSec - Math.min(posNow, room.currentDurationSec - 2))
+        : (Number(currentRaw.remainingSec) > 0
+          ? Math.min(3600, Number(currentRaw.remainingSec))
+          : (room.currentDurationSec || AVG_SONG_SEC));
+      room.progressAt = Date.now();
+    }
+  }
+  room.updatedAt = Date.now();
+  scheduleRoomsSave();
+  console.log(`[recuperação] sala ${code} restaurada ` +
+    `(fila=${room.queue.length}, atual=${room.current?.videoId || '-'}, ` +
+    `votação=${Boolean(room.voting)})`);
+  return { room, restored: true };
+}
+
+// Bônus no servidor: retratos em disco p/ reinício do processo na
+// mesma máquina. Deploy troca o disco (efêmero), então isto NÃO
+// substitui a recuperação pelos aparelhos — só cobre crash/restart.
+const ROOMS_STATE_PATH = process.env.ROOMS_STATE_PATH ||
+  path.join(__dirname, 'rooms-state.json');
+let roomsSaveTimer = null;
+function scheduleRoomsSave() {
+  clearTimeout(roomsSaveTimer);
+  roomsSaveTimer = setTimeout(() => {
+    const tmp = `${ROOMS_STATE_PATH}.tmp`;
+    const data = JSON.stringify({ rooms: [...rooms.values()].map(snapshotOf) });
+    fs.writeFile(tmp, data, (err) => {
+      if (err) return console.error('[salas] não salvou:', err.message);
+      fs.rename(tmp, ROOMS_STATE_PATH, () => {});
+    });
+  }, 1000);
+  roomsSaveTimer.unref?.();
+}
+function loadRoomsFromDisk() {
+  let saved;
+  try {
+    saved = JSON.parse(fs.readFileSync(ROOMS_STATE_PATH, 'utf8'));
+  } catch { return; } // sem arquivo (disco novo): aparelhos restauram
+  for (const snap of (Array.isArray(saved.rooms) ? saved.rooms : []).slice(0, MAX_ROOMS)) {
+    if (snap?.code && snap?.token) restoreRoom(snap.code, snap, snap.token, {});
+  }
 }
 
 const SECURITY_HEADERS = {
@@ -859,6 +1200,23 @@ const MIME = {
 };
 
 const staticCache = new Map(); // filePath -> {mtimeMs,size,content,gzip,etag}
+// Versão da página = hash do index.html. Vai injetada no HTML servido
+// e em todo estado da sala: se um deploy publicar página nova, TV e
+// celulares percebem e se atualizam num momento seguro (celular fora
+// de digitação/config/votação; TV só entre músicas).
+let pageVersionCache = { mtimeMs: 0, size: 0, version: 'dev' };
+function pageVersion() {
+  try {
+    const fp = path.join(PUBLIC_DIR, 'index.html');
+    const st = fs.statSync(fp);
+    if (st.mtimeMs !== pageVersionCache.mtimeMs || st.size !== pageVersionCache.size) {
+      const hash = crypto.createHash('sha256')
+        .update(fs.readFileSync(fp)).digest('hex').slice(0, 12);
+      pageVersionCache = { mtimeMs: st.mtimeMs, size: st.size, version: hash };
+    }
+  } catch { /* sem index: mantém a anterior */ }
+  return pageVersionCache.version;
+}
 function serveStatic(req, res, urlPath) {
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const filePath = path.join(PUBLIC_DIR, rel);
@@ -878,7 +1236,11 @@ function serveStatic(req, res, urlPath) {
       }
       let entry = staticCache.get(fp);
       if (!entry || entry.mtimeMs !== st.mtimeMs || entry.size !== st.size) {
-        const content = fs.readFileSync(fp);
+        let content = fs.readFileSync(fp);
+        if (fp === path.join(PUBLIC_DIR, 'index.html')) {
+          content = Buffer.from(
+            content.toString('utf8').replaceAll('__PALCO_PAGE_VERSION__', pageVersion()));
+        }
         entry = {
           mtimeMs: st.mtimeMs, size: st.size, content,
           gzip: content.length > 1024 ? zlib.gzipSync(content) : null,
@@ -921,7 +1283,7 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/meta') {
-    return sendJson(res, 200, catalogMeta);
+    return sendJson(res, 200, { ...catalogMeta, pageVersion: pageVersion() });
   }
 
   if (req.method === 'GET' && url.pathname === '/api/search') {
@@ -1083,11 +1445,29 @@ async function handleApi(req, res, url) {
   }
 
   if (parts[1] === 'rooms' && parts[2]) {
+    // Restauração pós-reinício: a sala pode não existir (é o ponto).
+    if (req.method === 'POST' && parts[3] === 'restore') {
+      if (!rooms.has(parts[2]) && !roomCreateAllowed(req)) {
+        return sendJson(res, 429, { error: 'Muitas tentativas agora. Espera um minutinho.' });
+      }
+      const body = await readBody(req);
+      const result = restoreRoom(parts[2], body.snapshot, body.token, body.me || {});
+      if (result.error) return sendJson(res, result.status, { error: result.error });
+      const meId = cleanId(body.me?.id) || '';
+      return sendJson(res, result.restored ? 201 : 200, {
+        ...publicState(result.room, meId),
+        restored: result.restored,
+      });
+    }
     const room = rooms.get(parts[2]);
     if (!room) return sendJson(res, 404, { error: 'Sala não encontrada. Confira o código.' });
 
     if (req.method === 'GET' && parts[3] === 'state') {
-      return sendJson(res, 200, publicState(room, url.searchParams.get('me') || ''));
+      // Retrato só quando a versão mudou p/ quem pergunta (banda).
+      const known = url.searchParams.get('v');
+      return sendJson(res, 200, publicState(room, url.searchParams.get('me') || '', {
+        includeRecovery: known === null || Number(known) !== room.version,
+      }));
     }
 
     if (req.method === 'POST' && parts[3] === 'progress') {
@@ -1100,9 +1480,11 @@ async function handleApi(req, res, url) {
           room.progressAt = Date.now();
         }
         if (isFinite(duration) && duration > 0 && duration <= 3600) {
+          room.currentDurationSec = Math.round(duration);
           if (durationByVideoId.size >= 20000) durationByVideoId.clear();
           durationByVideoId.set(room.current.videoId, Math.round(duration));
         }
+        scheduleRoomsSave(); // posição p/ retomar se o processo cair
       }
       // Sem bump de versão: progresso não redesenha a tela de ninguém;
       // a estimativa é recalculada a cada leitura de estado.
@@ -1115,25 +1497,46 @@ async function handleApi(req, res, url) {
       if (!id) return sendJson(res, 400, { error: 'Presença sem identificação.' });
       const name = String(body.name || '').trim().slice(0, 30) || 'Convidado';
       const now = Date.now();
-      for (const [mid, m] of room.members) {
-        if (now - m.lastSeen >= 20000) { room.members.delete(mid); room.version += 1; }
+      // Quem some vira "gone", mas o registro fica: nome do criador e
+      // membros restaurados não se perdem, e quem volta reassume.
+      for (const m of room.members.values()) {
+        if (m.lastSeen && now - m.lastSeen >= 20000 && !m.gone) {
+          m.gone = true;
+          room.version += 1;
+        }
       }
       if (body.leave === true) {
-        if (room.members.delete(id)) room.version += 1;
+        const m = room.members.get(id);
+        if (m && !m.gone) { m.gone = true; m.lastSeen = 0; room.version += 1; }
         room.updatedAt = now;
-        return sendJson(res, 200, publicState(room, id));
+        scheduleRoomsSave();
+        return sendJson(res, 200, publicState(room, id, {
+          includeRecovery: Number(body.knownVersion) !== room.version,
+        }));
       }
       const existing = room.members.get(id);
       if (!existing && room.members.size >= MAX_MEMBERS) {
-        return sendJson(res, 429, { error: 'Sala cheia.' });
+        // Abre vaga tirando um ausente (nunca criador/controlador).
+        for (const [mid, m] of room.members) {
+          if (m.gone && mid !== room.creatorId && mid !== room.controllerId) {
+            room.members.delete(mid);
+            break;
+          }
+        }
+        if (room.members.size >= MAX_MEMBERS) {
+          return sendJson(res, 429, { error: 'Sala cheia.' });
+        }
       }
-      if (!existing || existing.name !== name) room.version += 1;
-      room.members.set(id, { name, lastSeen: now });
+      if (!existing || existing.name !== name || existing.gone) room.version += 1;
+      room.members.set(id, { name, lastSeen: now, gone: false });
       // Primeiro celular que entra cria a festa: vira o criador e
       // fica com o controle e as configurações.
       if (!room.creatorId) { room.creatorId = id; room.controllerId = id; room.version += 1; }
       room.updatedAt = now;
-      return sendJson(res, 200, publicState(room, id));
+      scheduleRoomsSave();
+      return sendJson(res, 200, publicState(room, id, {
+        includeRecovery: Number(body.knownVersion) !== room.version,
+      }));
     }
 
     if (req.method === 'POST' && parts[3] === 'queue' && !parts[4]) {
@@ -1330,6 +1733,8 @@ async function handleApi(req, res, url) {
           if (room.current) {
             room.restartToken += 1;
             room.playing = true;
+            room.currentRemainingSec = room.currentDurationSec || AVG_SONG_SEC;
+            room.progressAt = Date.now();
           }
           break;
         case 'next':
@@ -1370,13 +1775,19 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// Limpeza de salas velhas (protótipo: estado só em memória).
+// Limpeza de salas velhas (12h sem atividade).
 setInterval(() => {
   const now = Date.now();
+  let mudou = false;
   for (const [code, room] of rooms) {
-    if (now - room.updatedAt > ROOM_TTL_MS) rooms.delete(code);
+    if (now - room.updatedAt > ROOM_TTL_MS) { rooms.delete(code); mudou = true; }
   }
+  if (mudou) scheduleRoomsSave();
 }, 30 * 60 * 1000).unref();
+
+// Reinício do processo na mesma máquina: salas voltam do disco.
+// Deploy troca o disco — aí quem restaura são TV/celulares.
+loadRoomsFromDisk();
 
 if (require.main === module) {
   server.listen(PORT, () => {

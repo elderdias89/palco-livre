@@ -6,3 +6,7 @@ tools/__pycache__/
 .cache-canais/
 error-log.json
 error-log.json.tmp
+rooms-state.json
+rooms-state.json.tmp
+suggestions.json
+suggestions.json.tmp

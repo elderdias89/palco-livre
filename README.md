@@ -46,8 +46,20 @@ Site: https://palco-livre.onrender.com
   tempo nela. No celular, cada pedido mostra posição e tempo estimado
   até tocar (duração real quando a TV já tocou a música; média declarada
   de 3min30 por música quando não conhecida).
-- O estado das salas fica em memória no servidor (some se o serviço
-  reiniciar; a TV cria uma sala nova automaticamente nesse caso).
+- **Atualização não derruba a festa** (2026-12-29): TV e celulares
+  guardam um retrato da sala no próprio aparelho (fila, música atual
+  e posição aproximada, configurações, criador/controle, ranking e
+  votação aberta). Se o servidor reiniciar num deploy, o primeiro
+  aparelho que voltar recria a sala com o **mesmo código**
+  (`POST /api/rooms/:code/restore`, idempotente — os demais só
+  entram); retrato vale 12h. O servidor também grava retratos em
+  `rooms-state.json` como bônus p/ reinício do processo na mesma
+  máquina (deploy troca o disco efêmero do Render free). Quando há
+  **página nova publicada**, o estado avisa a versão: o celular se
+  atualiza sozinho num momento seguro (fora de digitação,
+  configurações e votação; senão mostra "Nova versão — toque para
+  atualizar") e a TV só entre músicas/na espera, nunca no meio da
+  música.
 
 ## Log de erros de reprodução
 

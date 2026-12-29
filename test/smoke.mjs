@@ -12,6 +12,7 @@ const server = spawn('node', ['server.js'], {
     ...process.env, PORT: String(PORT),
     ERROR_LOG_PATH: errorLogPath, ERROR_LOG_MAX: '3',
     SUGGESTIONS_PATH: `/tmp/palco-suggestions-test-${PORT}.json`, PALCO_VOTE_MS: '400',
+    ROOMS_STATE_PATH: `/tmp/palco-rooms-test-${PORT}.json`,
   },
   stdio: 'pipe',
 });
@@ -416,6 +417,116 @@ try {
   assert.equal(st4.data.current.videoId, w2.videoId, 'sozinho avança direto');
   assert.deepEqual(st4.data.ranking, [], 'sozinho sem ranking');
   console.log('ok cantor sozinho sem votação/ranking');
+
+  // ===== recuperação de sala após reinício (deploy não derruba a festa) =====
+  // Retrato guardado pelo aparelho + posição da música atual.
+  await post(`/api/rooms/${code3}/progress`, {
+    itemId: (await req(`/api/rooms/${code3}/state?me=dono`)).data.current.itemId,
+    remainingSec: 120, durationSec: 200,
+  });
+  const antes = await req(`/api/rooms/${code3}/state?me=dono`);
+  const snap = antes.data.recovery;
+  assert.ok(snap?.token && snap.code === code3, 'estado traz retrato com token');
+  assert.equal(antes.data.current.positionSec, 80, 'posição aproximada no estado');
+  assert.ok(antes.data.pageVersion, 'estado traz versão da página');
+  const semMudanca = await req(`/api/rooms/${code3}/state?me=dono&v=${antes.data.version}`);
+  assert.equal(semMudanca.data.recovery, undefined, 'polling sem mudança não carrega retrato');
+  // Idempotente na mesma encarnação; token de outra festa = 409.
+  const idem = await post(`/api/rooms/${code3}/restore`,
+    { snapshot: snap, token: snap.token, me: { id: 'gui', name: 'Gui' } });
+  assert.equal(idem.status, 200);
+  assert.equal(idem.data.restored, false, 'sala viva não é sobrescrita');
+  const outraFesta = await post(`/api/rooms/${code3}/restore`,
+    { snapshot: { ...snap, token: 'token-de-outra-festa-123456' },
+      token: 'token-de-outra-festa-123456', me: { id: 'gui' } });
+  assert.equal(outraFesta.status, 409, 'retrato de outra festa não entra na sala');
+  const velha = await post('/api/rooms/9876/restore', {
+    snapshot: { ...snap, code: '9876', savedAt: Date.now() - 13 * 60 * 60 * 1000 },
+    token: snap.token, me: { id: 'dono' },
+  });
+  assert.equal(velha.status, 410, 'festa de 13h atrás não ressuscita');
+
+  // Reinício de verdade: servidor novo, disco vazio (deploy), o
+  // aparelho restaura a sala com o mesmo código e estado.
+  const PORT2 = PORT + 1000;
+  const base2 = `http://localhost:${PORT2}`;
+  const server2 = spawn('node', ['server.js'], {
+    env: {
+      ...process.env, PORT: String(PORT2),
+      ERROR_LOG_PATH: `/tmp/palco-error-log-test2-${PORT}.json`,
+      SUGGESTIONS_PATH: `/tmp/palco-suggestions-test2-${PORT}.json`,
+      ROOMS_STATE_PATH: `/tmp/palco-rooms-test2-${PORT}.json`,
+      PALCO_VOTE_MS: '400',
+    },
+    stdio: 'pipe',
+  });
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(`${base2}/healthz`)).ok) break; } catch { /* subindo */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const req2 = async (path, options = {}) => {
+      const res = await fetch(base2 + path, {
+        headers: { 'Content-Type': 'application/json' }, ...options,
+      });
+      return { status: res.status, data: await res.json().catch(() => ({})) };
+    };
+    const post2 = (path, body) => req2(path, { method: 'POST', body: JSON.stringify(body) });
+    assert.equal((await req2(`/api/rooms/${code3}/state`)).status, 404,
+      'após reinício a sala sumiu do servidor');
+    const restaurada = await post2(`/api/rooms/${code3}/restore`, {
+      snapshot: snap, token: snap.token, me: { id: 'gui', name: 'Gui', role: 'phone' },
+    });
+    assert.equal(restaurada.status, 201);
+    assert.equal(restaurada.data.restored, true);
+    assert.equal(restaurada.data.code, code3, 'mesmo código após o reinício');
+    assert.equal(restaurada.data.current.videoId, antes.data.current.videoId,
+      'mesma música atual');
+    assert.equal(restaurada.data.current.itemId, antes.data.current.itemId,
+      'mesmo item (TV não recarrega o vídeo)');
+    assert.ok(restaurada.data.current.positionSec >= 80 &&
+      restaurada.data.current.positionSec < 90, 'retoma do ponto aproximado');
+    assert.deepEqual(restaurada.data.queue.map((i) => i.videoId),
+      antes.data.queue.map((i) => i.videoId), 'fila restaurada na ordem');
+    assert.deepEqual(restaurada.data.settings, antes.data.settings, 'configurações restauradas');
+    assert.equal(restaurada.data.creatorName, 'Elder', 'criador preservado');
+    assert.deepEqual(restaurada.data.ranking, antes.data.ranking, 'ranking restaurado');
+    // Segundo aparelho voltando: só entra, não duplica nem reseta.
+    const segundo = await post2(`/api/rooms/${code3}/restore`, {
+      snapshot: snap, token: snap.token, me: { id: 'dono', name: 'Elder', role: 'phone' },
+    });
+    assert.equal(segundo.data.restored, false);
+    assert.equal(segundo.data.isCreator, true, 'criador que volta reassume');
+    assert.equal(segundo.data.isController, true);
+    // Votação aberta na queda, já vencida: fecha com os votos dados.
+    const snapVoto = {
+      ...snap, code: '9877', current: null,
+      voting: {
+        itemId: 'item-voto', singerKey: 'id:dono', singerId: 'dono',
+        name: 'Elder', videoId: k1.videoId, eligible: ['gui'],
+        votes: [['gui', 4]], remainingMs: 0, expiredMs: 60000,
+      },
+    };
+    const voto = await post2('/api/rooms/9877/restore',
+      { snapshot: snapVoto, token: snap.token, me: { id: 'gui', name: 'Gui' } });
+    assert.equal(voto.status, 201);
+    assert.equal(voto.data.voting, null, 'votação vencida fecha na restauração');
+    assert.equal(voto.data.lastVoteResult.average, 4, 'voto já dado é agregado');
+    assert.ok(voto.data.current, 'fila avança após fechar a votação');
+    // Música fora do catálogo no retrato é descartada, não quebra.
+    const snapLixo = {
+      ...snap, code: '9878',
+      queue: [...snap.queue, { itemId: 'x1', videoId: 'nao-existe', name: 'X', singerKey: 'id:x', seq: 999 }],
+    };
+    const lixo = await post2('/api/rooms/9878/restore',
+      { snapshot: snapLixo, token: snap.token, me: { id: 'dono' } });
+    assert.equal(lixo.status, 201);
+    assert.ok(!lixo.data.queue.some((i) => i.videoId === 'nao-existe'),
+      'item fora do catálogo descartado na restauração');
+    console.log('ok recuperação pós-reinício: mesmo código/fila/criador/ranking/posição');
+  } finally {
+    server2.kill();
+  }
 
   console.log('\nSmoke test passou.');
 } finally {

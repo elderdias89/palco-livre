@@ -38,6 +38,11 @@
     transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.5);
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* Aviso discreto de nova versão: canto inferior, fora do vídeo. */
+  .version-note{position:fixed;right:14px;bottom:14px;z-index:60;
+    background:rgba(17,42,62,.92);border:1px solid var(--line);color:var(--muted);
+    padding:8px 12px;border-radius:999px;font-size:12.5px;max-width:80vw}
+  button.version-note{cursor:pointer;color:var(--text);font:inherit;font-size:12.5px}
 
   /* ---------- TV ---------- */
   .tv{min-height:100vh}
@@ -414,9 +419,144 @@ async function api(path, options = {}) {
     ...options,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Algo deu errado. Tenta de novo.');
+  if (!res.ok) {
+    const err = new Error(data.error || 'Algo deu errado. Tenta de novo.');
+    err.status = res.status;
+    throw err;
+  }
   if (data && Array.isArray(data.queue)) stateReceivedAt = Date.now();
+  // Retrato de recuperação: guarda neste aparelho p/ recriar a sala
+  // com o mesmo código se o servidor reiniciar (deploy).
+  if (data?.recovery) saveRecovery(data.recovery);
+  if (data?.pageVersion) notePageVersion(data.pageVersion);
   return data;
+}
+
+/* ===== Recuperação de sala + nova versão (2026-12-29) =====
+   Subir atualização não derruba a festa: TV/celulares guardam um
+   retrato da sala (fila, atual, configurações, criador, ranking,
+   votação) no localStorage. Se o servidor reiniciar e a sala
+   sumir, o primeiro aparelho que voltar recria a sala com o MESMO
+   código; os demais só entram. Retrato vale 12h.
+   Nova versão da página: o estado traz a versão atual; celular
+   atualiza sozinho num momento seguro (ou avisa), TV só entre
+   músicas/na espera — nunca no meio da música. */
+const RECOVERY_KEY = 'palco-sala-recuperacao-v1';
+const RECOVERY_TTL_MS = 12 * 60 * 60 * 1000;
+const LOADED_PAGE_VERSION = '__PALCO_PAGE_VERSION__';
+let recoveryClockOffset = 0; // servidor - aparelho, p/ savedAt coerente
+let pendingPageVersion = null;
+function saveRecovery(snap) {
+  try {
+    if (!snap?.code || !snap?.token) return;
+    recoveryClockOffset = (snap.savedAt || Date.now()) - Date.now();
+    localStorage.setItem(RECOVERY_KEY, JSON.stringify(snap));
+  } catch { /* armazenamento cheio/indisponível: segue sem retrato */ }
+}
+function loadRecovery(code = null) {
+  try {
+    const snap = JSON.parse(localStorage.getItem(RECOVERY_KEY) || 'null');
+    if (!snap?.code || !snap?.token) return null;
+    if (code && snap.code !== code) return null;
+    if (Date.now() - (snap.savedAt || 0) > RECOVERY_TTL_MS + 5 * 60 * 1000) return null;
+    return snap;
+  } catch { return null; }
+}
+function clearRecovery(code) {
+  const snap = loadRecovery();
+  if (snap && (!code || snap.code === code)) {
+    try { localStorage.removeItem(RECOVERY_KEY); } catch { /* ok */ }
+  }
+}
+// TV mantém a posição da música atualizada no retrato local.
+function updateRecoveryPosition(positionSec, durationSec) {
+  const snap = loadRecovery(roomCode);
+  if (!snap?.current || !state?.current ||
+      snap.current.itemId !== state.current.itemId) return;
+  snap.current.positionSec = Math.round(positionSec * 10) / 10;
+  if (durationSec) snap.current.durationSec = Math.round(durationSec);
+  snap.playing = Boolean(state.playing);
+  snap.savedAt = Date.now() + recoveryClockOffset;
+  try { localStorage.setItem(RECOVERY_KEY, JSON.stringify(snap)); } catch { /* ok */ }
+}
+let restoringRoom = false;
+async function tryRestoreRoom() {
+  if (!roomCode || restoringRoom) return false;
+  const snap = loadRecovery(roomCode);
+  if (!snap) return false;
+  restoringRoom = true;
+  try {
+    const data = await api(`/api/rooms/${roomCode}/restore`, {
+      method: 'POST',
+      body: JSON.stringify({
+        snapshot: snap,
+        token: snap.token,
+        me: isPhone
+          ? { id: localStorage.getItem('palco-id') || '', name: localStorage.getItem('palco-nome') || '', role: 'phone' }
+          : { role: 'tv' },
+      }),
+    });
+    state = data;
+    lastVersion = data.version;
+    phoneErrorShown = false;
+    if (data.restored) toast(`Sala #${roomCode} recuperada — a festa continua! 🎉`);
+    return true;
+  } catch (e) {
+    if (e.status === 410) clearRecovery(roomCode); // festa velha demais
+    return false;
+  } finally {
+    restoringRoom = false;
+  }
+}
+function notePageVersion(serverVersion) {
+  if (!serverVersion || serverVersion === LOADED_PAGE_VERSION) return;
+  if (LOADED_PAGE_VERSION.startsWith('__PALCO')) return; // dev sem injeção
+  pendingPageVersion = serverVersion;
+  maybeAutoReload();
+}
+function autoReloadGuard(version) {
+  try {
+    const key = 'palco-auto-reload';
+    const prev = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (prev?.version === version && Date.now() - prev.at < 10 * 60 * 1000) return false;
+    sessionStorage.setItem(key, JSON.stringify({ version, at: Date.now() }));
+  } catch { /* sem sessionStorage: reload mesmo assim, uma vez */ }
+  return true;
+}
+function showVersionNote(texto, clicavel) {
+  let el = document.getElementById('version-note');
+  if (!el) {
+    el = document.createElement(clicavel ? 'button' : 'div');
+    el.id = 'version-note';
+    el.className = 'version-note';
+    document.body.appendChild(el);
+  }
+  el.textContent = texto;
+  el.classList.remove('hidden');
+  if (clicavel) el.onclick = () => location.reload();
+}
+function maybeAutoReload() {
+  if (!pendingPageVersion) return;
+  if (isPhone) {
+    // Momento seguro no celular: não está digitando, não está nas
+    // configurações (rascunho) e não está no meio de uma votação.
+    const digitando = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+    const votando = state?.voting?.canVote && state.voting.myVote == null;
+    if (!digitando && phoneView !== 'config' && !votando) {
+      if (autoReloadGuard(pendingPageVersion)) { location.reload(); return; }
+    }
+    showVersionNote('Nova versão — toque para atualizar', true);
+    return;
+  }
+  // TV: só entre músicas / na tela de espera. No meio da música,
+  // aviso discreto fora do vídeo e espera o intervalo.
+  const seguro = !state?.current && !state?.voting && !countdownItemId;
+  if (seguro) {
+    if (autoReloadGuard(pendingPageVersion)) { location.reload(); return; }
+    showVersionNote('Nova versão — toque para atualizar', true);
+  } else {
+    showVersionNote('Nova versão disponível — atualiza entre as músicas', false);
+  }
 }
 const thumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
 const norm = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -460,8 +600,8 @@ async function refreshState() {
   if (!roomCode || refreshBusy) return;
   refreshBusy = true;
   try {
-    const me = isPhone ? `?me=${encodeURIComponent(localStorage.getItem('palco-id') || '')}` : '';
-    const fresh = await api(`/api/rooms/${roomCode}/state${me}`);
+    const me = isPhone ? `me=${encodeURIComponent(localStorage.getItem('palco-id') || '')}&` : '';
+    const fresh = await api(`/api/rooms/${roomCode}/state?${me}v=${lastVersion}`);
     phoneErrorShown = false;
     // Sem mudança de estado, não redesenha: antes a lista do celular
     // (87 mil músicas filtradas + 150 cards) era remontada a cada segundo.
@@ -476,15 +616,19 @@ async function refreshState() {
     state = fresh;
     lastVersion = fresh.version;
   } catch (e) {
-    if (isPhone) {
+    // Sala sumiu (servidor reiniciou num deploy): recria com o MESMO
+    // código a partir do retrato guardado neste aparelho. Vale p/
+    // TV e celular — quem voltar primeiro restaura, os demais entram.
+    if (e.status === 404 && await tryRestoreRoom()) {
+      // segue p/ redesenhar abaixo com o estado restaurado
+    } else if (isPhone) {
       // Mostra o erro uma vez só: redesenhar a cada segundo apagava
       // o código que a pessoa estava digitando para entrar.
       if (!phoneErrorShown) { phoneErrorShown = true; renderPhoneError(e.message); }
       return;
-    }
-    // TV: a sala sumiu (serviço reiniciou). Cria outra e mostra o QR novo
-    // em vez de ficar presa numa sala morta.
-    if (/Sala não encontrada/.test(e.message) && !recreatingRoom) {
+    } else if (e.status === 404 && !recreatingRoom) {
+      // TV sem retrato válido (festa velha/outro aparelho): cria outra
+      // e mostra o QR novo em vez de ficar presa numa sala morta.
       recreatingRoom = true;
       try {
         state = await api('/api/rooms', { method: 'POST', body: '{}' });
@@ -504,7 +648,7 @@ async function refreshState() {
   if (isPhone) renderPhoneDynamic();
   else renderTvDynamic();
 }
-async function control(action, extra = {}) {
+async function control(action, extra = {}, jaTentou = false) {
   try {
     state = await api(`/api/rooms/${roomCode}/control`, {
       method: 'POST',
@@ -517,7 +661,14 @@ async function control(action, extra = {}) {
     });
     lastVersion = state.version;
     if (isPhone) renderPhoneDynamic(); else renderTvDynamic();
-  } catch (e) { toast(e.message); }
+  } catch (e) {
+    // Servidor reiniciou no meio: restaura a sala e repete o comando
+    // uma vez (ex.: pausa do criador, fim da música avisado pela TV).
+    if (e.status === 404 && !jaTentou && await tryRestoreRoom()) {
+      return control(action, extra, true);
+    }
+    toast(e.message);
+  }
 }
 
 /* ================= TV ================= */
@@ -642,7 +793,11 @@ function loadCurrent(cur) {
       player.unMute();
       player.setVolume(volumeTv());
     } else player.mute();
-    player.loadVideoById(cur.videoId);
+    // Sala restaurada/página recarregada no meio da música: retoma
+    // do ponto aproximado em vez de recomeçar do zero.
+    const retomar = cur.positionSec > 10 ? Math.floor(cur.positionSec) : 0;
+    if (retomar) player.loadVideoById({ videoId: cur.videoId, startSeconds: retomar });
+    else player.loadVideoById(cur.videoId);
     if (state.playing) setTimeout(() => player.playVideo(), 400);
     else setTimeout(() => player.pauseVideo(), 400);
     agendarTentativasSom();
@@ -1191,7 +1346,12 @@ function ensurePlayer(videoId) {
           // música atual, não a que estava quando o player foi criado.
           const cur = state?.current;
           if (cur && e.target.getVideoData?.().video_id !== cur.videoId) {
-            e.target.loadVideoById(cur.videoId);
+            const retomar = cur.positionSec > 10 ? Math.floor(cur.positionSec) : 0;
+            if (retomar) e.target.loadVideoById({ videoId: cur.videoId, startSeconds: retomar });
+            else e.target.loadVideoById(cur.videoId);
+          } else if (cur?.positionSec > 10 &&
+              Math.abs((e.target.getCurrentTime?.() || 0) - cur.positionSec) > 15) {
+            e.target.seekTo(Math.floor(cur.positionSec), true);
           }
           e.target.setVolume(volumeTv());
           // Começa mudo para o autoplay não ser bloqueado; o som entra
@@ -1308,6 +1468,7 @@ function reportProgress() {
   const dur = player.getDuration() || 0;
   if (!dur) return;
   lastProgressSent = now;
+  updateRecoveryPosition(player.getCurrentTime() || 0, dur);
   api(`/api/rooms/${roomCode}/progress`, {
     method: 'POST',
     body: JSON.stringify({
@@ -1561,6 +1722,7 @@ function renderPhoneFesta() {
         body: JSON.stringify({ id: localStorage.getItem('palco-id') || '', leave: true }),
       });
     } catch { /* sair mesmo se a rede falhar */ }
+    clearRecovery(roomCode); // saiu de propósito: não ressuscita a sala
     location.search = '?sala=';
   };
   document.getElementById('btn-pedir').onclick = () => {
@@ -1997,10 +2159,18 @@ function renderSongList() {
     } else {
       renderTv();
       if (!roomCode) {
-        state = await api('/api/rooms', { method: 'POST', body: '{}' });
-        roomCode = state.code;
-        lastVersion = state.version;
-        history.replaceState(null, '', `/?tv=${roomCode}`);
+        // TV reaberta sem código: se há festa recente neste aparelho,
+        // volta p/ a mesma sala (refreshState restaura se ela sumiu).
+        const snap = loadRecovery();
+        if (snap) {
+          roomCode = snap.code;
+          history.replaceState(null, '', `/?tv=${roomCode}`);
+        } else {
+          state = await api('/api/rooms', { method: 'POST', body: '{}' });
+          roomCode = state.code;
+          lastVersion = state.version;
+          history.replaceState(null, '', `/?tv=${roomCode}`);
+        }
       }
       drawQr();
     }
@@ -2010,7 +2180,17 @@ function renderSongList() {
       const pid = localStorage.getItem('palco-id');
       const presenca = () => api(`/api/rooms/${roomCode}/presence`, {
         method: 'POST',
-        body: JSON.stringify({ id: pid, name: localStorage.getItem('palco-nome') || '' }),
+        body: JSON.stringify({
+          id: pid,
+          name: localStorage.getItem('palco-nome') || '',
+          knownVersion: lastVersion,
+        }),
+      }).then((data) => {
+        if (data?.version != null && data.version > lastVersion && state) {
+          state = data;
+          lastVersion = data.version;
+          renderPhoneDynamic();
+        }
       }).catch(() => {});
       presenca();
       setInterval(() => { if (!document.hidden) presenca(); }, 8000);
@@ -2032,6 +2212,9 @@ function renderSongList() {
       }, espera);
     };
     agendarRefresh();
+    // Nova versão publicada: atualiza sozinho no momento seguro
+    // (celular fora de digitação/config/votação; TV entre músicas).
+    setInterval(maybeAutoReload, 3000);
     if (!isPhone) setInterval(pollReactions, 250);
     // Espera estimada anda mesmo sem mudança de estado.
     if (isPhone) setInterval(() => { if (!document.hidden) renderPhoneQueue(); }, 15000);

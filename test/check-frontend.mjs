@@ -112,7 +112,7 @@ const checksK = [
   [/Ordem colocada[\s\S]*?ordem em que pediu/, 'fila ordem colocada explicada'],
   [/Votação no fim da música/, 'toggle de votação'],
   [/Ranking da noite/, 'toggle de ranking'],
-  [/Reações com emojis/, 'toggle de reações'],
+  [/Reações da festa/, 'toggle de reações'],
   [/Salvar e voltar/, 'salvar configurações'],
   [/Voltar sem mudar/, 'voltar sem mudar'],
   [/Como o \$\{esc\(v\.name\)\} se saiu\?/, 'votação: Como o [nome] se saiu?'],
@@ -128,3 +128,18 @@ if (html.toLowerCase().includes('karaokê da galera')) {
   throw new Error('texto "karaokê da galera" removido a pedido do Elder (achou brega)');
 }
 console.log('ok sem "karaokê da galera" na TV');
+
+// Reações próprias em SVG (2026-12-29): nada de emoji de sistema nos
+// botões nem flutuando na TV; mesmos significados.
+for (const [re, nome] of [
+  [/function reactionIcon\(emoji\)/, 'ícones de reação próprios em SVG'],
+  [/Palminhas \(aplauso\)/, 'reação palminhas'],
+  [/Carinha sorrindo/, 'reação carinha sorrindo'],
+  [/Coraçãozinho/, 'reação coraçãozinho'],
+  [/Macaquinho tapando o ouvido/, 'reação macaquinho tapando o ouvido'],
+  [/el\.innerHTML = reactionIcon\(r\.emoji\)/, 'TV flutua ícone próprio, não emoji de sistema'],
+  [/aria-label="Mandar reação: \$\{REACTION_LABELS\[e\]\}">\$\{reactionIcon\(e\)\}/, 'botões do celular com ícone próprio'],
+]) {
+  if (!re.test(html)) throw new Error(`check reações próprias falhou: ${nome}`);
+  console.log(`ok ${nome}`);
+}

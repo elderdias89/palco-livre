@@ -279,8 +279,10 @@
     border-color:transparent;font-size:24px;box-shadow:0 0 26px rgba(29,233,182,.45)}
   .host-label{text-align:center;color:var(--muted);font-size:11px;letter-spacing:1.6px;font-weight:700}
   .reaction-row{display:flex;gap:9px;margin-top:16px}
-  .reaction-row button{flex:1;font-size:27px;padding:12px 0;border-radius:16px;
+  .reaction-row button{flex:1;padding:9px 0;border-radius:16px;
     border:1px solid var(--line);background:rgba(255,255,255,.08)}
+  .reaction-icon{display:block;width:1em;height:1em;filter:drop-shadow(0 3px 7px rgba(0,0,0,.45))}
+  .reaction-row .reaction-icon{width:42px;height:42px;margin:0 auto}
   .reaction-row button:active{transform:scale(.93)}
   .pedir-btn{flex:0 0 auto;margin-top:12px;border:0;border-radius:99px;padding:17px;
     background:var(--glow);color:#08110d;font-size:18px;font-weight:900;width:100%;
@@ -841,6 +843,66 @@ function queueHtml(items, withRemove) {
 /* Reações estilo live: emojis pequeninhos subindo pela barra lateral
    em posições aleatórias, com balanço e desvanecimento — nunca
    fileira alinhada, nunca sobre o vídeo. */
+
+/* Reações próprias do Palco Livre (pedido do Elder: emoji de sistema
+   é "muito padrão/feinho"): ícones SVG desenhados
+   aqui no código, estilo sticker moderno com brilho, coerentes com
+   o tema neon — sem emoji de sistema e sem imagem externa.
+   Significados: palminhas (aplauso), carinha sorrindo, coraçãozinho
+   e macaquinho tapando o ouvido (não gostei do que estou ouvindo).
+   O valor enviado ao servidor continua o emoji (protocolo interno). */
+const REACTION_LABELS = {
+  '👏': 'Palminhas (aplauso)',
+  '😄': 'Carinha sorrindo',
+  '❤️': 'Coraçãozinho',
+  '🙉': 'Macaquinho tapando o ouvido',
+};
+function reactionIcon(emoji) {
+  const wrap = (inner) =>
+    `<svg class="reaction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${inner}</svg>`;
+  if (emoji === '👏') return wrap(`
+    <path d="M8 14c3-4 8-6 12-5M56 14c-3-4-8-6-12-5" fill="none" stroke="#1DE9B6" stroke-width="3.4" stroke-linecap="round"/>
+    <g transform="rotate(-16 24 38)">
+      <path d="M17 30V17a3.6 3.6 0 0 1 7 0V14a3.6 3.6 0 0 1 7 0v3a3.6 3.6 0 0 1 7 0v16c0 10-6 17-13 17S15 44 15 36v-4a3.6 3.6 0 0 1 2-2Z" fill="#FFC48F" stroke="#8A4B22" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M20 34c2 4 5 6 9 6" fill="none" stroke="#E08A4C" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(16 42 40)">
+      <path d="M35 32V19a3.6 3.6 0 0 1 7 0v-3a3.6 3.6 0 0 1 7 0v3a3.6 3.6 0 0 1 7 0v16c0 10-6 17-13 17S33 46 33 38v-4a3.6 3.6 0 0 1 2-2Z" fill="#FFAB73" stroke="#8A4B22" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M38 36c2 4 5 6 9 6" fill="none" stroke="#C96F36" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <path d="M32 4l1.6 4.2L38 10l-4.4 1.8L32 16l-1.6-4.2L26 10l4.4-1.8Z" fill="#E040FB"/>`);
+  if (emoji === '😄') return wrap(`
+    <circle cx="32" cy="32" r="26" fill="#FFD93D" stroke="#B97E10" stroke-width="2.6"/>
+    <ellipse cx="21" cy="17" rx="9" ry="5.5" fill="#FFF3B0" opacity=".85" transform="rotate(-24 21 17)"/>
+    <path d="M17 27c2.4-3.4 6.6-3.4 9 0M38 27c2.4-3.4 6.6-3.4 9 0" fill="none" stroke="#5C3A05" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M19 38c3.5 7 8 10 13 10s9.5-3 13-10c-4 1.8-8.4 2.7-13 2.7S23 39.8 19 38Z" fill="#7C2D12"/>
+    <path d="M25 45c2.2 2 4.6 3 7 3s4.8-1 7-3c-2.2.8-4.6 1.2-7 1.2S27.2 45.8 25 45Z" fill="#FF7A90"/>
+    <circle cx="14.5" cy="37" r="4.6" fill="#FF9E6B" opacity=".8"/>
+    <circle cx="49.5" cy="37" r="4.6" fill="#FF9E6B" opacity=".8"/>`);
+  if (emoji === '❤️') return wrap(`
+    <path d="M32 56S7 40.5 7 23.6C7 14.8 13.4 8 21.6 8c4.7 0 8.5 2.4 10.4 6 1.9-3.6 5.7-6 10.4-6C50.6 8 57 14.8 57 23.6 57 40.5 32 56 32 56Z" fill="#FF4D7E" stroke="#A4133C" stroke-width="2.6" stroke-linejoin="round"/>
+    <ellipse cx="20" cy="19" rx="7.5" ry="4.6" fill="#FFD6E0" opacity=".9" transform="rotate(-28 20 19)"/>
+    <path d="M50 38l1.2 3.2L54.5 42l-3.3 1.2L50 46.5l-1.2-3.3L45.5 42l3.3-.8Z" fill="#1DE9B6"/>`);
+  if (emoji === '🙉') return wrap(`
+    <circle cx="13" cy="30" r="9" fill="#8A5A33" stroke="#5C3A1E" stroke-width="2.4"/>
+    <circle cx="51" cy="30" r="9" fill="#8A5A33" stroke="#5C3A1E" stroke-width="2.4"/>
+    <circle cx="32" cy="31" r="24" fill="#B07A4B" stroke="#5C3A1E" stroke-width="2.6"/>
+    <ellipse cx="32" cy="36" rx="16.5" ry="15" fill="#F2C894"/>
+    <ellipse cx="32" cy="42" rx="10.5" ry="7.6" fill="#F9DFB8"/>
+    <circle cx="24" cy="31" r="3.1" fill="#2E1A0C"/>
+    <circle cx="40" cy="31" r="3.1" fill="#2E1A0C"/>
+    <circle cx="25.1" cy="29.9" r="1" fill="#fff"/>
+    <circle cx="41.1" cy="29.9" r="1" fill="#fff"/>
+    <ellipse cx="32" cy="39.5" rx="3.4" ry="2.3" fill="#C98A5A"/>
+    <path d="M27 46c1.8 1.6 3.4 2.3 5 2.3s3.2-.7 5-2.3" fill="none" stroke="#7C4A24" stroke-width="2.4" stroke-linecap="round"/>
+    <g fill="#FFC48F" stroke="#8A4B22" stroke-width="2.2">
+      <path d="M4 24c4-3 10-1 11 4l1 10c.4 5-3 8-7 8S2 42 2.4 37L4 24Z"/>
+      <path d="M60 24c-4-3-10-1-11 4l-1 10c-.4 5 3 8 7 8s7-4 6.6-9L60 24Z"/>
+    </g>
+    <path d="M6 30l6 2M58 30l-6 2" stroke="#E08A4C" stroke-width="2" stroke-linecap="round"/>`);
+  return wrap('');
+}
+
 let lastReactionSeq = 0;
 function spawnReactions(reactions) {
   const area = document.getElementById('reactions-area');
@@ -850,7 +912,7 @@ function spawnReactions(reactions) {
     lastReactionSeq = r.seq;
     const el = document.createElement('span');
     el.className = 'float-emoji';
-    el.textContent = r.emoji;
+    el.innerHTML = reactionIcon(r.emoji);
     el.style.left = `${4 + Math.random() * 68}%`;
     el.style.fontSize = `${19 + Math.random() * 17}px`;
     el.style.setProperty('--sway', `${(Math.random() * 44 - 22).toFixed(0)}px`);
@@ -1366,7 +1428,7 @@ function renderFestaDynamic() {
     ${state.settings?.reactions !== false ? `
     <div class="reaction-row" id="reaction-row">
       ${['👏', '😄', '❤️', '🙉'].map((e) =>
-        `<button type="button" data-emoji="${e}" aria-label="Mandar ${e}">${e}</button>`).join('')}
+        `<button type="button" data-emoji="${e}" aria-label="Mandar reação: ${REACTION_LABELS[e]}">${reactionIcon(e)}</button>`).join('')}
     </div>` : ''}
     <div class="list-label">A seguir na fila</div>
     <p class="queue-note">${filaNota}</p>
@@ -1462,8 +1524,8 @@ function renderPhoneConfig() {
         'A festa dá estrelas pra quem cantou. Cantando sozinho, nem aparece.')}
       ${toggle('ranking', '🏆 Ranking da noite',
         'Mostra na TV quem está com as melhores notas.')}
-      ${toggle('reactions', '👏 Reações com emojis',
-        '👏 😄 ❤️ 🙉 subindo na TV, igual live.')}
+      ${toggle('reactions', '💬 Reações da festa',
+        'Palminhas, carinha, coração e macaquinho subindo na TV, igual live.')}
       ${toggle('ambient', '🎵 Música ambiente',
         'Instrumental baixinho na TV enquanto ninguém está cantando. Para quando a música começa.')}
     </div>

@@ -41,11 +41,29 @@
     background:#000;border:1px solid rgba(255,255,255,.18);
     box-shadow:0 0 0 1px rgba(29,233,182,.12),0 18px 60px rgba(17,42,62,.9),0 0 90px rgba(224,64,251,.16);
   }
-  .player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  /* Camada transparente sobre o vídeo: clique/toque nela só libera o
-     som (autoplay) — sem botões de reprodução na TV (pedido do Elder,
-     2026-12-29); controle é só no celular de quem criou a sala. */
-  .cursor-layer{position:absolute;inset:0;z-index:4;background:transparent}
+  .player-wrap iframe,#yt-player{position:absolute;inset:0;width:100%;height:100%;
+    pointer-events:none!important}
+  /* Camada sobre o vídeo inteiro: o ponteiro NUNCA alcança o iframe do
+     YouTube, senão o hover mostra a "grade" com título do vídeo e
+     elementos do player (Elder, 2026-12-29 — só o vídeo em si na TV).
+     Fundo com alfa mínimo (não 100% transparente): navegadores de TV
+     tratam elemento totalmente transparente como atravessável pelo
+     ponteiro. Clique/toque nela só libera o som; sem botões na TV,
+     controle é só no celular de quem criou a sala. */
+  .cursor-layer{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.01);
+    touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+  /* Cobertura nossa, opaca, sobre o vídeo no início (até tocar de
+     verdade) e na pausa: o YouTube mostra título no começo e grade de
+     sugestões/logo ao pausar, e isso a API não deixa remover — então
+     quem aparece nesses momentos é a nossa tela limpa, nunca a dele.
+     Durante a reprodução ela some e não cobre a letra. */
+  .player-cover{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px;
+    background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),
+      radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12}
+  .player-cover .pc-icon{font-size:clamp(44px,7vw,84px);line-height:1}
+  .player-cover b{font-size:clamp(26px,4.4vw,50px);line-height:1.15}
+  .player-cover span{color:var(--muted);font-size:clamp(15px,2.2vw,22px)}
   .idle{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;padding:24px;gap:10px;background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12;
@@ -172,7 +190,7 @@
   .next-up{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;
     align-items:center;justify-content:center;text-align:center;gap:8px;padding:24px;
     background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),
-      radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),rgba(8,10,18,.94)}
+      radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12}
   .next-up small{color:var(--muted);letter-spacing:3px;font-weight:800;font-size:13px}
   .next-up b{font-size:clamp(30px,5vw,54px);line-height:1.1}
   .next-up span{color:var(--muted);font-size:clamp(16px,2.4vw,24px)}
@@ -252,7 +270,7 @@
   .vote-tv{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;
     justify-content:center;text-align:center;gap:10px;padding:24px;
     background:radial-gradient(90% 110% at 18% 0%,#112A3E 0%,transparent 55%),
-      radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),rgba(8,10,18,.96)}
+      radial-gradient(80% 100% at 88% 10%,rgba(224,64,251,.28) 0%,transparent 55%),#080A12}
   .vote-tv small{color:var(--muted);letter-spacing:3px;font-weight:800;font-size:13px}
   .vote-tv b{font-size:clamp(30px,5vw,56px);line-height:1.1}
   .vote-tv .stars-tv{font-size:clamp(34px,5vw,58px);color:#fbbf24;letter-spacing:6px}
@@ -474,6 +492,7 @@ async function control(action, extra = {}) {
 
 /* ================= TV ================= */
 let player = null, playerReady = false, playerState = -1;
+let startedItemId = null; // item que já tocou de verdade (PLAYING)
 let appliedItemId = null, appliedRestart = 0, errorGuard = null;
 // Toda abertura/atualização da TV mostra primeiro a tela
 // "Vamos começar" (pedido do Elder, 2026-12-29): nada de pular
@@ -638,6 +657,11 @@ function renderTv() {
       <div class="player-wrap">
         <div id="yt-player"></div>
         <div class="cursor-layer" id="cursor-layer"></div>
+        <div class="player-cover hidden" id="player-cover">
+          <div class="pc-icon" id="player-cover-icon">🎤</div>
+          <b id="player-cover-title"></b>
+          <span id="player-cover-info"></span>
+        </div>
         <div class="vote-tv hidden" id="vote-tv">
           <small>VOTAÇÃO</small>
           <b id="vote-tv-title"></b>
@@ -728,6 +752,12 @@ function renderTv() {
   // do YouTube (pausar/título). Nada aparece sobre o vídeo.
   const camada = document.getElementById('cursor-layer');
   camada.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+  // Hover/roda/botão direito sobre o vídeo também morrem na camada:
+  // nada disso pode chegar ao iframe e acordar a grade do YouTube.
+  for (const ev of ['pointermove', 'mousemove', 'wheel', 'contextmenu', 'dblclick']) {
+    camada.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); },
+      { passive: false });
+  }
   const novaSala = async () => {
     try {
       state = await api('/api/rooms', { method: 'POST', body: '{}' });
@@ -1029,6 +1059,28 @@ function renderTvDynamic() {
   if (fr) fr.textContent = `Sala #${roomCode}`;
   updateAmbient();
   syncPlayer();
+  updatePlayerCover();
+}
+
+// Cobertura limpa sobre o vídeo no início e na pausa, para nunca
+// aparecer título/grade de sugestões do YouTube (a API não remove
+// isso). Some assim que a música toca de verdade; votação e próximo
+// cantor têm telas próprias opacas por cima.
+function updatePlayerCover() {
+  const cover = document.getElementById('player-cover');
+  if (!cover) return;
+  const cur = state?.current;
+  const mostrar = Boolean(cur && !state.voting && countdownItemId !== cur.itemId &&
+    (!state.playing || startedItemId !== cur.itemId));
+  cover.classList.toggle('hidden', !mostrar);
+  if (!mostrar) return;
+  const pausado = !state.playing;
+  document.getElementById('player-cover-icon').textContent = pausado ? '⏸' : '🎤';
+  document.getElementById('player-cover-title').textContent =
+    pausado ? 'Pausado' : `${cur.song.title} — ${cur.song.artist}`;
+  document.getElementById('player-cover-info').textContent = pausado
+    ? `${cur.song.title} — ${cur.song.artist} · quem criou a sala retoma pelo celular`
+    : `${cur.name || 'Cantor'} vai cantar…`;
 }
 function tickVoteTv() {
   if (!state?.voting) return;
@@ -1047,10 +1099,23 @@ function ensurePlayer(videoId) {
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('yt-player', {
       videoId,
-      playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1 },
+      // O mais limpo que a API permite: sem controles, sem vídeos
+      // relacionados, sem anotações, sem tela cheia/teclado do player.
+      // Título no início e grade na pausa a API não remove — quem
+      // cobre esses momentos é a .player-cover (updatePlayerCover).
+      playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1,
+        playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1 },
       events: {
         onReady: (e) => {
           playerReady = true;
+          // Cinto e suspensório: mesmo se o CSS falhar, o iframe não
+          // recebe ponteiro nem foco de teclado.
+          const ifr = e.target.getIframe?.();
+          if (ifr) {
+            ifr.style.pointerEvents = 'none';
+            ifr.setAttribute('tabindex', '-1');
+            ifr.setAttribute('aria-hidden', 'true');
+          }
           // Se a fila andou enquanto a API do YouTube carregava, toca a
           // música atual, não a que estava quando o player foi criado.
           const cur = state?.current;
@@ -1067,7 +1132,11 @@ function ensurePlayer(videoId) {
         },
         onStateChange: (e) => {
           playerState = e.data;
-          if (e.data === YT.PlayerState.PLAYING && soundOn) e.target.unMute();
+          if (e.data === YT.PlayerState.PLAYING) {
+            startedItemId = appliedItemId;
+            if (soundOn) e.target.unMute();
+          }
+          updatePlayerCover();
           if (e.data === YT.PlayerState.ENDED && appliedItemId) {
             naturalEnd = true;
             control('ended', { itemId: appliedItemId });

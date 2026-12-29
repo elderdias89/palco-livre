@@ -43,6 +43,18 @@ const checks = [
   [/stopAmbient\(\); \/\/ karaokê começando/, 'ambiente para quando a música começa'],
   [/setTargetAtTime\(0\.035/, 'ambiente em volume bem baixo com fade'],
   [/Música ambiente/, 'toggle Música ambiente nas configurações'],
+  // Só o vídeo em si na TV (Elder, 2026-12-29): ponteiro nunca alcança
+  // o iframe (grade/título do YouTube no hover), parâmetros limpos e
+  // cobertura nossa opaca no início/pausa.
+  [/\.player-wrap iframe,#yt-player\{[^}]*pointer-events:none!important/, 'iframe sem eventos de ponteiro'],
+  [/\.cursor-layer\{position:absolute;inset:0;z-index:5;background:rgba\(0,0,0,\.01\)/, 'camada intercepta ponteiro até em navegador de TV'],
+  [/iv_load_policy: 3, fs: 0, disablekb: 1/, 'playerVars limpos (sem anotações/tela cheia/teclado)'],
+  [/controls: 0, rel: 0, modestbranding: 1/, 'sem controles nem relacionados do YouTube'],
+  [/id="player-cover"/, 'cobertura limpa sobre o vídeo no início/pausa'],
+  [/function updatePlayerCover\(\)/, 'cobertura liga/desliga pelo estado real'],
+  [/!state\.playing \|\| startedItemId !== cur\.itemId/, 'cobre pausa e início até tocar de verdade'],
+  [/startedItemId = appliedItemId;/, 'cobertura some quando toca (PLAYING)'],
+  [/'pointermove', 'mousemove', 'wheel', 'contextmenu', 'dblclick'/, 'hover/roda/botão direito morrem na camada'],
   // Log de erros: onError do player reporta código + vídeo ao servidor.
   [/onError: \(e\) => \{[\s\S]*?fetch\('\/api\/report-error'/, 'onError reporta erro ao servidor'],
   [/code: e\?\.data/, 'relato leva o código do player (101/150 etc.)'],

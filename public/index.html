@@ -474,9 +474,12 @@ async function control(action, extra = {}) {
 /* ================= TV ================= */
 let player = null, playerReady = false, playerState = -1;
 let appliedItemId = null, appliedRestart = 0, errorGuard = null;
-// Som já liberado numa visita anterior desta TV: vai direto ao QR /
-// estado atual, sem a tela "Vamos começar" de novo.
-let soundOn = (() => { try { return localStorage.getItem('palco-som-liberado') === '1'; } catch { return false; } })();
+// Toda abertura/atualização da TV mostra primeiro a tela
+// "Vamos começar" (pedido do Elder, 2026-12-29): nada de pular
+// por memória de som liberado numa visita anterior. O clique no
+// botão libera o som e revela o QR/estado atual da sala, sem
+// perder sala/fila se ela ainda existir.
+let soundOn = false;
 // Sem controle de volume na TV: usa o volume salvo de antes (se houver)
 // ou 90. Ajuste fino é no aparelho/TV.
 function volumeTv() {
@@ -561,35 +564,18 @@ function cancelCountdown() {
   document.getElementById('next-up')?.classList.add('hidden');
 }
 
-// Som tentando ativar SOZINHO (pedido do Elder): tenta unMute +
-// volume + play ao player ficar pronto e a cada música nova,
-// repetindo por alguns segundos. Se o navegador bloquear autoplay
-// com som, o vídeo continua tocando mudo com o aviso visível e a
-// primeira interação qualquer desmuta na hora (ativarSom). Nunca
-// remuta por cima de um gesto que já liberou o som.
+// Depois do clique em "Vamos começar", reaplica unMute + volume
+// ao player ficar pronto e a cada música nova, repetindo por
+// alguns segundos — nunca remuta por cima do gesto que liberou.
 function tentarSomAutomatico() {
-  if (!playerReady) return;
-  const vol = volumeTv();
+  // Antes do clique em "Vamos começar" nada de som automático:
+  // a tela inicial fica até o Elder clicar, mesmo ao atualizar.
+  if (!playerReady || !soundOn) return;
   player.unMute();
-  player.setVolume(vol);
-  if (soundOn) return;
-  setTimeout(() => {
-    if (!playerReady) return;
-    if (soundOn) { player.unMute(); return; }
-    if (!player.isMuted() && player.getPlayerState() === 1) {
-      soundOn = true;
-      try { localStorage.setItem('palco-som-liberado', '1'); } catch {}
-      document.getElementById('sound-hint')?.classList.add('hidden');
-      document.getElementById('start-screen')?.classList.add('hidden');
-    } else {
-      player.mute();
-      if (state?.playing) player.playVideo();
-      if (state?.current) document.getElementById('sound-hint')?.classList.remove('hidden');
-    }
-  }, 500);
+  player.setVolume(volumeTv());
 }
 function agendarTentativasSom() {
-  if (soundOn) { tentarSomAutomatico(); return; }
+  if (!soundOn) return;
   for (const atraso of [600, 2000, 4500, 8000]) {
     setTimeout(tentarSomAutomatico, atraso);
   }
@@ -681,7 +667,7 @@ function renderTv() {
       <div class="sound-hint hidden" id="sound-hint">🔊 Toque na tela<br>para ativar o som</div>
     </aside>
    </div>
-    <div class="start-screen${soundOn ? ' hidden' : ''}" id="start-screen">
+    <div class="start-screen" id="start-screen">
       <button class="btn-start" id="btn-start" type="button">▶ Vamos começar</button>
     </div>
     <div class="idle" id="idle">
@@ -718,7 +704,6 @@ function renderTv() {
     // depois da primeira ativação, soundOn continuava true e o som
     // nunca voltava. Toda interação reaplica unMute + volume.
     soundOn = true;
-    try { localStorage.setItem('palco-som-liberado', '1'); } catch {}
     document.getElementById('sound-hint')?.classList.add('hidden');
     // A tela "Vamos começar" (separada, só o botão) sai de cena e
     // aparece a tela do QR Code aguardando cantor.

@@ -13,9 +13,9 @@ Site: https://palco-livre.onrender.com
   está na sala. Tocando, o vídeo fica inteiro à esquerda, sem nenhum
   botão de reprodução na tela (controle é só no celular de quem criou a
   sala; a primeira tela da TV é só o botão bem grande **▶ Vamos
-  começar** no meio, sem mais nada em volta — esse clique libera o som
-  para a festa inteira e só então aparece a tela do QR code (se o som
-  já estava liberado nesta TV, vai direto ao QR). Enquanto ninguém
+  começar** no meio, sem mais nada em volta — ela aparece toda vez que
+  a TV abre/atualiza; esse clique libera o som para a festa inteira e
+  só então aparece a tela do QR code/estado atual da sala. Enquanto ninguém
   canta, toca uma **música ambiente** instrumental sintetizada no
   próprio navegador (WebAudio, sem arquivo), bem baixinho, parando na
   hora quando uma música começa;

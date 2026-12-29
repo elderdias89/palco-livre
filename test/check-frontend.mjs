@@ -18,21 +18,25 @@ for (const proibido of ['id="btn-play"', 'id="btn-restart"', 'id="btn-next"',
   if (html.includes(proibido)) throw new Error(`controle da TV ainda presente: ${proibido}`);
 }
 console.log('ok TV sem botões de reprodução/volume/tela cheia');
+// Vamos começar SEMPRE ao abrir/atualizar (Elder, 2026-12-29): nada de
+// lembrar som liberado e pular a tela inicial.
+if (html.includes('palco-som-liberado')) throw new Error('memória de som liberado ainda presente: pularia o Vamos começar');
+console.log('ok Vamos começar sempre, sem memória de som liberado');
 const checks = [
   [/id="sound-hint"[^>]*>🔊 Toque na tela/, 'aviso discreto de toque p/ som, sem botão'],
   [/addEventListener\('pointerdown', ativarSom\)/, 'clique/toque na TV libera o som'],
   [/addEventListener\('keydown', ativarSom\)/, 'tecla na TV libera o som'],
   [/function volumeTv\(\)/, 'volume da TV sem controle na tela'],
-  [/function agendarTentativasSom\(\)/, 'som tenta ativar sozinho com tentativas repetidas'],
-  [/if \(soundOn\) \{ player\.unMute\(\); return; \}/, 'tentativa automática não remuta após interação'],
+  [/function agendarTentativasSom\(\)/, 'som reaplicado após o clique, com tentativas repetidas'],
+  [/if \(!playerReady \|\| !soundOn\) return;/, 'sem som automático antes do Vamos começar'],
   [/const ativarSom = \(\) => \{\n(?!.*if \(soundOn\) return;)/, 'ativarSom sem early-return que trava mudo'],
   [/id="host-restart"/, 'controles seguem no celular do criador'],
   [/id="btn-start"[^>]*>▶ Vamos começar</, 'botão grande Vamos começar'],
   [/getElementById\('btn-start'\)\.onclick = ativarSom/, 'clique em Vamos começar libera o som'],
-  [/class="start-screen\$\{soundOn \? ' hidden' : ''\}" id="start-screen"/, 'tela Vamos começar separada, primeira da TV'],
-  [/start-screen'\)\?\.classList\.toggle\('hidden', soundOn\)/, 'tela inicial some com som liberado (direto ao QR)'],
+  [/class="start-screen" id="start-screen"/, 'tela Vamos começar sempre ao abrir/atualizar a TV'],
+  [/let soundOn = false;/, 'som não vem liberado de visita anterior'],
+  [/start-screen'\)\?\.classList\.toggle\('hidden', soundOn\)/, 'tela inicial some só após o clique (revela QR/sala atual)'],
   [/\.start-screen\{position:fixed;inset:0;z-index:30;display:flex;align-items:center;/, 'só o botão no meio, sem QR junto'],
-  [/palco-som-liberado/, 'som liberado lembrado nesta TV'],
   [/function updateAmbient\(\)/, 'música ambiente sintetizada (WebAudio, sem arquivo)'],
   [/state\.settings\?\.ambient !== false/, 'ambiente respeita configuração do criador'],
   [/!state\.current && !state\.voting && !countdownItemId/, 'ambiente só sem karaokê/votação/contagem'],

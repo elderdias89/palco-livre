@@ -904,12 +904,17 @@ function reactionIcon(emoji) {
 }
 
 let lastReactionSeq = 0;
+let reactionSendQueue = Promise.resolve();
 function spawnReactions(reactions) {
   const area = document.getElementById('reactions-area');
   if (!area) return;
-  for (const r of reactions) {
-    if (r.seq <= lastReactionSeq) continue;
+  // Ordem apertada = ordem que sobe: consome por seq crescente e
+  // escalona o lote (90ms) p/ não nascerem todos no mesmo instante.
+  const novas = [...reactions].filter((r) => r.seq > lastReactionSeq)
+    .sort((a, b) => a.seq - b.seq);
+  novas.forEach((r, i) => {
     lastReactionSeq = r.seq;
+    setTimeout(() => {
     const el = document.createElement('span');
     el.className = 'float-emoji';
     el.innerHTML = reactionIcon(r.emoji);
@@ -921,7 +926,20 @@ function spawnReactions(reactions) {
     el.addEventListener('animationend', () => el.remove());
     area.appendChild(el);
     while (area.children.length > 60) area.firstChild.remove();
-  }
+    }, i * 90);
+  });
+}
+/* Entrega rápida p/ TV: polling leve de 250ms só das reações novas
+   (o estado completo segue a 1s) — reação aparece quase na hora. */
+let reactionPollBusy = false;
+async function pollReactions() {
+  if (!roomCode || reactionPollBusy) return;
+  reactionPollBusy = true;
+  try {
+    const data = await api(`/api/rooms/${roomCode}/reactions?since=${lastReactionSeq}`);
+    spawnReactions(data.reactions || []);
+  } catch { /* próximo ciclo tenta de novo */ }
+  reactionPollBusy = false;
 }
 const MEDALS = ['🥇', '🥈', '🥉'];
 function rankingHtml(ranking, limit = 5) {
@@ -1475,15 +1493,19 @@ function renderFestaDynamic() {
     };
   }
   const row = document.getElementById('reaction-row');
-  if (row) row.onclick = async (e) => {
-    const emoji = e.target.dataset.emoji;
+  if (row) row.onclick = (e) => {
+    // O alvo do toque costuma ser um pedaço do SVG, não o botão:
+    // sobe até o botão p/ pegar o emoji certo (antes, só cliques na
+    // borda do botão registravam — parecia ícone trocado/atrasado).
+    const btn = e.target.closest?.('[data-emoji]');
+    const emoji = btn?.dataset.emoji;
     if (!emoji) return;
-    try {
-      await api(`/api/rooms/${roomCode}/reactions`, {
+    // Envia em fila, na ordem apertada, sem requisições se cruzando.
+    reactionSendQueue = reactionSendQueue.then(() =>
+      api(`/api/rooms/${roomCode}/reactions`, {
         method: 'POST',
         body: JSON.stringify({ id: localStorage.getItem('palco-id') || '', emoji }),
-      });
-    } catch (err) { toast(err.message); }
+      })).catch((err) => toast(err.message));
   };
   renderPhoneQueue();
 }
@@ -1818,6 +1840,7 @@ function renderSongList() {
     }
     await refreshState();
     setInterval(() => { if (!isPhone || !document.hidden) refreshState(); }, 1000);
+    if (!isPhone) setInterval(pollReactions, 250);
     // Espera estimada anda mesmo sem mudança de estado.
     if (isPhone) setInterval(() => { if (!document.hidden) renderPhoneQueue(); }, 15000);
     if (isPhone) setInterval(() => { if (!document.hidden) tickVoteModal(); }, 500);

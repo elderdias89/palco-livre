@@ -1083,6 +1083,14 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, publicState(room, body.singerId));
     }
 
+    if (req.method === 'GET' && parts[3] === 'reactions') {
+      const since = Number(url.searchParams.get('since')) || 0;
+      return sendJson(res, 200, {
+        reactions: room.reactions.filter((r) => r.seq > since && Date.now() - r.at < 15000),
+        reactionSeq: room.reactionSeq,
+      });
+    }
+
     if (req.method === 'POST' && parts[3] === 'reactions') {
       const body = await readBody(req);
       if (!room.settings.reactions) {
@@ -1095,7 +1103,7 @@ async function handleApi(req, res, url) {
       const id = String(body.id || '').slice(0, 64) || 'anon';
       const now = Date.now();
       const hits = (room.reactionHits.get(id) || []).filter((t) => now - t < 10000);
-      if (hits.length >= 20 || (hits.length && now - hits[hits.length - 1] < 200)) {
+      if (hits.length >= 20 || (hits.length && now - hits[hits.length - 1] < 80)) {
         return sendJson(res, 429, { error: 'Calma com os emojis 😄' });
       }
       hits.push(now);

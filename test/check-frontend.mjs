@@ -138,6 +138,10 @@ for (const [re, nome] of [
   [/Coraçãozinho/, 'reação coraçãozinho'],
   [/Macaquinho tapando o ouvido/, 'reação macaquinho tapando o ouvido'],
   [/el\.innerHTML = reactionIcon\(r\.emoji\)/, 'TV flutua ícone próprio, não emoji de sistema'],
+  [/closest\?\.\('\[data-emoji\]'\)/, 'toque no SVG sobe até o botão (emoji certo)'],
+  [/reactionSendQueue = reactionSendQueue\.then/, 'reações enviadas em fila, na ordem apertada'],
+  [/setInterval\(pollReactions, 250\)/, 'TV busca reações a cada 250ms'],
+  [/sort\(\(a, b\) => a\.seq - b\.seq\)/, 'TV consome reações em ordem de seq'],
   [/aria-label="Mandar reação: \$\{REACTION_LABELS\[e\]\}">\$\{reactionIcon\(e\)\}/, 'botões do celular com ícone próprio'],
 ]) {
   if (!re.test(html)) throw new Error(`check reações próprias falhou: ${nome}`);

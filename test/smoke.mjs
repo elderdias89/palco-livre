@@ -301,6 +301,15 @@ try {
     'anti-spam de reações');
   st3 = await req(`/api/rooms/${code3}/state`);
   assert.ok(st3.data.reactions.some((r) => r.emoji === '👏'), 'reação no estado p/ TV');
+  // sequência apertada = sequência entregue à TV (mapeamento + ordem)
+  const seqAntes = rea.data.seq;
+  for (const emoji of ['❤️', '👏', '🙉', '😄']) {
+    await new Promise((r) => setTimeout(r, 95));
+    assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji })).status, 201);
+  }
+  const novas = await req(`/api/rooms/${code3}/reactions?since=${seqAntes}`);
+  assert.deepEqual(novas.data.reactions.map((r) => r.emoji), ['❤️', '👏', '🙉', '😄'],
+    'TV recebe exatamente os ícones apertados, na ordem');
   await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', reactions: false });
   assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'dono', emoji: '😄' })).status, 403,
     'reações desligadas recusam');

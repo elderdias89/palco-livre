@@ -2194,6 +2194,12 @@ function renderSongList() {
       }).catch(() => {});
       presenca();
       setInterval(() => { if (!document.hidden) presenca(); }, 8000);
+      // Desbloqueou o celular no meio da votação: presença e estado
+      // na hora, sem esperar o próximo ciclo de polling (a tela de
+      // votar precisa aparecer antes de a votação fechar).
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { presenca(); refreshState(); }
+      });
     }
     await refreshState();
     // Polling adaptativo: TV a cada 1s; celular a cada 2s no ritmo

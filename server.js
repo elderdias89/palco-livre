@@ -645,8 +645,14 @@ function startItem(room, item) {
 }
 
 
-const PRESENCE_MS = 20000;
+const PRESENCE_MS = Math.max(50, Number(process.env.PALCO_PRESENCE_MS) || 20000);
 const VOTE_MS = Math.max(200, Number(process.env.PALCO_VOTE_MS) || 10000);
+// Plateia da votação: quem está na festa, mesmo com o celular
+// bloqueado durante a música (presença de 20s expira com a tela
+// apagada e a votação nem abria p/ quem só assistiu — relato do
+// Elder, 2026-12-29). Janela larga cobre a música inteira; quem
+// saiu de verdade (leave) tem lastSeen zerado e fica fora.
+const VOTE_AUDIENCE_MS = 15 * 60 * 1000;
 const REACTION_EMOJIS = ['👏', '😄', '❤️', '🙉', '🔥', '⭐', '🎵', '🎤', '🎉', '💯', '😎', '👍'];
 // Sem trava prática (pedido do Elder, 2026-12-29): apertar um monte de
 // emojis em sequência é o uso normal da festa e todos sobem. Só um teto
@@ -718,14 +724,20 @@ function maybeCloseVoting(room) {
   if (room.voting && Date.now() >= room.voting.endsAt) closeVoting(room);
 }
 // Abre a votação do fim da música, se ligada e houver plateia.
-// Cantor sozinho na sala: nem votação nem ranking.
+// Cantor sozinho na sala: nem votação nem ranking. A plateia é quem
+// está na festa (janela larga, ver VOTE_AUDIENCE_MS), não só quem
+// está com o celular aceso neste segundo — e o cantor não precisa
+// estar "presente" para a plateia poder votar nele.
 function openVoting(room, finished) {
   if (!room.settings.voting || !finished) return false;
   const singerId = finished.singerKey.startsWith('id:')
     ? finished.singerKey.slice(3) : null;
-  const present = presentMembers(room);
-  const eligible = present.filter((m) => m.id !== singerId);
-  if (present.length < 2 || !eligible.length) return false;
+  const now = Date.now();
+  const eligible = [...room.members.entries()]
+    .filter(([id, m]) => id !== singerId && m.lastSeen &&
+      now - m.lastSeen < VOTE_AUDIENCE_MS)
+    .map(([id]) => id);
+  if (!eligible.length) return false;
   room.voting = {
     itemId: finished.itemId,
     singerKey: finished.singerKey,
@@ -734,7 +746,7 @@ function openVoting(room, finished) {
     song: songsById.has(finished.videoId)
       ? publicSong(songsById.get(finished.videoId)) : null,
     endsAt: Date.now() + VOTE_MS,
-    eligible: eligible.map((m) => m.id),
+    eligible,
     votes: new Map(),
   };
   room.current = null;
@@ -1500,7 +1512,7 @@ async function handleApi(req, res, url) {
       // Quem some vira "gone", mas o registro fica: nome do criador e
       // membros restaurados não se perdem, e quem volta reassume.
       for (const m of room.members.values()) {
-        if (m.lastSeen && now - m.lastSeen >= 20000 && !m.gone) {
+        if (m.lastSeen && now - m.lastSeen >= PRESENCE_MS && !m.gone) {
           m.gone = true;
           room.version += 1;
         }
@@ -1696,6 +1708,9 @@ async function handleApi(req, res, url) {
       if (id === room.voting.singerId) {
         return sendJson(res, 403, { error: 'Quem cantou não vota em si.' });
       }
+      // Quem apareceu para votar entra na conta, mesmo se não estava
+      // na lista inicial de plateia (ex.: voltou com o celular agora).
+      if (!room.voting.eligible.includes(id)) room.voting.eligible.push(id);
       room.voting.votes.set(id, stars);
       room.version += 1;
       room.updatedAt = Date.now();

@@ -75,6 +75,9 @@ try {
   st = await post(`/api/rooms/${code}/control`, { action: 'ended', itemId: 'errado', source: 'tv' });
   assert.equal(st.data.current.itemId, currentItem);
   st = await post(`/api/rooms/${code}/control`, { action: 'ended', itemId: currentItem, source: 'tv' });
+  // Há plateia na festa (cel-dono pediu a 3ª): abre votação antes de avançar.
+  assert.ok(st.data.voting, 'fim natural com plateia abre votação');
+  st = await post(`/api/rooms/${code}/vote`, { id: 'cel-dono', stars: 5 });
   assert.equal(st.data.current.videoId, s2.videoId);
   console.log('ok fim da música avança uma vez só');
 
@@ -526,6 +529,59 @@ try {
     console.log('ok recuperação pós-reinício: mesmo código/fila/criador/ranking/posição');
   } finally {
     server2.kill();
+  }
+
+  // Plateia com celular bloqueado durante a música (relato do Elder,
+  // 2026-12-29): presença curta expira, mas a votação abre mesmo
+  // assim para quem só assistiu — inclusive o anfitrião.
+  const PORT3 = PORT + 2000;
+  const base3 = `http://localhost:${PORT3}`;
+  const server3 = spawn('node', ['server.js'], {
+    env: {
+      ...process.env, PORT: String(PORT3),
+      ERROR_LOG_PATH: `/tmp/palco-error-log-test3-${PORT}.json`,
+      SUGGESTIONS_PATH: `/tmp/palco-suggestions-test3-${PORT}.json`,
+      ROOMS_STATE_PATH: `/tmp/palco-rooms-test3-${PORT}.json`,
+      PALCO_VOTE_MS: '5000', PALCO_PRESENCE_MS: '300',
+    },
+    stdio: 'pipe',
+  });
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { if ((await fetch(`${base3}/healthz`)).ok) break; } catch { /* subindo */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const req3 = async (path, options = {}) => {
+      const res = await fetch(base3 + path, {
+        headers: { 'Content-Type': 'application/json' }, ...options,
+      });
+      return { status: res.status, data: await res.json().catch(() => ({})) };
+    };
+    const post3 = (path, body) => req3(path, { method: 'POST', body: JSON.stringify(body) });
+    const room5 = await post3('/api/rooms', {});
+    const code5 = room5.data.code;
+    await post3(`/api/rooms/${code5}/presence`, { id: 'dono', name: 'Elder' });
+    await post3(`/api/rooms/${code5}/presence`, { id: 'gui', name: 'Gui' });
+    const [v1, v2] = catalog.data.songs.slice(40, 42);
+    let st5 = await post3(`/api/rooms/${code5}/queue`,
+      { videoId: v1.videoId, singerId: 'gui', name: 'Gui' });
+    await post3(`/api/rooms/${code5}/queue`,
+      { videoId: v2.videoId, singerId: 'dono', name: 'Elder' });
+    // Celulares bloqueados durante a música: presença de 20s expira.
+    await new Promise((r) => setTimeout(r, 500));
+    st5 = await post3(`/api/rooms/${code5}/control`,
+      { action: 'ended', itemId: st5.data.current.itemId, source: 'tv' });
+    assert.ok(st5.data.voting, 'votação abre mesmo com a plateia de tela apagada');
+    assert.equal(st5.data.voting.name, 'Gui');
+    st5 = await req3(`/api/rooms/${code5}/state?me=dono`);
+    assert.equal(st5.data.voting.canVote, true, 'anfitrião que assistiu pode votar');
+    assert.equal(st5.data.voting.eligibleCount, 1, 'plateia = só o anfitrião');
+    st5 = await post3(`/api/rooms/${code5}/vote`, { id: 'dono', stars: 4 });
+    assert.equal(st5.data.voting, null, 'voto da plateia fecha e avança');
+    assert.deepEqual(st5.data.ranking, [{ name: 'Gui', average: 4, votes: 1 }]);
+    console.log('ok votação abre p/ plateia de celular bloqueado (anfitrião incluso)');
+  } finally {
+    server3.kill();
   }
 
   console.log('\nSmoke test passou.');

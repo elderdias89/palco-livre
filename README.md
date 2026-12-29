@@ -119,6 +119,10 @@ serviço web apontando para ele, deploy automático a cada push na `main`.
   colocada, votação, ranking, reações e música ambiente ligados/desligados. Se o criador
   desconectar, o controle passa para outro membro; quando ele volta,
   volta para ele. Convidado vê fila, reações e o botão ＋ Pedir música.
+- **Reações**: 12 ícones próprios em barra rolável no celular, sem
+  trava prática — apertar um monte em sequência sobe tudo na TV. O
+  mesmo emoji repetido 6 vezes em 4 segundos (sala toda) dispara uma
+  explosão estilo live na barra lateral, com respiro de 8s por emoji.
 - **Votação**: no fim da música, os outros membros dão estrelas
   ("Como o [nome] se saiu?"); ranking da noite na TV. Cantando sozinho,
   nem votação nem ranking aparecem.

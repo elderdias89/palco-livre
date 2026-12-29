@@ -481,7 +481,10 @@ function createRoom() {
     settings: { queueMode: 'smart', voting: true, ranking: true, reactions: true, ambient: true },
     reactions: [], // {seq, emoji, at} recentes, p/ TV flutuar na lateral
     reactionSeq: 0,
-    reactionHits: new Map(), // id -> [timestamps] anti-spam
+    reactionHits: new Map(), // id -> [timestamps] teto técnico anti-loop
+    reactionBursts: [], // {id, emoji, at, count} explosões estilo live
+    reactionBurstSeq: 0,
+    lastBurstAt: new Map(), // emoji -> at da última explosão (respiro)
     voting: null, // votação aberta no fim da música
     lastVoteResult: null,
     scores: new Map(), // singerKey -> {name,total,count} ranking da noite
@@ -547,6 +550,18 @@ function startItem(room, item) {
 const PRESENCE_MS = 20000;
 const VOTE_MS = Math.max(200, Number(process.env.PALCO_VOTE_MS) || 10000);
 const REACTION_EMOJIS = ['👏', '😄', '❤️', '🙉', '🔥', '⭐', '🎵', '🎤', '🎉', '💯', '😎', '👍'];
+// Sem trava prática (pedido do Elder, 2026-12-29): apertar um monte de
+// emojis em sequência é o uso normal da festa e todos sobem. Só um teto
+// técnico bem alto contra loop/abuso automatizado, que uma pessoa
+// apertando nunca alcança — e sem mensagem segurando ninguém.
+const REACTION_TECH_LIMIT = 1000; // por id em 10s (loop, não dedo)
+const REACTION_TECH_WINDOW_MS = 10000;
+// Explosão estilo live: o mesmo emoji repetido muitas vezes em janela
+// curta (somando todo mundo na sala) estoura na TV. Respiro por emoji
+// p/ não explodir sem parar enquanto o pessoal continua apertando.
+const BURST_COUNT = 6; // mesmo emoji...
+const BURST_WINDOW_MS = 4000; // ...dentro de 4s dispara a explosão
+const BURST_COOLDOWN_MS = 8000; // respiro mínimo entre explosões do mesmo emoji
 function presentMembers(room) {
   const now = Date.now();
   return [...room.members.entries()]
@@ -676,6 +691,7 @@ function publicState(room, meId = '') {
     controllerName: room.controllerId ? nameOf(room.controllerId) : null,
     reactions: room.reactions.filter((r) => Date.now() - r.at < 15000),
     reactionSeq: room.reactionSeq,
+    reactionBursts: room.reactionBursts.filter((b) => Date.now() - b.at < 15000),
     voting: v ? {
       name: v.name,
       song: v.song,
@@ -1088,6 +1104,7 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, {
         reactions: room.reactions.filter((r) => r.seq > since && Date.now() - r.at < 15000),
         reactionSeq: room.reactionSeq,
+        reactionBursts: room.reactionBursts.filter((b) => Date.now() - b.at < 15000),
       });
     }
 
@@ -1102,19 +1119,38 @@ async function handleApi(req, res, url) {
       }
       const id = String(body.id || '').slice(0, 64) || 'anon';
       const now = Date.now();
-      const hits = (room.reactionHits.get(id) || []).filter((t) => now - t < 10000);
-      if (hits.length >= 20 || (hits.length && now - hits[hits.length - 1] < 80)) {
-        return sendJson(res, 429, { error: 'Calma com os emojis 😄' });
+      // Sem trava prática: nenhum intervalo mínimo entre apertos e
+      // nenhum limite que uma pessoa alcance. O teto abaixo só existe
+      // contra loop automatizado; acima dele, descarta em silêncio
+      // (sem mensagem de "chega de emojis" para ninguém).
+      const hits = (room.reactionHits.get(id) || [])
+        .filter((t) => now - t < REACTION_TECH_WINDOW_MS);
+      if (hits.length >= REACTION_TECH_LIMIT) {
+        return sendJson(res, 201, { ok: true, seq: room.reactionSeq, dropped: true });
       }
       hits.push(now);
       room.reactionHits.set(id, hits);
       room.reactionSeq += 1;
       room.reactions.push({ seq: room.reactionSeq, emoji, at: now });
-      room.reactions = room.reactions.filter((r) => now - r.at < 15000).slice(-80);
+      room.reactions = room.reactions.filter((r) => now - r.at < 15000).slice(-400);
+      // Explosão estilo live: mesmo emoji BURST_COUNT vezes na janela,
+      // somando todo mundo na sala, com respiro por emoji.
+      let burst = null;
+      const recentes = room.reactions
+        .filter((r) => r.emoji === emoji && now - r.at < BURST_WINDOW_MS).length;
+      if (recentes >= BURST_COUNT &&
+          now - (room.lastBurstAt.get(emoji) || 0) >= BURST_COOLDOWN_MS) {
+        room.lastBurstAt.set(emoji, now);
+        room.reactionBurstSeq += 1;
+        burst = { id: room.reactionBurstSeq, emoji, at: now, count: recentes };
+        room.reactionBursts.push(burst);
+        room.reactionBursts = room.reactionBursts
+          .filter((b) => now - b.at < 15000).slice(-20);
+      }
       room.updatedAt = now;
       // Sem bump de versão: reação não redesenha a tela de ninguém;
       // a TV lê reactionSeq a cada poll e flutua as novas na lateral.
-      return sendJson(res, 201, { ok: true, seq: room.reactionSeq });
+      return sendJson(res, 201, { ok: true, seq: room.reactionSeq, burst });
     }
 
     if (req.method === 'POST' && parts[3] === 'vote') {

@@ -178,8 +178,22 @@ for (const [re, nome] of [
   // filter flutuando na TV.
   [/<meta name="color-scheme" content="dark">/, 'página declara color-scheme dark (sem inversão na TV)'],
   [/forced-color-adjust:none/, 'ícones de reação sem recolorir pelo navegador'],
-  [/\.float-emoji \.reaction-icon\{filter:none\}/, 'reação flutuando na TV sem filter'],
+  [/\.float-emoji \.reaction-icon,\.burst-emoji \.reaction-icon,\.burst-pop \.reaction-icon\{filter:none\}/, 'reação flutuando/explodindo na TV sem filter'],
+  // Sem trava prática + explosão estilo live (Elder, 2026-12-29)
+  [/function spawnBursts\(bursts\)/, 'TV explode emoji repetido muitas vezes'],
+  [/@keyframes burst-up/, 'animação da explosão na lateral'],
+  [/className = 'burst-emoji'/, 'ícones grandes da explosão sobem juntos'],
+  [/className = 'burst-pop'/, 'destaque breve da explosão'],
+  [/spawnBursts\(data\.reactionBursts \|\| \[\]\)/, 'poll rápido entrega explosões à TV'],
+  [/\.catch\(\(\) => \{\}\)/, 'envio de reação sem mensagem segurando a festa'],
 ]) {
   if (!re.test(html)) throw new Error(`check reações próprias falhou: ${nome}`);
   console.log(`ok ${nome}`);
 }
+
+// Sem trava prática de emojis (Elder, 2026-12-29): nada de mensagem
+// segurando quem aperta um monte em sequência.
+if (/calma com os emojis/i.test(html)) {
+  throw new Error('mensagem de trava de emojis ainda presente no frontend');
+}
+console.log('ok sem mensagem de trava de emojis');

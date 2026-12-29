@@ -293,18 +293,20 @@ try {
   await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', queueMode: 'smart' });
   console.log('ok papéis: criador controla/configura, convidado não; fila inteligente x ordem');
 
-  // reações: whitelist + anti-spam + desligar nas configurações
+  // reações: whitelist + sem trava prática + desligar nas configurações
   const rea = await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '👏' });
   assert.equal(rea.status, 201);
   assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '💩' })).status, 400);
-  assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '❤️' })).status, 429,
-    'anti-spam de reações');
+  // Sem trava (pedido do Elder, 2026-12-29): aperto logo em seguida,
+  // sem intervalo mínimo, é aceito — nada de 429/"calma com os emojis".
+  assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '❤️' })).status, 201,
+    'sem trava prática entre apertos');
   st3 = await req(`/api/rooms/${code3}/state`);
   assert.ok(st3.data.reactions.some((r) => r.emoji === '👏'), 'reação no estado p/ TV');
-  // sequência apertada = sequência entregue à TV (mapeamento + ordem)
-  const seqAntes = rea.data.seq;
+  // sequência apertada = sequência entregue à TV (mapeamento + ordem),
+  // sem esperar entre apertos
+  const seqAntes = st3.data.reactionSeq;
   for (const emoji of ['❤️', '👏', '🙉', '😄']) {
-    await new Promise((r) => setTimeout(r, 95));
     assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji })).status, 201);
   }
   const novas = await req(`/api/rooms/${code3}/reactions?since=${seqAntes}`);
@@ -313,7 +315,6 @@ try {
   // conjunto expandido de 12 (2026-12-29): novas aceitas e na ordem, top incluso
   const seqNovas = novas.data.reactionSeq;
   for (const emoji of ['🔥', '⭐', '🎵', '🎤', '🎉', '💯', '😎', '👍']) {
-    await new Promise((r) => setTimeout(r, 95));
     assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji })).status, 201,
       `reação nova aceita: ${emoji}`);
   }
@@ -321,6 +322,39 @@ try {
   assert.deepEqual(novas2.data.reactions.map((r) => r.emoji),
     ['🔥', '⭐', '🎵', '🎤', '🎉', '💯', '😎', '👍'],
     'TV recebe as 8 novas na ordem apertada');
+  // Um monte de emojis de uma vez (Elder, 2026-12-29): 60 apertos
+  // seguidos da mesma pessoa, sem espera, todos aceitos e entregues.
+  const seqMonte = (await req(`/api/rooms/${code3}/reactions?since=0`)).data.reactionSeq;
+  for (let i = 0; i < 60; i++) {
+    const r = await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '🎉' });
+    assert.equal(r.status, 201, `aperto ${i + 1}/60 aceito sem trava`);
+    assert.ok(!r.data.dropped, 'nenhum aperto descartado');
+  }
+  const monte = await req(`/api/rooms/${code3}/reactions?since=${seqMonte}`);
+  assert.equal(monte.data.reactions.filter((r) => r.emoji === '🎉').length, 60,
+    'os 60 emojis chegam para a TV');
+  // Explosão estilo live: mesmo emoji 6x em 4s (sala toda) dispara uma
+  // explosão; continuar apertando no respiro não dispara outra.
+  const roomBurst = await post('/api/rooms', {});
+  const codeBurst = roomBurst.data.code;
+  let burstResp = null;
+  for (let i = 0; i < 5; i++) {
+    burstResp = await post(`/api/rooms/${codeBurst}/reactions`, { id: `p${i}`, emoji: '🔥' });
+    assert.equal(burstResp.data.burst, null, 'abaixo do limiar não explode');
+  }
+  burstResp = await post(`/api/rooms/${codeBurst}/reactions`, { id: 'p5', emoji: '🔥' });
+  assert.equal(burstResp.data.burst?.emoji, '🔥', '6º do mesmo emoji em 4s explode');
+  assert.ok(burstResp.data.burst.count >= 6, 'explosão registra a contagem');
+  for (let i = 0; i < 6; i++) {
+    burstResp = await post(`/api/rooms/${codeBurst}/reactions`, { id: 'p0', emoji: '🔥' });
+    assert.equal(burstResp.data.burst, null, 'respiro: não explode sem parar');
+  }
+  const burstsTv = await req(`/api/rooms/${codeBurst}/reactions?since=0`);
+  assert.equal(burstsTv.data.reactionBursts.length, 1, 'TV recebe uma explosão');
+  assert.equal(burstsTv.data.reactionBursts[0].emoji, '🔥');
+  const stBurst = await req(`/api/rooms/${codeBurst}/state`);
+  assert.equal(stBurst.data.reactionBursts.length, 1, 'explosão também no estado');
+  console.log('ok sem trava prática (60 apertos) e explosão no limiar com respiro');
   await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', reactions: false });
   assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'dono', emoji: '😄' })).status, 403,
     'reações desligadas recusam');
@@ -330,7 +364,7 @@ try {
   assert.equal(st3.data.settings.ambient, false, 'criador desliga música ambiente');
   st3 = await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', ambient: true });
   assert.equal(st3.data.settings.ambient, true, 'criador religa música ambiente');
-  console.log('ok reações com whitelist, anti-spam e liga/desliga');
+  console.log('ok reações com whitelist, sem trava prática e liga/desliga');
 
   // votação: fim natural abre, cantor não vota em si, ranking agrega
   const itemK1 = st3.data.current.itemId;

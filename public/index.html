@@ -264,6 +264,23 @@
     50%{transform:translate(var(--sway,10px),-46vh) rotate(var(--rot,8deg));opacity:.95}
     100%{transform:translate(calc(var(--sway,10px) * -0.6),-92vh) rotate(calc(var(--rot,8deg) * -1));opacity:0}
   }
+  /* Explosão estilo live: mesmo emoji repetido muitas vezes estoura
+     grande na lateral (nunca sobre o vídeo/letra). */
+  .burst-emoji{position:absolute;bottom:-70px;pointer-events:none;will-change:transform,opacity;
+    animation:burst-up linear forwards}
+  @keyframes burst-up{
+    0%{transform:translate(0,0) scale(.3) rotate(0deg);opacity:0}
+    14%{transform:translate(calc(var(--sway,10px) * .4),-12vh) scale(1.25) rotate(var(--rot,8deg));opacity:1}
+    30%{transform:translate(var(--sway,10px),-28vh) scale(1) rotate(calc(var(--rot,8deg) * -1));opacity:1}
+    100%{transform:translate(calc(var(--sway,10px) * -0.7),-88vh) scale(.85) rotate(var(--rot,8deg));opacity:0}
+  }
+  .burst-pop{position:absolute;left:50%;bottom:16%;pointer-events:none;
+    transform:translate(-50%,0);animation:burst-pop 1.1s ease-out forwards}
+  @keyframes burst-pop{
+    0%{transform:translate(-50%,0) scale(.2);opacity:0}
+    35%{transform:translate(-50%,-4vh) scale(1.15);opacity:1}
+    100%{transform:translate(-50%,-14vh) scale(1.5);opacity:0}
+  }
   .tv-ranking{width:100%;font-size:12.5px;color:var(--muted)}
   .tv-ranking h3{margin:0 0 6px;font-size:10.5px;letter-spacing:1.6px;color:var(--muted)}
   .tv-ranking div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;color:var(--text)}
@@ -312,7 +329,7 @@
     forced-color-adjust:none;color-scheme:dark}
   /* Na TV flutuando: sem filter — filtro + animação de opacidade/transform
      em GPU de TV pode lavar/inverter os traços escuros do rosto. */
-  .float-emoji .reaction-icon{filter:none}
+  .float-emoji .reaction-icon,.burst-emoji .reaction-icon,.burst-pop .reaction-icon{filter:none}
   .reaction-row .reaction-icon{width:42px;height:42px;margin:0 auto}
   .reaction-row button:active{transform:scale(.93)}
   .pedir-btn{flex:0 0 auto;margin-top:12px;border:0;border-radius:99px;padding:17px;
@@ -450,9 +467,10 @@ async function refreshState() {
     // (87 mil músicas filtradas + 150 cards) era remontada a cada segundo.
     // Reações não mexem na versão: a TV flutua as novas mesmo assim.
     if (fresh.version === lastVersion && state) {
-      if (!isPhone) spawnReactions(fresh.reactions || []);
+      if (!isPhone) { spawnReactions(fresh.reactions || []); spawnBursts(fresh.reactionBursts || []); }
       state.reactions = fresh.reactions;
       state.reactionSeq = fresh.reactionSeq;
+      state.reactionBursts = fresh.reactionBursts;
       return;
     }
     state = fresh;
@@ -994,9 +1012,48 @@ function spawnReactions(reactions) {
     el.style.animationDuration = `${3.6 + Math.random() * 2.2}s`;
     el.addEventListener('animationend', () => el.remove());
     area.appendChild(el);
-    while (area.children.length > 60) area.firstChild.remove();
+    while (area.children.length > 160) area.firstChild.remove();
     }, i * 90);
   });
+}
+/* Explosão estilo live (pedido do Elder, 2026-12-29): quando o mesmo
+   emoji é repetido muitas vezes em poucos segundos (o servidor conta
+   a sala inteira: 6 em 4s, respiro de 8s por emoji), a TV estoura
+   vários ícones grandes daquele emoji subindo juntos na lateral, com
+   um destaque breve no meio — sem cobrir o vídeo/letra e sem nome de
+   quem mandou (ele achou que poluiria). */
+let lastBurstId = 0;
+function spawnBursts(bursts) {
+  const area = document.getElementById('reactions-area');
+  if (!area || !bursts?.length) return;
+  const novas = [...bursts].filter((b) => b.id > lastBurstId)
+    .sort((a, b) => a.id - b.id);
+  for (const b of novas) {
+    lastBurstId = b.id;
+    // Destaque breve: um ícone bem grande estourando no meio da lateral.
+    const pop = document.createElement('span');
+    pop.className = 'burst-pop';
+    pop.innerHTML = reactionIcon(b.emoji);
+    pop.style.fontSize = '92px';
+    pop.addEventListener('animationend', () => pop.remove());
+    area.appendChild(pop);
+    // Chuva da explosão: ícones grandes subindo juntos, escalonados.
+    for (let i = 0; i < 16; i++) {
+      setTimeout(() => {
+        const el = document.createElement('span');
+        el.className = 'burst-emoji';
+        el.innerHTML = reactionIcon(b.emoji);
+        el.style.left = `${2 + Math.random() * 62}%`;
+        el.style.fontSize = `${42 + Math.random() * 34}px`;
+        el.style.setProperty('--sway', `${(Math.random() * 64 - 32).toFixed(0)}px`);
+        el.style.setProperty('--rot', `${(Math.random() * 40 - 20).toFixed(0)}deg`);
+        el.style.animationDuration = `${2.2 + Math.random() * 1.1}s`;
+        el.addEventListener('animationend', () => el.remove());
+        area.appendChild(el);
+        while (area.children.length > 160) area.firstChild.remove();
+      }, i * 45);
+    }
+  }
 }
 /* Entrega rápida p/ TV: polling leve de 250ms só das reações novas
    (o estado completo segue a 1s) — reação aparece quase na hora. */
@@ -1007,6 +1064,7 @@ async function pollReactions() {
   try {
     const data = await api(`/api/rooms/${roomCode}/reactions?since=${lastReactionSeq}`);
     spawnReactions(data.reactions || []);
+    spawnBursts(data.reactionBursts || []);
   } catch { /* próximo ciclo tenta de novo */ }
   reactionPollBusy = false;
 }
@@ -1053,6 +1111,7 @@ function renderTvDynamic() {
     ? `<div class="tv-ranking">${rankingHtml(state.ranking)}</div>` : '';
   document.getElementById('start-screen')?.classList.toggle('hidden', soundOn);
   spawnReactions(state.reactions || []);
+  spawnBursts(state.reactionBursts || []);
   const pessoas = state.members || [];
   const iq = document.getElementById('idle-queue');
   if (iq) iq.innerHTML = pessoas.length
@@ -1608,12 +1667,15 @@ function renderFestaDynamic() {
     const btn = e.target.closest?.('[data-emoji]');
     const emoji = btn?.dataset.emoji;
     if (!emoji) return;
-    // Envia em fila, na ordem apertada, sem requisições se cruzando.
+    // Envia em fila, na ordem apertada, sem requisições se cruzando —
+    // mas sem segurar: nenhum intervalo mínimo nem limite prático
+    // (pedido do Elder, 2026-12-29); apertar um monte sobe tudo, e
+    // falha de envio não vira mensagem segurando a festa.
     reactionSendQueue = reactionSendQueue.then(() =>
       api(`/api/rooms/${roomCode}/reactions`, {
         method: 'POST',
         body: JSON.stringify({ id: localStorage.getItem('palco-id') || '', emoji }),
-      })).catch((err) => toast(err.message));
+      })).catch(() => {});
   };
   renderPhoneQueue();
 }

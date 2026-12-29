@@ -161,9 +161,9 @@ for (const [re, nome] of [
   [/aria-label="Mandar reação: \$\{REACTION_LABELS\[e\]\}">\$\{reactionIcon\(e\)\}/, 'botões do celular com ícone próprio'],
   // Feição legível pequeninha na TV (fotos do Elder, sala 4031): olhos/boca
   // escuros e grossos na carinha e no macaquinho, nunca rosto liso.
-  [/stroke="#2A1600" stroke-width="8"/, 'carinha com olhos escuros e grossos'],
+  [/stroke="#1A0D00" stroke-width="9"/, 'carinha com olhos escuros e grossos'],
   [/fill="#4A1503" stroke="#2A1600"/, 'carinha com boca escura contrastante'],
-  [/cx="37" cy="47" r="7" fill="#140A02"/, 'macaquinho com olhos grandes e escuros'],
+  [/cx="37" cy="47" r="7\.5" fill="#0D0500"/, 'macaquinho com olhos grandes e escuros'],
   [/stroke="#2E1A0C" stroke-width="6" stroke-linecap="round"\/>/, 'macaquinho com boca grossa contrastante'],
   // Conjunto de 12 aprovado (2026-12-29): barra rolável, top no lugar da guitarra
   [/REACTION_EMOJIS = \["👏", "😄", "❤️", "🙉", "🔥", "⭐", "🎵", "🎤", "🎉", "💯", "😎", "👍"\]/, '12 reações aprovadas na ordem'],
@@ -173,6 +173,12 @@ for (const [re, nome] of [
   [/\.reaction-row\{[^}]*overflow-x:auto/, 'barra de reações rolável horizontal'],
   [/REACTION_EMOJIS\.map\(\(e\) =>/, 'celular monta barra com as 12'],
   [/25 \+ Math\.random\(\) \* 17/, 'reações flutuam em tamanho legível na TV'],
+  // Traços brancos na TV (Elder, 2026-12-29): página declara tema escuro
+  // p/ o navegador não inverter os traços; ícone sem recolorir e sem
+  // filter flutuando na TV.
+  [/<meta name="color-scheme" content="dark">/, 'página declara color-scheme dark (sem inversão na TV)'],
+  [/forced-color-adjust:none/, 'ícones de reação sem recolorir pelo navegador'],
+  [/\.float-emoji \.reaction-icon\{filter:none\}/, 'reação flutuando na TV sem filter'],
 ]) {
   if (!re.test(html)) throw new Error(`check reações próprias falhou: ${nome}`);
   console.log(`ok ${nome}`);

@@ -3,9 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Página já é escura: declarar evita o "escurecimento automático" de
+     navegadores (TV/Android) inverter os traços escuros dos ícones de
+     reação, que apareciam brancos e sumiam na TV (Elder, 2026-12-29). -->
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080A12">
 <title>Palco Livre</title>
 <style>
   :root{
+    color-scheme:dark;
     --bg:#080A12; --panel:rgba(255,255,255,.08); --panel2:rgba(255,255,255,.12);
     --line:rgba(255,255,255,.14); --text:#FFFFFF; --muted:#94A3B8;
     --accent:#1DE9B6; --accent2:#E040FB;
@@ -300,7 +306,13 @@
   .reaction-row::-webkit-scrollbar{display:none}
   .reaction-row button{flex:0 0 64px;padding:9px 0;border-radius:16px;scroll-snap-align:start;
     border:1px solid var(--line);background:rgba(255,255,255,.08)}
-  .reaction-icon{display:block;width:1em;height:1em;filter:drop-shadow(0 2px 3px rgba(0,0,0,.75))}
+  .reaction-icon{display:block;width:1em;height:1em;filter:drop-shadow(0 2px 3px rgba(0,0,0,.75));
+    /* Cores dos traços são explícitas e não podem ser recoloridas pelo
+       navegador (dark mode forçado / alto contraste da TV). */
+    forced-color-adjust:none;color-scheme:dark}
+  /* Na TV flutuando: sem filter — filtro + animação de opacidade/transform
+     em GPU de TV pode lavar/inverter os traços escuros do rosto. */
+  .float-emoji .reaction-icon{filter:none}
   .reaction-row .reaction-icon{width:42px;height:42px;margin:0 auto}
   .reaction-row button:active{transform:scale(.93)}
   .pedir-btn{flex:0 0 auto;margin-top:12px;border:0;border-radius:99px;padding:17px;
@@ -894,7 +906,7 @@ const REACTION_ICONS = {
   <path d="M0-9 L2.4-2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4-2.4 Z" transform="translate(50 10) scale(1.1)" fill="#E040FB"/>`,
   "😄": `<circle cx="50" cy="50" r="42" fill="#FFD93D" stroke="#7A4A00" stroke-width="5"/>
   <ellipse cx="33" cy="26" rx="13" ry="7" fill="#FFF3B0" opacity=".7" transform="rotate(-24 33 26)"/>
-  <path d="M22 44c4.5-7.5 13-7.5 17.5 0M60.5 44c4.5-7.5 13-7.5 17.5 0" fill="none" stroke="#2A1600" stroke-width="8" stroke-linecap="round"/>
+  <path d="M22 44c4.5-7.5 13-7.5 17.5 0M60.5 44c4.5-7.5 13-7.5 17.5 0" fill="none" stroke="#1A0D00" stroke-width="9" stroke-linecap="round"/>
   <path d="M27 58c5.5 12.5 13 18 23 18s17.5-5.5 23-18c-7 3.4-15 5-23 5s-16-1.6-23-5Z" fill="#4A1503" stroke="#2A1600" stroke-width="4.5" stroke-linejoin="round"/>
   <circle cx="20" cy="58" r="7" fill="#FF8A3D"/><circle cx="80" cy="58" r="7" fill="#FF8A3D"/>`,
   "❤️": `<path d="M50 84 C20 62 15 46 15 34 C15 22 24 15 34 15 C43 15 49 20 50 27 C51 20 57 15 66 15 C76 15 85 22 85 34 C85 46 80 62 50 84 Z" fill="#FF4D7E" stroke="#A4133C" stroke-width="4" stroke-linejoin="round"/>
@@ -906,7 +918,7 @@ const REACTION_ICONS = {
   <circle cx="50" cy="48" r="38" fill="#9A6535" stroke="#2E1A0C" stroke-width="5.5"/>
   <ellipse cx="50" cy="56" rx="26" ry="24" fill="#F7D9A8" stroke="#5C3A1E" stroke-width="4"/>
   <ellipse cx="50" cy="67" rx="16" ry="11" fill="#FBEBC8"/>
-  <circle cx="37" cy="47" r="7" fill="#140A02"/><circle cx="63" cy="47" r="7" fill="#140A02"/>
+  <circle cx="37" cy="47" r="7.5" fill="#0D0500"/><circle cx="63" cy="47" r="7.5" fill="#0D0500"/>
   <circle cx="39.5" cy="44.5" r="2.4" fill="#fff"/><circle cx="65.5" cy="44.5" r="2.4" fill="#fff"/>
   <ellipse cx="50" cy="61" rx="6.5" ry="4.2" fill="#8A4B22" stroke="#2E1A0C" stroke-width="2.6"/>
   <path d="M40 73c3.4 3 6.6 4.4 10 4.4s6.6-1.4 10-4.4" fill="none" stroke="#2E1A0C" stroke-width="6" stroke-linecap="round"/>

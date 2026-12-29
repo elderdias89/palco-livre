@@ -22,7 +22,7 @@
  *   POST /api/rooms/:code/control {action, singerId, source}
  *                                                -> play | pause | restart | next | ended
  *   POST /api/rooms/:code/settings {singerId, queueMode, voting}
- *   POST /api/rooms/:code/reactions {id, emoji}  -> reação 👏😄❤️🙉
+ *   POST /api/rooms/:code/reactions {id, emoji}  -> reação (12 do conjunto aprovado)
  *   POST /api/rooms/:code/vote {id, stars}       -> voto 1..5 no fim da música
  *
  * Papéis (2026-12-29): controles/configurações só de quem criou a sala
@@ -546,7 +546,7 @@ function startItem(room, item) {
 
 const PRESENCE_MS = 20000;
 const VOTE_MS = Math.max(200, Number(process.env.PALCO_VOTE_MS) || 10000);
-const REACTION_EMOJIS = ['👏', '😄', '❤️', '🙉'];
+const REACTION_EMOJIS = ['👏', '😄', '❤️', '🙉', '🔥', '⭐', '🎵', '🎤', '🎉', '💯', '😎', '👍'];
 function presentMembers(room) {
   const now = Date.now();
   return [...room.members.entries()]

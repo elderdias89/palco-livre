@@ -149,10 +149,17 @@ for (const [re, nome] of [
   [/aria-label="Mandar reação: \$\{REACTION_LABELS\[e\]\}">\$\{reactionIcon\(e\)\}/, 'botões do celular com ícone próprio'],
   // Feição legível pequeninha na TV (fotos do Elder, sala 4031): olhos/boca
   // escuros e grossos na carinha e no macaquinho, nunca rosto liso.
-  [/stroke="#2A1600" stroke-width="5\.6"/, 'carinha com olhos escuros e grossos'],
+  [/stroke="#2A1600" stroke-width="8"/, 'carinha com olhos escuros e grossos'],
   [/fill="#4A1503" stroke="#2A1600"/, 'carinha com boca escura contrastante'],
-  [/cx="23\.5" cy="30" r="4\.6" fill="#140A02"/, 'macaquinho com olhos grandes e escuros'],
-  [/stroke="#2E1A0C" stroke-width="4" stroke-linecap="round"\/>\n    <g fill="#FFB877"/, 'macaquinho com boca grossa e mãos contrastantes'],
+  [/cx="37" cy="47" r="7" fill="#140A02"/, 'macaquinho com olhos grandes e escuros'],
+  [/stroke="#2E1A0C" stroke-width="6" stroke-linecap="round"\/>/, 'macaquinho com boca grossa contrastante'],
+  // Conjunto de 12 aprovado (2026-12-29): barra rolável, top no lugar da guitarra
+  [/REACTION_EMOJIS = \["👏", "😄", "❤️", "🙉", "🔥", "⭐", "🎵", "🎤", "🎉", "💯", "😎", "👍"\]/, '12 reações aprovadas na ordem'],
+  [/Fogo \(pegando fogo!\)/, 'reação fogo'],
+  [/Microfone dourado \(elogio forte\)/, 'reação microfone dourado'],
+  [/Top \(mandou bem demais!\)/, 'reação top (polegar pra cima)'],
+  [/\.reaction-row\{[^}]*overflow-x:auto/, 'barra de reações rolável horizontal'],
+  [/REACTION_EMOJIS\.map\(\(e\) =>/, 'celular monta barra com as 12'],
   [/25 \+ Math\.random\(\) \* 17/, 'reações flutuam em tamanho legível na TV'],
 ]) {
   if (!re.test(html)) throw new Error(`check reações próprias falhou: ${nome}`);

@@ -310,6 +310,17 @@ try {
   const novas = await req(`/api/rooms/${code3}/reactions?since=${seqAntes}`);
   assert.deepEqual(novas.data.reactions.map((r) => r.emoji), ['❤️', '👏', '🙉', '😄'],
     'TV recebe exatamente os ícones apertados, na ordem');
+  // conjunto expandido de 12 (2026-12-29): novas aceitas e na ordem, top incluso
+  const seqNovas = novas.data.reactionSeq;
+  for (const emoji of ['🔥', '⭐', '🎵', '🎤', '🎉', '💯', '😎', '👍']) {
+    await new Promise((r) => setTimeout(r, 95));
+    assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji })).status, 201,
+      `reação nova aceita: ${emoji}`);
+  }
+  const novas2 = await req(`/api/rooms/${code3}/reactions?since=${seqNovas}`);
+  assert.deepEqual(novas2.data.reactions.map((r) => r.emoji),
+    ['🔥', '⭐', '🎵', '🎤', '🎉', '💯', '😎', '👍'],
+    'TV recebe as 8 novas na ordem apertada');
   await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', reactions: false });
   assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'dono', emoji: '😄' })).status, 403,
     'reações desligadas recusam');

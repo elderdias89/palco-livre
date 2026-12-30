@@ -1305,7 +1305,7 @@ function updatePlayerCover() {
   document.getElementById('player-cover-title').textContent =
     pausado ? 'Pausado' : `${cur.song.title} — ${cur.song.artist}`;
   document.getElementById('player-cover-info').textContent = pausado
-    ? `${cur.song.title} — ${cur.song.artist} · quem criou a sala retoma pelo celular`
+    ? `${cur.song.title} — ${cur.song.artist} · retoma pelo celular de qualquer participante`
     : `${cur.name || 'Cantor'} vai cantar…`;
 }
 function tickVoteTv() {
@@ -1315,10 +1315,11 @@ function tickVoteTv() {
 }
 
 function ensurePlayer(videoId) {
-  if (player) {
-    if (playerReady) player.loadVideoById(videoId);
-    return;
-  }
+  // Só cria o player uma vez. Quem carrega a música é loadCurrent —
+  // carregar aqui também fazia loadVideoById duas vezes seguidas e o
+  // vídeo cortava/travava bem no comecinho (relato do Elder,
+  // 2026-12-29).
+  if (player) return;
   const tag = document.createElement('script');
   tag.src = 'https://www.youtube.com/iframe_api';
   document.head.appendChild(tag);

@@ -2,7 +2,8 @@
 """Revisão semanal do catálogo do Palco Livre (pedido do Elder, 2026-12-11).
 
 0. Log de erros de reprodução (pedido do Elder, 2026-12-20): busca
-   GET https://palco-livre.onrender.com/api/error-log ANTES de tudo —
+   GET https://palco-livre.onrender.com/api/error-log (header da
+   revisão x-error-log-admin) ANTES de tudo —
    são os vídeos que não tocaram de verdade na TV (erro do player,
    ex.: 101/150) ou foram recusados pela guarda oEmbed. Cada um é
    confirmado (oEmbed 401/403/404 ou código 100/101/150 do player),
@@ -76,7 +77,9 @@ def buscar_log_erros():
     """Registros do log de erros ao vivo; [] se o site não responder."""
     try:
         req = urllib.request.Request(
-            f"{SITE}/api/error-log", headers={"User-Agent": "Mozilla/5.0"})
+            f"{SITE}/api/error-log",
+            headers={"User-Agent": "Mozilla/5.0",
+                     "x-error-log-admin": "palco-livre-revisao"})
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.loads(r.read().decode("utf-8")).get("errors", [])
     except Exception as e:

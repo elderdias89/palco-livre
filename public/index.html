@@ -414,10 +414,27 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 async function api(path, options = {}) {
-  const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  // Timeout de 8s: requisição pendurada (rede da TV/celular) não pode
+  // congelar o polling para sempre (refreshBusy preso).
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  let res;
+  try {
+    res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+      signal: options.signal || ctrl.signal,
+    });
+  } catch (e) {
+    if (e?.name === 'AbortError') {
+      const err = new Error('A conexão demorou demais. Tentando de novo…');
+      err.timeout = true;
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || 'Algo deu errado. Tenta de novo.');
@@ -514,6 +531,19 @@ function notePageVersion(serverVersion) {
   pendingPageVersion = serverVersion;
   maybeAutoReload();
 }
+// Reload AUTOMÁTICO (nova versão) não pode derrubar o som já
+// liberado na TV: marca em sessionStorage (só esta aba/sessão) e a
+// página nova pula o Vamos começar uma única vez. Abertura manual /
+// aba nova não tem a marca e mostra o Vamos começar como sempre.
+const AUTO_RELOAD_SOM_KEY = 'palco-auto-reload-som';
+function marcarSomPeloAutoReload() {
+  try {
+    if (soundOn) {
+      sessionStorage.setItem(AUTO_RELOAD_SOM_KEY,
+        JSON.stringify({ at: Date.now() }));
+    }
+  } catch { /* sem sessionStorage: volta ao Vamos começar */ }
+}
 function autoReloadGuard(version) {
   try {
     const key = 'palco-auto-reload';
@@ -543,7 +573,11 @@ function maybeAutoReload() {
     const digitando = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
     const votando = state?.voting?.canVote && state.voting.myVote == null;
     if (!digitando && phoneView !== 'config' && !votando) {
-      if (autoReloadGuard(pendingPageVersion)) { location.reload(); return; }
+      if (autoReloadGuard(pendingPageVersion)) {
+        marcarSomPeloAutoReload();
+        location.reload();
+        return;
+      }
     }
     showVersionNote('Nova versão — toque para atualizar', true);
     return;
@@ -552,7 +586,11 @@ function maybeAutoReload() {
   // aviso discreto fora do vídeo e espera o intervalo.
   const seguro = !state?.current && !state?.voting && !countdownItemId;
   if (seguro) {
-    if (autoReloadGuard(pendingPageVersion)) { location.reload(); return; }
+    if (autoReloadGuard(pendingPageVersion)) {
+      marcarSomPeloAutoReload();
+      location.reload();
+      return;
+    }
     showVersionNote('Nova versão — toque para atualizar', true);
   } else {
     showVersionNote('Nova versão disponível — atualiza entre as músicas', false);
@@ -616,6 +654,9 @@ async function refreshState() {
     state = fresh;
     lastVersion = fresh.version;
   } catch (e) {
+    // Timeout de rede é transitório: próximo ciclo tenta de novo, sem
+    // trocar a tela por erro nem apagar o que a pessoa digitava.
+    if (e.timeout) return;
     // Sala sumiu (servidor reiniciou num deploy): recria com o MESMO
     // código a partir do retrato guardado neste aparelho. Vale p/
     // TV e celular — quem voltar primeiro restaura, os demais entram.
@@ -681,6 +722,14 @@ let appliedItemId = null, appliedRestart = 0, errorGuard = null;
 // botão libera o som e revela o QR/estado atual da sala, sem
 // perder sala/fila se ela ainda existir.
 let soundOn = false;
+try {
+  // Marca do reload automático (ver marcarSomPeloAutoReload): consome
+  // na hora — vale uma vez, só p/ não voltar muda do auto-reload no
+  // ócio. Manual/aba nova: sem marca, Vamos começar aparece.
+  const marcaSom = JSON.parse(sessionStorage.getItem(AUTO_RELOAD_SOM_KEY) || 'null');
+  sessionStorage.removeItem(AUTO_RELOAD_SOM_KEY);
+  if (marcaSom && Date.now() - marcaSom.at < 5 * 60 * 1000) soundOn = true;
+} catch { /* sem sessionStorage: som só após o clique, como sempre */ }
 // Sem controle de volume na TV: usa o volume salvo de antes (se houver)
 // ou 90. Ajuste fino é no aparelho/TV.
 function volumeTv() {
@@ -1036,7 +1085,7 @@ function queueHtml(items, withRemove) {
         <span>${esc(item.song?.artist || '')}${item.name ? ` · pedido de ${esc(item.name)}` : ''}${item.mine ? ' · seu pedido' : ''}</span>
         ${item.waitSec != null ? `<span class="wait">⏳ ${fmtEspera(item.waitSec)} até tocar</span>` : ''}
       </div>
-      ${withRemove && (item.mine || state?.isController) ? `<button class="remove" data-remove="${item.itemId}" type="button">Remover</button>` : ''}
+      ${withRemove && (item.mine || state?.isController) ? `<button class="remove" data-remove="${esc(item.itemId)}" type="button">Remover</button>` : ''}
     </li>`).join('')}</ol>`;
 }
 
@@ -1145,11 +1194,18 @@ function reactionIcon(emoji) {
   return `<svg class="reaction-icon" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${REACTION_DEFS}${REACTION_ICONS[emoji] || ''}</svg>`;
 }
 
-let lastReactionSeq = 0;
+let lastReactionSeq = null; // null = ainda não sincronizou nesta abertura
 let reactionSendQueue = Promise.resolve();
 function spawnReactions(reactions) {
   const area = document.getElementById('reactions-area');
   if (!area) return;
+  // Primeira sincronização da TV recém-aberta: só marca o seq atual,
+  // sem flutuar reações velhas dos últimos segundos.
+  if (lastReactionSeq === null) {
+    lastReactionSeq = Math.max(0, ...reactions.map((r) => r.seq || 0),
+      state?.reactionSeq || 0);
+    return;
+  }
   // Ordem apertada = ordem que sobe: consome por seq crescente e
   // escalona o lote (90ms) p/ não nascerem todos no mesmo instante.
   const novas = [...reactions].filter((r) => r.seq > lastReactionSeq)
@@ -1177,10 +1233,15 @@ function spawnReactions(reactions) {
    vários ícones grandes daquele emoji subindo juntos na lateral, com
    um destaque breve no meio — sem cobrir o vídeo/letra e sem nome de
    quem mandou (ele achou que poluiria). */
-let lastBurstId = 0;
+let lastBurstId = null; // idem: explosão velha não repete na abertura
 function spawnBursts(bursts) {
   const area = document.getElementById('reactions-area');
-  if (!area || !bursts?.length) return;
+  if (!area) return;
+  if (lastBurstId === null) {
+    lastBurstId = Math.max(0, ...(bursts || []).map((b) => b.id || 0));
+    return;
+  }
+  if (!bursts?.length) return;
   const novas = [...bursts].filter((b) => b.id > lastBurstId)
     .sort((a, b) => a.id - b.id);
   for (const b of novas) {
@@ -1217,7 +1278,7 @@ async function pollReactions() {
   if (!roomCode || reactionPollBusy) return;
   reactionPollBusy = true;
   try {
-    const data = await api(`/api/rooms/${roomCode}/reactions?since=${lastReactionSeq}`);
+    const data = await api(`/api/rooms/${roomCode}/reactions?since=${lastReactionSeq ?? 0}`);
     spawnReactions(data.reactions || []);
     spawnBursts(data.reactionBursts || []);
   } catch { /* próximo ciclo tenta de novo */ }
@@ -1401,7 +1462,7 @@ function ensurePlayer(videoId) {
           }
           toast('Este vídeo não pôde tocar aqui. Pulando para a próxima da fila.');
           setTimeout(() => {
-            if (state?.current?.itemId === itemId) control('next');
+            if (state?.current?.itemId === itemId) control('next', { itemId });
           }, 2500);
         },
       },
@@ -1568,7 +1629,7 @@ function renderPhoneBuscar() {
     phoneView = 'festa'; renderPhone();
   };
   document.getElementById('name').oninput = (e) =>
-    localStorage.setItem('palco-nome', e.target.value.trim());
+    localStorage.setItem('palco-nome', e.target.value);
   let buscaTimer;
   document.getElementById('search').oninput = (e) => {
     query = e.target.value;
@@ -1732,17 +1793,21 @@ function renderFestaDynamic() {
   if (!box || !state) return;
   const rolagem = box.scrollTop;
   const cur = state.current;
-  const nome = localStorage.getItem('palco-nome') || '';
+  // Digitando o nome: re-render (pedido/voto de outra pessoa) não
+  // rouba foco/caret nem come o espaço final — guarda o texto cru e
+  // a seleção p/ restaurar no input novo.
+  const nomeAntes = document.getElementById('name');
+  const digitandoNome = Boolean(nomeAntes && document.activeElement === nomeAntes);
+  const nome = digitandoNome ? nomeAntes.value
+    : (localStorage.getItem('palco-nome') || '');
+  const caretNome = digitandoNome
+    ? [nomeAntes.selectionStart, nomeAntes.selectionEnd] : null;
   const souCriador = state.isCreator;
-  const comControle = state.isController;
   const filaNota = state.settings?.queueMode === 'order'
     ? 'Ordem colocada: canta na ordem em que pediu.'
     : 'Fila inteligente: reveza pra todo mundo cantar.';
   box.innerHTML = `
     ${souCriador ? `<div class="creator-badge">👑 Você criou a sala · controle com você
-      <button class="leave-btn" id="btn-config" type="button" title="Configurações da festa"
-        aria-label="Configurações da festa" style="margin-left:10px;vertical-align:middle">⚙️</button></div>`
-      : comControle ? `<div class="creator-badge">👑 ${esc(state.creatorName || 'Quem criou')} saiu · controle com você por enquanto
       <button class="leave-btn" id="btn-config" type="button" title="Configurações da festa"
         aria-label="Configurações da festa" style="margin-left:10px;vertical-align:middle">⚙️</button></div>`
       : ''}
@@ -1752,7 +1817,7 @@ function renderFestaDynamic() {
         placeholder="${souCriador ? 'Seu nome (aparece na TV e na fila)' : 'Seu nome na fila'}"
         value="${esc(nome)}">
     </div>
-    ${souCriador && !nome ? '<p class="guest-note" style="text-align:left;margin:6px 2px 0">Coloca seu nome aí em cima — é ele que aparece na TV e na fila. 👆</p>' : ''}
+    ${souCriador && !nome.trim() ? '<p class="guest-note" style="text-align:left;margin:6px 2px 0">Coloca seu nome aí em cima — é ele que aparece na TV e na fila. 👆</p>' : ''}
     <div class="now-card">
       <small>${cur?.mine ? '🎤 É A SUA VEZ' : cur ? '🎙️ AGORA CANTANDO' : state.voting ? '⭐ VOTAÇÃO' : '🎤 PALCO LIVRE'}</small>
       <b>${cur ? `${esc(cur.song.title)} — ${esc(cur.song.artist)}`
@@ -1782,8 +1847,13 @@ function renderFestaDynamic() {
   `;
   box.scrollTop = rolagem;
   const nameInput = document.getElementById('name');
+  if (digitandoNome) {
+    nameInput.focus({ preventScroll: true });
+    try { nameInput.setSelectionRange(caretNome[0], caretNome[1]); } catch { /* ok */ }
+    box.scrollTop = rolagem;
+  }
   nameInput.oninput = (e) => {
-    localStorage.setItem('palco-nome', e.target.value.trim());
+    localStorage.setItem('palco-nome', e.target.value);
     // Nome do criador (e de todo mundo) aparece na TV e na fila:
     // atualiza a presença na hora, sem esperar o ciclo de 5s.
     clearTimeout(nameInput._t);
@@ -1839,8 +1909,8 @@ function renderFestaDynamic() {
 }
 
 /* Tela própria de configurações da festa (mock celular-configuracao):
-   só quem criou a sala / está com o controle. Salvar aplica no
-   servidor; voltar sem mudar descarta o rascunho. */
+   só quem criou a sala (engrenagem só p/ ele; servidor impõe).
+   Salvar aplica no servidor; voltar sem mudar descarta o rascunho. */
 function renderPhoneConfig() {
   if (!cfgDraft) cfgDraft = { ...(state?.settings || {}) };
   const d = cfgDraft;

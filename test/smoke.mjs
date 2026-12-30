@@ -25,6 +25,9 @@ async function req(path, options = {}) {
   return { status: res.status, data: await res.json().catch(() => ({})) };
 }
 const post = (path, body) => req(path, { method: 'POST', body: JSON.stringify(body) });
+const reqAdmin = (path) => req(path, {
+  headers: { 'Content-Type': 'application/json', 'x-error-log-admin': 'palco-livre-revisao' },
+});
 
 try {
   // espera subir
@@ -62,10 +65,13 @@ try {
   assert.equal(dup.status, 409);
   console.log('ok duplicata recusada (409)');
 
-  // pause / play / restart
-  st = await post(`/api/rooms/${code}/control`, { action: 'pause', source: 'tv' });
+  // pause / play / restart: participante pelo celular; source:'tv'
+  // não pausa (TV não tem botão de reprodução)
+  assert.equal((await post(`/api/rooms/${code}/control`,
+    { action: 'pause', source: 'tv' })).status, 403, 'tv não pausa');
+  st = await post(`/api/rooms/${code}/control`, { action: 'pause', singerId: 'cel-dono' });
   assert.equal(st.data.playing, false);
-  st = await post(`/api/rooms/${code}/control`, { action: 'restart', source: 'tv' });
+  st = await post(`/api/rooms/${code}/control`, { action: 'restart', singerId: 'cel-dono' });
   assert.equal(st.data.playing, true);
   assert.equal(st.data.restartToken, 1);
   console.log('ok pause/play/restart');
@@ -118,7 +124,9 @@ try {
   assert.equal(sug1.status, 201);
   const sug2 = await post('/api/suggest-song', { title: 'musica teste sugestao', artist: 'banda teste' });
   assert.equal(sug2.data.suggestion.count, 2, 'sugestão repetida agrega no contador');
-  const sugLista = await req('/api/suggestions');
+  assert.equal((await req('/api/suggestions')).status, 403,
+    'leitura de sugestões sem header da revisão é recusada');
+  const sugLista = await reqAdmin('/api/suggestions');
   assert.ok(sugLista.data.suggestions.some((x) => x.key === sug1.data.suggestion.key),
     'sugestão aparece na leitura da revisão');
   const sugSemTitulo = await post('/api/suggest-song', { title: '  ' });
@@ -164,6 +172,13 @@ try {
   assert.ok(sugestaoErrada.data.artists.includes('Linkin Park'),
     'sugestão de artista tolera erro de digitação');
   console.log('ok busca parcial + erro de digitação (título e artista)');
+  // Busca gigante é truncada (80 chars/6 termos): não trava o servidor.
+  const tBusca = Date.now();
+  const buscaGigante = await buscar({ q: 'linkin '.repeat(200) });
+  assert.ok(buscaGigante.songs.some((s) => s.artist === 'Linkin Park'),
+    'busca com 200 termos repetidos responde truncada');
+  assert.ok(Date.now() - tBusca < 2000, 'busca gigante não trava o processo');
+  console.log('ok busca truncada contra termo gigante');
 
   // rodízio justo: quem cantou menos vai primeiro, um por volta
   const room2 = await post('/api/rooms', {});
@@ -207,6 +222,13 @@ try {
   const depoisProg = await req(`/api/rooms/${code2}/state?me=cel-c`);
   assert.ok(depoisProg.data.queue[0].waitSec <= 31,
     'espera usa o restante real informado pela TV');
+  // Informe repetido na hora (fora do ritmo da TV) é ignorado.
+  await post(`/api/rooms/${code2}/progress`, {
+    itemId: meuEstado.data.current.itemId, remainingSec: 999, durationSec: 200,
+  });
+  const depoisProg2 = await req(`/api/rooms/${code2}/state?me=cel-c`);
+  assert.ok(depoisProg2.data.queue[0].waitSec <= 31,
+    'progresso fora do ritmo não contamina a espera');
   console.log('ok posição + espera estimada + progresso da TV');
 
   const missing = await req('/api/rooms/0000/state');
@@ -243,7 +265,9 @@ try {
     { videoId: 'TESTE-LOG-ERRO', code: 101, source: 'player', skipped: true });
   assert.equal(rep2.data.count, 2, 'mesmo vídeo agrega no mesmo registro');
   assert.equal((await post('/api/report-error', { videoId: '!!', code: 150 })).status, 400);
-  let log = await req('/api/error-log');
+  assert.equal((await req('/api/error-log')).status, 403,
+    'leitura do log sem header da revisão é recusada');
+  let log = await reqAdmin('/api/error-log');
   const entrada = log.data.errors.find((e) => e.videoId === 'TESTE-LOG-ERRO');
   assert.ok(entrada, 'error-log retorna o registro');
   assert.equal(entrada.count, 2);
@@ -254,7 +278,7 @@ try {
   for (const id of ['TESTE-LOG-AAAA', 'TESTE-LOG-BBBB', 'TESTE-LOG-CCCC']) {
     await post('/api/report-error', { videoId: id, code: 100, source: 'player' });
   }
-  log = await req('/api/error-log');
+  log = await reqAdmin('/api/error-log');
   assert.ok(log.data.total <= 3, `teto respeitado (total=${log.data.total})`);
   // limpeza só com o header da revisão
   assert.equal((await post('/api/error-log/clear', { all: true })).status, 403);
@@ -265,7 +289,7 @@ try {
   });
   assert.equal(limpeza.status, 200);
   assert.equal(limpeza.data.total, 0);
-  log = await req('/api/error-log');
+  log = await reqAdmin('/api/error-log');
   assert.equal(log.data.total, 0, 'log zerado após limpeza');
   console.log('ok log de erros: agrega + teto + limpeza protegida');
 
@@ -317,6 +341,8 @@ try {
   // reações: whitelist + sem trava prática + desligar nas configurações
   const rea = await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '👏' });
   assert.equal(rea.status, 201);
+  assert.equal((await post(`/api/rooms/${code3}/reactions`,
+    { id: 'estranho', emoji: '👏' })).status, 403, 'reação de fora da sala é recusada');
   assert.equal((await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '💩' })).status, 400);
   // Sem trava (pedido do Elder, 2026-12-29): aperto logo em seguida,
   // sem intervalo mínimo, é aceito — nada de 429/"calma com os emojis".
@@ -358,6 +384,9 @@ try {
   // explosão; continuar apertando no respiro não dispara outra.
   const roomBurst = await post('/api/rooms', {});
   const codeBurst = roomBurst.data.code;
+  for (let i = 0; i < 6; i++) {
+    await post(`/api/rooms/${codeBurst}/presence`, { id: `p${i}`, name: `P${i}` });
+  }
   let burstResp = null;
   for (let i = 0; i < 5; i++) {
     burstResp = await post(`/api/rooms/${codeBurst}/reactions`, { id: `p${i}`, emoji: '🔥' });
@@ -403,10 +432,37 @@ try {
   assert.deepEqual(st3.data.ranking, [{ name: 'Elder', average: 5, votes: 1 }]);
   console.log('ok votação + ranking da noite');
 
+  // voto só de membro + pause durante a votação é respeitado
+  const itemK2 = st3.data.current.itemId;
+  st3 = await post(`/api/rooms/${code3}/control`,
+    { action: 'ended', itemId: itemK2, source: 'tv' });
+  assert.ok(st3.data.voting, 'votação abre de novo');
+  assert.equal((await post(`/api/rooms/${code3}/vote`,
+    { id: 'estranho-inventado', stars: 1 })).status, 403,
+    'id inventado não vota');
+  st3 = await req(`/api/rooms/${code3}/state?me=estranho-inventado`);
+  assert.equal(st3.data.voting.canVote, false, 'estranho nem vê botão de votar');
+  assert.equal(st3.data.voting.eligibleCount, 1, 'estranho não vira elegível');
+  st3 = await post(`/api/rooms/${code3}/control`, { action: 'pause', singerId: 'gui' });
+  assert.equal(st3.data.paused, true, 'pause na votação registrado');
+  st3 = await post(`/api/rooms/${code3}/vote`, { id: 'dono', stars: 4 });
+  assert.equal(st3.data.voting, null, 'votação fecha e avança');
+  assert.equal(st3.data.current.videoId, k3.videoId, 'próxima entra');
+  assert.equal(st3.data.playing, false, 'próxima entra pausada (pause na votação)');
+  st3 = await post(`/api/rooms/${code3}/control`, { action: 'play', singerId: 'dono' });
+  assert.equal(st3.data.playing, true, 'play retoma normalmente');
+  console.log('ok voto só de membro + pause na votação respeitado');
+
   // passagem de controle: criador sai, outro assume; criador volta, reassume
   st3 = await post(`/api/rooms/${code3}/presence`, { id: 'dono', leave: true });
   st3 = await req(`/api/rooms/${code3}/state?me=gui`);
   assert.equal(st3.data.isController, true, 'controle passa para quem ficou');
+  assert.equal((await post(`/api/rooms/${code3}/settings`,
+    { singerId: 'gui', ambient: false })).status, 403,
+    'substituto não herda as configurações');
+  assert.equal((await post(`/api/rooms/${code3}/settings`,
+    { singerId: 'dono', ambient: true })).status, 200,
+    'criador manda nas configurações mesmo fora da sala');
   st3 = await post(`/api/rooms/${code3}/presence`, { id: 'dono', name: 'Elder' });
   assert.equal(st3.data.isController, true, 'criador que volta reassume o controle');
   st3 = await req(`/api/rooms/${code3}/state?me=gui`);
@@ -436,6 +492,10 @@ try {
   const antes = await req(`/api/rooms/${code3}/state?me=dono`);
   const snap = antes.data.recovery;
   assert.ok(snap?.token && snap.code === code3, 'estado traz retrato com token');
+  assert.equal(snap.members, undefined, 'retrato sem lista de ids dos membros');
+  assert.equal(snap.controllerId, undefined, 'retrato sem controllerId');
+  assert.equal(snap.creatorId, 'dono', 'retrato mantém creatorId');
+  assert.equal(snap.creatorName, 'Elder', 'retrato mantém nome do criador');
   assert.equal(antes.data.current.positionSec, 80, 'posição aproximada no estado');
   assert.ok(antes.data.pageVersion, 'estado traz versão da página');
   const semMudanca = await req(`/api/rooms/${code3}/state?me=dono&v=${antes.data.version}`);
@@ -532,6 +592,20 @@ try {
     assert.equal(lixo.status, 201);
     assert.ok(!lixo.data.queue.some((i) => i.videoId === 'nao-existe'),
       'item fora do catálogo descartado na restauração');
+    // itemId com HTML (XSS via restore) é descartado na sanitização.
+    const videoLivre = catalog.data.songs.find((x) =>
+      x.videoId !== snap.current?.videoId &&
+      !snap.queue.some((i) => i.videoId === x.videoId));
+    const snapXss = {
+      ...snap, code: '9879', current: null,
+      queue: [{ itemId: 'x"><svg onload=alert(1)>', videoId: videoLivre.videoId,
+        name: 'X', singerKey: 'id:x', seq: 1000 }],
+    };
+    const xss = await post2('/api/rooms/9879/restore',
+      { snapshot: snapXss, token: snap.token, me: { id: 'dono' } });
+    assert.equal(xss.status, 201);
+    assert.ok(!xss.data.queue.some((i) => String(i.itemId).includes('<')),
+      'itemId com HTML não entra na sala restaurada');
     console.log('ok recuperação pós-reinício: mesmo código/fila/criador/ranking/posição');
   } finally {
     server2.kill();
@@ -589,6 +663,23 @@ try {
   } finally {
     server3.kill();
   }
+
+  // Body JSON null/não-objeto: normalizado, sem vazar erro interno.
+  for (const [path, esperado] of [
+    [`/api/rooms/${code3}/queue`, 400],
+    [`/api/rooms/${code3}/control`, 400],
+    [`/api/rooms/${code3}/presence`, 400],
+    [`/api/rooms/${code3}/settings`, 403],
+    [`/api/rooms/${code3}/reactions`, 400],
+    ['/api/suggest-song', 400],
+    ['/api/report-error', 400],
+  ]) {
+    const r = await req(path, { method: 'POST', body: 'null' });
+    assert.equal(r.status, esperado, `body null em ${path} = ${esperado}`);
+    assert.ok(!String(r.data.error || '').includes('Cannot read'),
+      `body null em ${path} não vaza erro interno`);
+  }
+  console.log('ok body null normalizado sem vazar erro interno');
 
   console.log('\nSmoke test passou.');
 } finally {

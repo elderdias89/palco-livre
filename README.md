@@ -35,9 +35,10 @@ Site: https://palco-livre.onrender.com
   favoritos e o histórico de pedidos fica no próprio aparelho (sem
   conta). Quem não acha a música usa **"Não achou? Sugerir uma música"**:
   a sugestão fica registrada no servidor (`POST /api/suggest-song`,
-  agregada por música+artista em `GET /api/suggestions`) e a revisão
-  semanal procura karaokê embedável e inclui o que encontrar, limpando
-  as tratadas (`POST /api/suggestions/clear`, só revisão).
+  agregada por música+artista em `GET /api/suggestions`, leitura só
+  com o header da revisão) e a revisão semanal procura karaokê
+  embedável e inclui o que encontrar, limpando as tratadas
+  (`POST /api/suggestions/clear`, só revisão).
 - **Rodízio justo**: a próxima música é de quem cantou menos na noite.
   Cada pedido entra na volta = quantas o cantor já cantou + quantas ele
   tem esperando; a fila ordena por (volta, ordem do pedido). Vários
@@ -48,8 +49,8 @@ Site: https://palco-livre.onrender.com
   de 3min30 por música quando não conhecida).
 - **Atualização não derruba a festa** (2026-12-29): TV e celulares
   guardam um retrato da sala no próprio aparelho (fila, música atual
-  e posição aproximada, configurações, criador/controle, ranking e
-  votação aberta). Se o servidor reiniciar num deploy, o primeiro
+  e posição aproximada, configurações, criador, ranking e votação
+  aberta; sem lista de ids dos membros). Se o servidor reiniciar num deploy, o primeiro
   aparelho que voltar recria a sala com o **mesmo código**
   (`POST /api/rooms/:code/restore`, idempotente — os demais só
   entram); retrato vale 12h. O servidor também grava retratos em
@@ -65,7 +66,8 @@ Site: https://palco-livre.onrender.com
 
 Quando um vídeo não toca na TV (erro do player do YouTube, ex.: 101/150 =
 dono desativou a reprodução em outros sites) ou a guarda oEmbed recusa o
-pedido (401/403), o servidor registra em `GET /api/error-log`, agregado
+pedido (401/403), o servidor registra no log de erros (`GET /api/error-log`, leitura só
+com o header da revisão), agregado
 por `videoId` (título, artista, contagem, códigos, último erro; teto de
 500 registros, sem nenhum dado pessoal). A TV continua pulando para a
 próxima com aviso. O log fica em memória + `error-log.json` no disco do

@@ -28,14 +28,14 @@
  *   POST /api/rooms/:code/reactions {id, emoji}  -> reação (12 do conjunto aprovado)
  *   POST /api/rooms/:code/vote {id, stars}       -> voto 1..5 no fim da música
  *
- * Papéis (2026-12-29): configurações só de quem criou a sala; controles
- * de reprodução (pausar/continuar/reiniciar/pular) no celular de TODOS
- * os participantes (pedido do Elder na mesma noite, revertendo o
- * controle só do criador)
- * (primeiro celular que entra; a TV cria a sala sem celular). Se o
- * criador desconectar, o controle passa para outro membro presente;
- * quando ele volta (mesmo id de aparelho), o controle volta para ele.
- * A TV mantém os controles como reserva (source:'tv').
+ * Papéis (2026-12-29): configurações SÓ de quem criou a sala
+ * (primeiro celular que entra; a TV cria a sala sem celular) — nem o
+ * substituto temporário mexe nelas. Controles de reprodução
+ * (pausar/continuar/reiniciar/pular) no celular de TODOS os
+ * participantes (pedido do Elder na mesma noite). O "controle"
+ * (controllerId) só indica quem remove item dos outros / reassume
+ * quando o criador volta; source:'tv' só avisa fim de música e pula
+ * vídeo que não tocou (a TV não tem botões de reprodução).
  *   POST /api/report-error {videoId, code, source} -> TV/guarda oEmbed
  *                                                reporta vídeo que não tocou
  *   GET  /api/error-log                          -> erros agregados por vídeo
@@ -443,8 +443,13 @@ function recordSuggestion({ title, artist, name }) {
 }
 
 function searchCatalog({ q, artist, origin, style, limit, offset }) {
-  const termos = tokensDe(norm(q)).map((t) => APELIDOS[t] || t);
-  const termosArtista = tokensDe(norm(artist)).map((t) => APELIDOS[t] || t);
+  // Teto de entrada: q gigante com centenas de termos travava o
+  // processo único por segundos (todas as salas). 80 chars / 6 termos
+  // cobre qualquer busca real de música/artista.
+  const termos = tokensDe(norm(String(q ?? '').slice(0, 80)))
+    .slice(0, 6).map((t) => APELIDOS[t] || t);
+  const termosArtista = tokensDe(norm(String(artist ?? '').slice(0, 80)))
+    .slice(0, 6).map((t) => APELIDOS[t] || t);
   // Sem texto: catálogo inteiro (filtros de estilo/origem à parte).
   // Com texto: parcial e tolerante a erro, em título e artista.
   let pontos = termos.length ? casarTermos(termos, 3) : null;
@@ -572,8 +577,9 @@ function createRoom(code = newCode(), recoveryToken = null) {
     currentRemainingSec: null, // informado pela TV (player) via /progress
     currentDurationSec: null, // idem; p/ retomar a música do ponto certo
     progressAt: 0,
-    members: new Map(), // id -> { name, lastSeen } presença dos celulares
+    members: new Map(), // id -> { name, lastSeen, gone, away }
     creatorId: null, // primeiro celular que entrou na sala
+    creatorName: null, // nome do criador p/ exibir antes de ele voltar
     controllerId: null, // quem está com o controle agora
     settings: { queueMode: 'smart', voting: true, ranking: true, reactions: true, ambient: true },
     reactions: [], // {seq, emoji, at} recentes, p/ TV flutuar na lateral
@@ -586,6 +592,11 @@ function createRoom(code = newCode(), recoveryToken = null) {
     lastVoteResult: null,
     scores: new Map(), // singerKey -> {name,total,count} ranking da noite
     playing: false,
+    // Pausaram durante a votação: a próxima música entra pausada
+    // (startItem consome a flag). Pause normal da música atual não
+    // usa isto — pular manualmente continua começando tocando.
+    pauseAfterVoting: false,
+    lastProgressReportAt: 0, // teto de frequência do /progress da TV
     restartToken: 0,
     version: 0,
     updatedAt: Date.now(),
@@ -634,7 +645,8 @@ function reorderQueue(room) {
 
 function startItem(room, item) {
   room.current = item;
-  room.playing = Boolean(item);
+  room.playing = Boolean(item) && !room.pauseAfterVoting;
+  if (item) room.pauseAfterVoting = false; // flag consumida ao entrar
   room.currentRemainingSec = item
     ? (durationByVideoId.get(item.videoId) || AVG_SONG_SEC)
     : null;
@@ -799,6 +811,7 @@ function publicState(room, meId = '', opts = {}) {
     current,
     queue,
     playing: room.playing,
+    paused: room.pauseAfterVoting,
     members: present.map((m) => ({
       name: m.name,
       isCreator: m.id === room.creatorId,
@@ -807,7 +820,7 @@ function publicState(room, meId = '', opts = {}) {
     settings: { ...room.settings },
     isCreator: Boolean(meId) && meId === room.creatorId,
     isController: Boolean(meId) && meId === room.controllerId,
-    creatorName: room.creatorId ? nameOf(room.creatorId) : null,
+    creatorName: room.creatorId ? (nameOf(room.creatorId) || room.creatorName) : null,
     controllerName: room.controllerId ? nameOf(room.controllerId) : null,
     reactions: room.reactions.filter((r) => Date.now() - r.at < 15000),
     reactionSeq: room.reactionSeq,
@@ -818,7 +831,12 @@ function publicState(room, meId = '', opts = {}) {
       endsAt: v.endsAt,
       voteCount: v.votes.size,
       eligibleCount: v.eligible.length,
-      canVote: Boolean(meId) && meId !== v.singerId,
+      // Só membro da festa vota (janela larga cobre celular
+      // bloqueado; quem saiu de verdade tem gone/lastSeen zerado).
+      canVote: Boolean(meId) && meId !== v.singerId &&
+        Boolean(room.members.get(meId)) && !room.members.get(meId).gone &&
+        room.members.get(meId).lastSeen &&
+        Date.now() - room.members.get(meId).lastSeen < VOTE_AUDIENCE_MS,
       myVote: meId && v.votes.has(meId) ? v.votes.get(meId) : null,
     } : null,
     lastVoteResult: room.lastVoteResult,
@@ -877,6 +895,21 @@ function snapshotItem(item) {
     singerKey: item.singerKey, seq: item.seq,
   } : null;
 }
+// O que o retrato carrega — e o que NÃO carrega mais (2026-12-29):
+// o retrato vai para todos os aparelhos da sala, então cada id aqui
+// é visível p/ quem tem o código. Ficou só o necessário p/ restaurar
+// a festa: token (autentica a encarnação da sala; sem ele qualquer
+// retrato velho sobrescreveria uma sala nova), creatorId (só ele
+// mexe nas configurações depois do restore) + creatorName (exibir
+// antes de ele voltar), singerKey dos itens/contagens/ranking
+// (rodízio justo, "meu pedido", remover o próprio item — p/ quem
+// pediu com id de aparelho, a chave contém esse id; é o resíduo
+// aceito) e eligible/votes da votação aberta (fechar agregando).
+// Fora: controllerId (resolveController recalcula; configurações
+// são do criador) e a lista de membros com ids (quem volta se
+// reapresenta pela presença em segundos; quem não voltou não vota
+// nem controla mesmo). Restore aceita retrato antigo COM
+// members/controllerId (aparelhos da festa atual) sem quebrar.
 function snapshotOf(room) {
   const now = Date.now();
   return {
@@ -888,6 +921,7 @@ function snapshotOf(room) {
     seq: room.seq,
     restartToken: room.restartToken,
     playing: room.playing,
+    pauseAfterVoting: room.pauseAfterVoting,
     current: room.current ? {
       ...snapshotItem(room.current),
       positionSec: currentPositionSec(room),
@@ -897,16 +931,15 @@ function snapshotOf(room) {
     queue: room.queue.map(snapshotItem),
     sungCounts: [...room.sungCounts.entries()],
     creatorId: room.creatorId,
-    controllerId: room.controllerId,
-    members: [...room.members.entries()]
-      .map(([id, m]) => ({ id, name: m.name })),
+    creatorName: room.creatorId
+      ? (room.members.get(room.creatorId)?.name || room.creatorName) : null,
     settings: { ...room.settings },
     scores: [...room.scores.entries()],
     lastVoteResult: room.lastVoteResult,
     voting: room.voting ? {
       itemId: room.voting.itemId,
       singerKey: room.voting.singerKey,
-      singerId: room.voting.singerId,
+      // singerId não vai: deriva do singerKey no restore.
       name: room.voting.name,
       videoId: room.voting.song?.videoId || null,
       eligible: [...room.voting.eligible],
@@ -925,7 +958,10 @@ function sanitizeItem(raw, seenItems, seenVideos) {
   if (!raw || typeof raw !== 'object') return null;
   const itemId = cleanId(raw.itemId);
   const videoId = cleanId(raw.videoId, 20);
-  if (!itemId || !videoId || !songsById.has(videoId)) return null;
+  // itemId volta p/ HTML de todos os celulares (data-remove): só o
+  // formato que o servidor gera (UUID) ou equivalente seguro.
+  if (!itemId || !/^[\w-]{1,64}$/.test(itemId) ||
+      !videoId || !songsById.has(videoId)) return null;
   if (seenItems.has(itemId) || seenVideos.has(videoId)) return null;
   seenItems.add(itemId);
   seenVideos.add(videoId);
@@ -964,11 +1000,11 @@ function restoreRoom(code, snap, token, me = {}) {
     const meId = cleanId(me.id);
     if (meId) {
       const m = existing.members.get(meId);
-      if (m) { m.lastSeen = Date.now(); m.gone = false; }
+      if (m) { m.lastSeen = Date.now(); m.gone = false; m.away = false; }
       else if (existing.members.size < MAX_MEMBERS) {
         existing.members.set(meId, {
           name: String(me.name || '').trim().slice(0, 30) || 'Convidado',
-          lastSeen: Date.now(), gone: false,
+          lastSeen: Date.now(), gone: false, away: false,
         });
       }
     }
@@ -988,12 +1024,17 @@ function restoreRoom(code, snap, token, me = {}) {
     ambient: s.ambient !== false,
   };
   room.creatorId = cleanId(snap.creatorId);
+  // Retrato novo não traz controllerId (recalcula); antigo traz e é
+  // aceito p/ não quebrar aparelhos com retrato da festa atual.
   room.controllerId = cleanId(snap.controllerId) || room.creatorId;
+  room.creatorName = String(snap.creatorName || '').trim().slice(0, 30) || null;
+  room.pauseAfterVoting = snap.pauseAfterVoting === true;
   room.seq = Math.max(0, Math.min(1e9, Math.floor(Number(snap.seq) || 0)));
   room.restartToken = Math.max(0, Math.floor(Number(snap.restartToken) || 0));
   room.version = Math.max(0, Math.floor(Number(snap.version) || 0)) + 1;
-  // Membros: nomes/ids preservados, mas presença só de quem voltou —
-  // ninguém finge estar na sala sem o aparelho reconectar.
+  // Membros: retrato novo não traz a lista (quem volta se reapresenta
+  // pela presença); retrato antigo traz e é aceito, mas presença só
+  // de quem voltou — ninguém finge estar na sala sem reconectar.
   const meId = cleanId(me.id);
   for (const m of (Array.isArray(snap.members) ? snap.members : []).slice(0, MAX_MEMBERS)) {
     const id = cleanId(m?.id);
@@ -1002,6 +1043,7 @@ function restoreRoom(code, snap, token, me = {}) {
       name: String(m.name || '').trim().slice(0, 30) || 'Convidado',
       lastSeen: id === meId ? Date.now() : 0,
       gone: id !== meId,
+      away: id !== meId,
     });
   }
   if (meId && !room.members.has(meId)) {
@@ -1009,9 +1051,13 @@ function restoreRoom(code, snap, token, me = {}) {
       name: String(me.name || '').trim().slice(0, 30) || 'Convidado',
       lastSeen: Date.now(),
       gone: false,
+      away: false,
     });
   }
   if (!room.creatorId && meId) { room.creatorId = meId; room.controllerId = meId; }
+  if (meId && meId === room.creatorId && me.name) {
+    room.creatorName = String(me.name).trim().slice(0, 30) || room.creatorName;
+  }
   // Rodízio e ranking da noite
   for (const e of (Array.isArray(snap.sungCounts) ? snap.sungCounts : []).slice(0, 500)) {
     const key = cleanId(Array.isArray(e) ? e[0] : null, 80);
@@ -1064,10 +1110,14 @@ function restoreRoom(code, snap, token, me = {}) {
       const stars = Math.floor(Number(Array.isArray(e) ? e[1] : 0));
       if (id && stars >= 1 && stars <= 5) votes.set(id, stars);
     }
+    const singerKeyVoto = cleanId(v.singerKey, 80) || 'anon:restaurada';
     room.voting = {
-      itemId: cleanId(v.itemId) || 'restaurada',
-      singerKey: cleanId(v.singerKey, 80) || 'anon:restaurada',
-      singerId: cleanId(v.singerId),
+      itemId: /^[\w-]{1,64}$/.test(cleanId(v.itemId) || '')
+        ? cleanId(v.itemId) : 'restaurada',
+      singerKey: singerKeyVoto,
+      // Retrato novo omite singerId: deriva do singerKey. Antigo traz.
+      singerId: cleanId(v.singerId) ||
+        (singerKeyVoto.startsWith('id:') ? singerKeyVoto.slice(3) : null),
       name: String(v.name || '').trim().slice(0, 30) || 'quem cantou',
       song: v.videoId && songsById.has(v.videoId)
         ? publicSong(songsById.get(v.videoId)) : null,
@@ -1195,7 +1245,12 @@ function readBody(req) {
       settled = true;
       if (!data) return resolve({});
       try {
-        resolve(JSON.parse(data));
+        const parsed = JSON.parse(data);
+        // null/array/número/string não são corpo válido: normaliza
+        // p/ {} em vez de vazar erro interno ("Cannot read
+        // properties of null") nos endpoints.
+        resolve(parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? parsed : {});
       } catch {
         reject(new Error('JSON inválido.'));
       }
@@ -1283,6 +1338,19 @@ function serveStatic(req, res, urlPath) {
   entregar(filePath);
 }
 
+// Leitura e limpeza da revisão semanal (error-log/suggestions):
+// exigem o header da revisão. Com ERROR_LOG_TOKEN configurado, aceita
+// Bearer ou o mesmo header com o token; sem token, o header fixo que
+// tools/revisao_semanal.py já manda.
+function reviewAuthorized(req) {
+  const token = process.env.ERROR_LOG_TOKEN;
+  if (token) {
+    return req.headers.authorization === `Bearer ${token}` ||
+      req.headers['x-error-log-admin'] === token;
+  }
+  return req.headers['x-error-log-admin'] === 'palco-livre-revisao';
+}
+
 async function handleApi(req, res, url) {
   res._req = req;
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
@@ -1334,9 +1402,9 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/artists') {
-    const termo = norm(url.searchParams.get('q'));
+    const termo = norm(String(url.searchParams.get('q') || '').slice(0, 80));
     if (termo.length < 2) return sendJson(res, 200, { artists: [] });
-    const termosArt = tokensDe(termo).map((t) => APELIDOS[t] || t);
+    const termosArt = tokensDe(termo).slice(0, 6).map((t) => APELIDOS[t] || t);
     const pontuados = [];
     for (const a of artistIndex) {
       if (a.norm.includes(termo)) { pontuados.push({ a, p: 0 }); continue; }
@@ -1372,17 +1440,18 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/suggestions') {
+    if (!reviewAuthorized(req)) {
+      return sendJson(res, 403, { error: 'Leitura só pela revisão semanal.' });
+    }
     const list = [...suggestions.values()]
       .sort((a, b) => b.count - a.count || String(b.lastAt).localeCompare(String(a.lastAt)));
     return sendJson(res, 200, { total: list.length, suggestions: list });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/suggestions/clear') {
-    const token = process.env.ERROR_LOG_TOKEN;
-    const allowed = token
-      ? req.headers['x-error-log-admin'] === token
-      : req.headers['x-error-log-admin'] === 'palco-livre-revisao';
-    if (!allowed) return sendJson(res, 403, { error: 'Limpeza só pela revisão semanal.' });
+    if (!reviewAuthorized(req)) {
+      return sendJson(res, 403, { error: 'Limpeza só pela revisão semanal.' });
+    }
     const body = await readBody(req);
     let removed = 0;
     if (body?.all === true) {
@@ -1416,6 +1485,9 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/error-log') {
+    if (!reviewAuthorized(req)) {
+      return sendJson(res, 403, { error: 'Leitura só pela revisão semanal.' });
+    }
     const errors = [...errorLog.values()]
       .sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)));
     return sendJson(res, 200, {
@@ -1427,13 +1499,10 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/error-log/clear') {
-    // Limpeza é da revisão semanal, não do uso comum: exige o header da
-    // revisão (ou ERROR_LOG_TOKEN, se um dia for configurado no Render).
-    const token = process.env.ERROR_LOG_TOKEN;
-    const authorized = token
-      ? req.headers.authorization === `Bearer ${token}`
-      : req.headers['x-error-log-admin'] === 'palco-livre-revisao';
-    if (!authorized) return sendJson(res, 403, { error: 'Limpeza só pela revisão semanal.' });
+    // Limpeza é da revisão semanal, não do uso comum.
+    if (!reviewAuthorized(req)) {
+      return sendJson(res, 403, { error: 'Limpeza só pela revisão semanal.' });
+    }
     const body = await readBody(req);
     let removed = 0;
     if (body.all === true) {
@@ -1487,17 +1556,28 @@ async function handleApi(req, res, url) {
 
     if (req.method === 'POST' && parts[3] === 'progress') {
       const body = await readBody(req);
-      if (room.current && body.itemId === room.current.itemId) {
+      // Só a música atual (itemId confere) e no ritmo da TV (relata a
+      // cada 5s): teto de 1 informe/2s por sala limita relato falso
+      // repetido sem exigir token novo da TV já aberta. Quem tem o
+      // código já entra na festa e controla a reprodução, então isto
+      // é contenção, não autenticação.
+      const agora = Date.now();
+      if (room.current && body.itemId === room.current.itemId &&
+          agora - room.lastProgressReportAt >= 2000) {
+        room.lastProgressReportAt = agora;
         const remaining = Number(body.remainingSec);
         const duration = Number(body.durationSec);
-        if (isFinite(remaining) && remaining >= 0 && remaining <= 3600) {
-          room.currentRemainingSec = remaining;
-          room.progressAt = Date.now();
-        }
         if (isFinite(duration) && duration > 0 && duration <= 3600) {
           room.currentDurationSec = Math.round(duration);
           if (durationByVideoId.size >= 20000) durationByVideoId.clear();
           durationByVideoId.set(room.current.videoId, Math.round(duration));
+        }
+        if (isFinite(remaining) && remaining >= 0 && remaining <= 3600) {
+          // Restante nunca passa da duração conhecida (+ folga).
+          room.currentRemainingSec = room.currentDurationSec
+            ? Math.min(remaining, room.currentDurationSec + 5)
+            : remaining;
+          room.progressAt = agora;
         }
         scheduleRoomsSave(); // posição p/ retomar se o processo cair
       }
@@ -1512,17 +1592,21 @@ async function handleApi(req, res, url) {
       if (!id) return sendJson(res, 400, { error: 'Presença sem identificação.' });
       const name = String(body.name || '').trim().slice(0, 30) || 'Convidado';
       const now = Date.now();
-      // Quem some vira "gone", mas o registro fica: nome do criador e
-      // membros restaurados não se perdem, e quem volta reassume.
+      // Quem some (celular bloqueado) vira "away", não "gone": gone é
+      // só quem saiu de verdade (leave) ou não voltou após restore.
+      // A distinção importa: plateia de tela apagada continua votando
+      // e controlando; quem saiu, não. O registro fica nos dois casos.
       for (const m of room.members.values()) {
-        if (m.lastSeen && now - m.lastSeen >= PRESENCE_MS && !m.gone) {
-          m.gone = true;
+        if (m.lastSeen && now - m.lastSeen >= PRESENCE_MS && !m.away && !m.gone) {
+          m.away = true;
           room.version += 1;
         }
       }
       if (body.leave === true) {
         const m = room.members.get(id);
-        if (m && !m.gone) { m.gone = true; m.lastSeen = 0; room.version += 1; }
+        if (m && !m.gone) {
+          m.gone = true; m.away = false; m.lastSeen = 0; room.version += 1;
+        }
         room.updatedAt = now;
         scheduleRoomsSave();
         return sendJson(res, 200, publicState(room, id, {
@@ -1533,7 +1617,7 @@ async function handleApi(req, res, url) {
       if (!existing && room.members.size >= MAX_MEMBERS) {
         // Abre vaga tirando um ausente (nunca criador/controlador).
         for (const [mid, m] of room.members) {
-          if (m.gone && mid !== room.creatorId && mid !== room.controllerId) {
+          if ((m.gone || m.away) && mid !== room.creatorId && mid !== room.controllerId) {
             room.members.delete(mid);
             break;
           }
@@ -1542,11 +1626,14 @@ async function handleApi(req, res, url) {
           return sendJson(res, 429, { error: 'Sala cheia.' });
         }
       }
-      if (!existing || existing.name !== name || existing.gone) room.version += 1;
-      room.members.set(id, { name, lastSeen: now, gone: false });
+      if (!existing || existing.name !== name || existing.gone || existing.away) {
+        room.version += 1;
+      }
+      room.members.set(id, { name, lastSeen: now, gone: false, away: false });
       // Primeiro celular que entra cria a festa: vira o criador e
       // fica com o controle e as configurações.
       if (!room.creatorId) { room.creatorId = id; room.controllerId = id; room.version += 1; }
+      if (id === room.creatorId) room.creatorName = name;
       room.updatedAt = now;
       scheduleRoomsSave();
       return sendJson(res, 200, publicState(room, id, {
@@ -1574,10 +1661,14 @@ async function handleApi(req, res, url) {
         recordPlaybackError({ videoId: song.videoId, code: embedCode, source: 'oembed' });
         return sendJson(res, 422, { error: 'O dono deste vídeo desativou a reprodução em outros sites. Escolhe outra versão da música.' });
       }
-      // Outro celular pode ter pedido a mesma música enquanto o oEmbed respondia.
+      // Outro celular pode ter pedido a mesma música (ou lotado a
+      // fila) enquanto o oEmbed respondia: reconfere os dois tetos.
       if ((room.current && room.current.videoId === song.videoId) ||
           room.queue.some((i) => i.videoId === song.videoId)) {
         return sendJson(res, 409, { error: 'Essa música já está tocando ou na fila.' });
+      }
+      if (room.queue.length >= MAX_QUEUE) {
+        return sendJson(res, 429, { error: 'A fila está cheia. Espera tocar algumas músicas.' });
       }
       const itemId = crypto.randomUUID();
       const item = {
@@ -1590,8 +1681,11 @@ async function handleApi(req, res, url) {
       const sid = String(body.singerId || '').trim().slice(0, 64);
       if (sid && !room.creatorId) {
         room.creatorId = sid; room.controllerId = sid;
+        if (name) room.creatorName = name;
         if (!room.members.has(sid)) {
-          room.members.set(sid, { name: name || 'Convidado', lastSeen: Date.now() });
+          room.members.set(sid, {
+            name: name || 'Convidado', lastSeen: Date.now(), gone: false, away: false,
+          });
         }
       }
       if (!room.current && !room.voting) {
@@ -1624,8 +1718,9 @@ async function handleApi(req, res, url) {
 
     if (req.method === 'POST' && parts[3] === 'settings') {
       const body = await readBody(req);
-      resolveController(room);
-      if (!body.singerId || body.singerId !== room.controllerId) {
+      // Só o criador, mesmo de tela bloqueada: o substituto temporário
+      // (controllerId) não herda a engrenagem.
+      if (!body.singerId || body.singerId !== room.creatorId) {
         return sendJson(res, 403, { error: 'As configurações são de quem criou a sala.' });
       }
       if (body.queueMode !== undefined) {
@@ -1661,7 +1756,11 @@ async function handleApi(req, res, url) {
       if (!REACTION_EMOJIS.includes(emoji)) {
         return sendJson(res, 400, { error: 'Emoji de reação desconhecido.' });
       }
-      const id = String(body.id || '').slice(0, 64) || 'anon';
+      const id = String(body.id || '').slice(0, 64);
+      const membroReacao = id ? room.members.get(id) : null;
+      if (!membroReacao || membroReacao.gone) {
+        return sendJson(res, 403, { error: 'Entra na sala pelo celular para reagir.' });
+      }
       const now = Date.now();
       // Sem trava prática: nenhum intervalo mínimo entre apertos e
       // nenhum limite que uma pessoa alcance. O teto abaixo só existe
@@ -1711,8 +1810,16 @@ async function handleApi(req, res, url) {
       if (id === room.voting.singerId) {
         return sendJson(res, 403, { error: 'Quem cantou não vota em si.' });
       }
-      // Quem apareceu para votar entra na conta, mesmo se não estava
-      // na lista inicial de plateia (ex.: voltou com o celular agora).
+      // Só membro da festa vota: presente ou na janela larga de 15min
+      // (celular bloqueado durante a música; away pode, gone não).
+      // Id inventado não entra nem como elegível.
+      const votante = room.members.get(id);
+      if (!votante || votante.gone || !votante.lastSeen ||
+          Date.now() - votante.lastSeen >= VOTE_AUDIENCE_MS) {
+        return sendJson(res, 403, { error: 'Só quem está na festa vota.' });
+      }
+      // Membro que apareceu para votar entra na conta, mesmo se não
+      // estava na lista inicial de plateia (voltou com o celular agora).
       if (!room.voting.eligible.includes(id)) room.voting.eligible.push(id);
       room.voting.votes.set(id, stars);
       room.version += 1;
@@ -1731,21 +1838,42 @@ async function handleApi(req, res, url) {
       // Controles de reprodução p/ todos os participantes da festa
       // (Elder, 2026-12-29); 'ended' continua só da TV/controlador,
       // p/ ninguém pular a votação avisando fim falso.
+      // source:'tv' sem token (TV já aberta não tem segredo p/
+      // apresentar): só as ações que a TV de verdade usa — 'ended'
+      // (itemId conferido abaixo) e 'next' p/ pular vídeo que não
+      // tocou (itemId, quando vem, precisa ser o da música atual;
+      // página antiga da TV não manda itemId no next e continua
+      // funcionando). Play/pause/restart via 'tv' não existe na UI
+      // da TV e agora é recusado: quem pausa é participante.
+      // Resíduo honesto: quem tem o código entra na festa e controla
+      // como participante de qualquer jeito — o código é a chave.
       const membro = body.singerId ? room.members.get(body.singerId) : null;
       const participante = Boolean(membro && !membro.gone);
       const comControle = Boolean(body.singerId) && body.singerId === room.controllerId;
-      if (!daTv && !(participante && body.action !== 'ended') && !comControle) {
+      if (!['play', 'pause', 'restart', 'next', 'ended'].includes(body.action)) {
+        return sendJson(res, 400, { error: 'Ação desconhecida.' });
+      }
+      const tvPode = daTv && (body.action === 'ended' ||
+        (body.action === 'next' &&
+          (!body.itemId || body.itemId === room.current?.itemId ||
+           body.itemId === room.voting?.itemId)));
+      if (!tvPode && !(participante && body.action !== 'ended') && !comControle) {
         return sendJson(res, 403, {
           error: 'Entra na sala pelo celular para usar os controles.',
         });
       }
       switch (body.action) {
         case 'play':
+          room.pauseAfterVoting = false; // play na votação cancela o pause
           if (room.current) room.playing = true;
           room.progressAt = Date.now();
           break;
         case 'pause':
-          if (room.playing && room.currentRemainingSec != null && room.progressAt) {
+          if (room.voting) {
+            // Pausar na votação: a próxima entra pausada (startItem
+            // consome a flag ao fechar a votação).
+            room.pauseAfterVoting = true;
+          } else if (room.playing && room.currentRemainingSec != null && room.progressAt) {
             room.currentRemainingSec = Math.max(0,
               room.currentRemainingSec - (Date.now() - room.progressAt) / 1000);
           }
@@ -1753,11 +1881,13 @@ async function handleApi(req, res, url) {
           room.progressAt = Date.now();
           break;
         case 'restart':
+          room.pauseAfterVoting = false;
           if (room.current) {
             room.restartToken += 1;
             room.playing = true;
             room.currentRemainingSec = room.currentDurationSec || AVG_SONG_SEC;
             room.progressAt = Date.now();
+            room.lastProgressReportAt = 0; // TV relata a posição nova já
           }
           break;
         case 'next':
@@ -1794,7 +1924,13 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     return serveStatic(req, res, url.pathname);
   } catch (err) {
-    return sendJson(res, 400, { error: err.message || 'Erro inesperado.' });
+    // Erros esperados do corpo da requisição têm mensagem própria;
+    // o resto não vaza detalhe interno p/ o cliente.
+    if (/^(JSON inválido|Corpo da requisição)/.test(err.message || '')) {
+      return sendJson(res, 400, { error: err.message });
+    }
+    console.error('[api]', err);
+    return sendJson(res, 500, { error: 'Erro inesperado. Tenta de novo.' });
   }
 });
 

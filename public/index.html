@@ -1604,15 +1604,6 @@ function renderPhoneBuscar() {
     if (e.target.dataset.mais) return fetchSearch(true);
     cliqueNaLista(e);
   };
-  document.getElementById('phone-queue').onclick = async (e) => {
-    const itemId = e.target.dataset.remove;
-    if (!itemId) return;
-    try {
-      state = await api(`/api/rooms/${roomCode}/queue/${itemId}?me=${encodeURIComponent(localStorage.getItem('palco-id') || '')}`, { method: 'DELETE' });
-      lastVersion = state.version;
-      renderPhoneDynamic();
-    } catch (err) { toast(err.message); }
-  };
   renderQueueBar();
   renderSongList();
 }
@@ -2013,6 +2004,21 @@ function renderPhoneQueue() {
   const box = document.getElementById('phone-queue');
   if (!box || !state) return;
   box.innerHTML = queueHtml(state.queue, true);
+  // Remover da fila: o clique é ligado aqui, onde a fila é desenhada
+  // nas duas telas (festa e busca). Antes só a tela de busca ligava o
+  // handler e o botão Remover da tela da festa não fazia nada
+  // (relato do Elder, 2026-12-29).
+  box.onclick = async (e) => {
+    const btn = e.target.closest?.('[data-remove]');
+    const itemId = btn?.dataset.remove;
+    if (!itemId) return;
+    try {
+      state = await api(`/api/rooms/${roomCode}/queue/${itemId}?me=${encodeURIComponent(localStorage.getItem('palco-id') || '')}`, { method: 'DELETE' });
+      lastVersion = state.version;
+      renderPhoneDynamic();
+      toast('Removida da fila.');
+    } catch (err) { toast(err.message); }
+  };
   const meu = state.queue.find((i) => i.mine);
   const resumo = document.getElementById('my-turn');
   if (resumo) {

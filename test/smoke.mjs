@@ -286,9 +286,15 @@ try {
   st3 = await post(`/api/rooms/${code3}/queue`, { videoId: k1.videoId, singerId: 'dono', name: 'Elder' });
   assert.equal(st3.data.current.name, 'Elder', 'nome do criador na fila/TV');
   await post(`/api/rooms/${code3}/queue`, { videoId: k2.videoId, singerId: 'gui', name: 'Gui' });
-  // convidado não controla nem configura (servidor impõe)
+  // controles de reprodução p/ todos os participantes (Elder,
+  // 2026-12-29); configurações continuam só do criador
+  st3 = await post(`/api/rooms/${code3}/control`, { action: 'pause', singerId: 'gui' });
+  assert.equal(st3.status, 200, 'convidado pausa pelo celular');
+  assert.equal(st3.data.playing, false);
+  st3 = await post(`/api/rooms/${code3}/control`, { action: 'play', singerId: 'gui' });
+  assert.equal(st3.data.playing, true, 'convidado continua pelo celular');
   assert.equal((await post(`/api/rooms/${code3}/control`,
-    { action: 'pause', singerId: 'gui' })).status, 403, 'convidado sem controle');
+    { action: 'pause', singerId: 'estranho' })).status, 403, 'quem não está na sala não controla');
   assert.equal((await post(`/api/rooms/${code3}/settings`,
     { singerId: 'gui', queueMode: 'order' })).status, 403, 'convidado sem configuração');
   st3 = await post(`/api/rooms/${code3}/control`, { action: 'pause', singerId: 'dono' });
@@ -306,7 +312,7 @@ try {
   assert.deepEqual(st3.data.queue.map((i) => i.videoId), [k2.videoId, k3.videoId, k4.videoId],
     'ordem colocada: ordem de chegada');
   await post(`/api/rooms/${code3}/settings`, { singerId: 'dono', queueMode: 'smart' });
-  console.log('ok papéis: criador controla/configura, convidado não; fila inteligente x ordem');
+  console.log('ok papéis: controles p/ todos, configurações só do criador; fila inteligente x ordem');
 
   // reações: whitelist + sem trava prática + desligar nas configurações
   const rea = await post(`/api/rooms/${code3}/reactions`, { id: 'gui', emoji: '👏' });

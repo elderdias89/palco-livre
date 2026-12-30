@@ -28,7 +28,10 @@
  *   POST /api/rooms/:code/reactions {id, emoji}  -> reação (12 do conjunto aprovado)
  *   POST /api/rooms/:code/vote {id, stars}       -> voto 1..5 no fim da música
  *
- * Papéis (2026-12-29): controles/configurações só de quem criou a sala
+ * Papéis (2026-12-29): configurações só de quem criou a sala; controles
+ * de reprodução (pausar/continuar/reiniciar/pular) no celular de TODOS
+ * os participantes (pedido do Elder na mesma noite, revertendo o
+ * controle só do criador)
  * (primeiro celular que entra; a TV cria a sala sem celular). Se o
  * criador desconectar, o controle passa para outro membro presente;
  * quando ele volta (mesmo id de aparelho), o controle volta para ele.
@@ -1725,10 +1728,15 @@ async function handleApi(req, res, url) {
       const body = await readBody(req);
       resolveController(room);
       const daTv = body.source === 'tv';
+      // Controles de reprodução p/ todos os participantes da festa
+      // (Elder, 2026-12-29); 'ended' continua só da TV/controlador,
+      // p/ ninguém pular a votação avisando fim falso.
+      const membro = body.singerId ? room.members.get(body.singerId) : null;
+      const participante = Boolean(membro && !membro.gone);
       const comControle = Boolean(body.singerId) && body.singerId === room.controllerId;
-      if (!daTv && !comControle) {
+      if (!daTv && !(participante && body.action !== 'ended') && !comControle) {
         return sendJson(res, 403, {
-          error: 'Os controles são de quem criou a sala.',
+          error: 'Entra na sala pelo celular para usar os controles.',
         });
       }
       switch (body.action) {

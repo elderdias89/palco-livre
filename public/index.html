@@ -1702,8 +1702,9 @@ async function cliqueNaLista(e) {
 
 
 /* Tela da festa no celular: quem canta, reações, fila e pedir música.
-   Controles e configurações só de quem criou a sala (ou está com o
-   controle na ausência dele) — o servidor impõe, não é só esconder. */
+   Controles de reprodução (pausar/continuar/reiniciar/pular) no
+   celular de TODOS os participantes (Elder, 2026-12-29);
+   configurações só de quem criou a sala. */
 function renderPhoneFesta() {
   app.innerHTML = `
   <main class="phone">
@@ -1752,7 +1753,7 @@ function renderFestaDynamic() {
       : comControle ? `<div class="creator-badge">👑 ${esc(state.creatorName || 'Quem criou')} saiu · controle com você por enquanto
       <button class="leave-btn" id="btn-config" type="button" title="Configurações da festa"
         aria-label="Configurações da festa" style="margin-left:10px;vertical-align:middle">⚙️</button></div>`
-      : `<p class="guest-note">👑 Controles com ${esc(state.controllerName || state.creatorName || 'quem criou a sala')}</p>`}
+      : ''}
     <div class="name-line">
       <span aria-hidden="true">🎙️</span>
       <input type="text" id="name" maxlength="30" aria-label="Seu nome na festa"
@@ -1769,13 +1770,12 @@ function renderFestaDynamic() {
         : state.voting ? 'Vote no celular de quem assistiu'
         : 'Peça uma música para começar a festa'}</span>
     </div>
-    ${comControle ? `
     <div class="host-controls">
       <button id="host-restart" type="button" aria-label="Reiniciar a música">↺</button>
       <button id="host-play" class="main" type="button" aria-label="${state.playing ? 'Pausar' : 'Tocar'}">${state.playing ? '❚❚' : '▶'}</button>
       <button id="host-next" type="button" aria-label="Próxima música">⏭</button>
     </div>
-    <div class="host-label">CONTROLES DA FESTA · SÓ VOCÊ</div>` : ''}
+    <div class="host-label">CONTROLES DA FESTA · PRA TODO MUNDO</div>
     ${state.settings?.reactions !== false ? `
     <div class="reaction-row" id="reaction-row">
       ${REACTION_EMOJIS.map((e) =>
@@ -1811,7 +1811,7 @@ function renderFestaDynamic() {
     phoneView = 'config';
     renderPhone();
   };
-  if (comControle) {
+  {
     document.getElementById('host-play').onclick = () => {
       if (!state.current && !state.voting) return toast('A fila está vazia. Peça uma música.');
       control(state.playing ? 'pause' : 'play');

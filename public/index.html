@@ -572,7 +572,7 @@ const fmtTime = (s) => {
 // poucos KB) e os resultados da busca — não mais o catálogo inteiro.
 async function loadMeta() {
   // v= muda quando o catálogo muda, para furar cache antigo do celular.
-  const meta = await api('/api/meta?v=21');
+  const meta = await api('/api/meta?v=22');
   catalogTotal = meta.total;
   catalogStyles = ['Todos', ...meta.styles.map((s) => s.nome)];
 }

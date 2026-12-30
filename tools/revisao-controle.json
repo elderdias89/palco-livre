@@ -1,6 +1,6 @@
 {
- "ultimo_video_id": "0gQRzgIzrhE",
- "posicao": 9016,
+ "ultimo_video_id": "9amZlRArFWM",
+ "posicao": 12028,
  "historico": [
   {
    "data": "2026-12-16",
@@ -442,6 +442,170 @@
      "artist": "Banda Styllus - Toque",
      "title": "Toque DJ, Ô lê lê Ô la la, Dança da Galinha, Dança da Vassoura",
      "videoId": "TsDGev6J5-M",
+     "status": 401
+    }
+   ]
+  },
+  {
+   "data": "2026-12-30",
+   "total_antes": 87985,
+   "filtros": {
+    "funk_imoral": 0,
+    "gospel": 0,
+    "natal": 0,
+    "voz": 0
+   },
+   "removidas_filtro": 0,
+   "links": {
+    "verificados": 3000,
+    "quebrados": 20,
+    "inconclusivos": 0,
+    "rate_limit_429": false,
+    "inicio": 9028
+   },
+   "removidas_quebradas": 9,
+   "substituidas": 11,
+   "novas": 32,
+   "log_erros_confirmados": 0,
+   "log_erros_inconclusivos": [],
+   "log_erros_tratados_para_limpar": [],
+   "novidades": {
+    "canais_lidos": 100,
+    "candidatas": 43,
+    "embed_bloqueado_ou_inconclusivo": 11,
+    "por_canal": {
+     "Isaac Carvalho - Playbacks": 9,
+     "Palco Karaoke": 8,
+     "Karaokê Club": 4,
+     "Zoom Karaoke Official": 3,
+     "Karaoke em HD": 3,
+     "CARLONNET": 1,
+     "Super Karaoke Oficial": 1,
+     "Karaoke com Letra": 1,
+     "Karaokê Premium FL": 1,
+     "Let's Sing Karaoke": 1
+    }
+   },
+   "total_depois": 88008,
+   "quebrados_detalhe": [
+    {
+     "artist": "Batista Lima",
+     "title": "Amar Você",
+     "videoId": "z2hZqcOHEaM",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "Amo Você",
+     "videoId": "V6QnlASxm9c",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "Cheia de Charme",
+     "videoId": "KfWK6oxIMr8",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "Lágrimas de Chuva",
+     "videoId": "gFeh9wg6BRM",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "Nenhum Toque",
+     "videoId": "Qt6zT-bMUNA",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "Quando Gira o Mundo",
+     "videoId": "0SCR9mk1e54",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "Retratos e Canções",
+     "videoId": "F5jDbfn9hMk",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "TE AMO",
+     "videoId": "akvB_YqZkm0",
+     "status": 401
+    },
+    {
+     "artist": "Batista Lima",
+     "title": "Um dia de Domingo",
+     "videoId": "G8TopOtTNrs",
+     "status": 401
+    },
+    {
+     "artist": "Benson Boone",
+     "title": "Mr Electric Blue",
+     "videoId": "1VT1suPe66c",
+     "status": 401
+    },
+    {
+     "artist": "BFF Girls",
+     "title": "Meu Crush (Foi Capaz de Me Esnobar Eu Não Quero Mais Sofrer)",
+     "videoId": "dEZPkHIrGjQ",
+     "status": 404
+    },
+    {
+     "artist": "BigXthaPlug & Post Malone",
+     "title": "Cold",
+     "videoId": "b8KgYkf6VMI",
+     "status": 401
+    },
+    {
+     "artist": "BigXthaPlug ft. Ella Langley",
+     "title": "Hell at Night",
+     "videoId": "6NeW1EhjZ_0",
+     "status": 401
+    },
+    {
+     "artist": "BigXthaPlug ft. Jelly Roll",
+     "title": "Box Me Up",
+     "videoId": "P_Ogzr5Z4aU",
+     "status": 401
+    },
+    {
+     "artist": "BigXthaPlug ft. Luke Combs",
+     "title": "Pray Hard",
+     "videoId": "Z6YcBh_PUDI",
+     "status": 401
+    },
+    {
+     "artist": "BigXthaPlug ft. Shaboozey",
+     "title": "Home",
+     "videoId": "vgawzyU0Uts",
+     "status": 401
+    },
+    {
+     "artist": "Blake Shelton",
+     "title": "Stay Country or Die Tryin'",
+     "videoId": "6RUjco-cSpI",
+     "status": 401
+    },
+    {
+     "artist": "Blaze Bayley",
+     "title": "Stare At The Sun",
+     "videoId": "h3rKWWreUmA",
+     "status": 401
+    },
+    {
+     "artist": "Bloodhound Gang",
+     "title": "The Bad Touch",
+     "videoId": "QKZs3NC5npU",
+     "status": 401
+    },
+    {
+     "artist": "Bolero",
+     "title": "Alguém Me Disse -Tânia Alves",
+     "videoId": "NFIQtuQnRnA",
      "status": 401
     }
    ]
